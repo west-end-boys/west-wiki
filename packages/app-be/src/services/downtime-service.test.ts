@@ -43,6 +43,7 @@ function character(
 ): CharacterDetail {
   return {
     id: "tordek",
+    version: 1,
     campaignId: campaign.id,
     ownerUserId: context.userId,
     name: "Tordek",
