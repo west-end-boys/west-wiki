@@ -81,6 +81,8 @@ HTTP GET
   -> app-be maps projection to response DTO
 ```
 
+Command validation reads the KB in the system context, which includes entries hidden from the caller; only viewer-context projections are mapped to responses or used to build anything a person sees. See [ADR 006 (system)](../adr/006-kb-app-wire-contract.md).
+
 Projected read models include Character and Location. Campaign, adventure opportunities, calls to adventure, commitments, and GM availability are application-owned and are read from the application's own store; availability is derived by the application from its commitments plus the projected character state.
 
 The application should not reconstruct domain state by reading raw KB events unless a dedicated history/provenance use case explicitly requires event-level data.

@@ -1,7 +1,7 @@
 # API Contract
 
 Status: Draft  
-Last updated: November 17, 2026
+Last updated: December 8, 2026
 
 ## Purpose
 
@@ -104,6 +104,8 @@ POST /characters/{characterId}/edit
 
 but the backend treats that request as a proposed correction/new fact and records the accepted change through the KB event model.
 
+The request's `gameData` is a JSON Merge Patch naming only the fields being changed, and the request carries the character's version as `expectedVersion`. If the character has changed since that version, the command is rejected with `KB_CONFLICT` (409) rather than overwriting the change. See [ADR 006](../adr/006-kb-app-wire-contract.md).
+
 ### The LLM uses the same domain operations as conventional UI
 
 Natural language is an input adapter, not a privileged control plane.
@@ -151,7 +153,7 @@ Two contracts exist and they are not the same thing.
 - TypeScript contract types: `packages/app-be/src/index.ts`
 - OpenAPI description: not yet written.
 
-**The KB/app boundary** is a separate contract concern. `doc/REPO-STRUCTURE.md` designates `packages/contract` as its home; that package does not exist yet, and the boundary is currently expressed by `packages/app-be/src/kb/knowledge-base-gateway.ts` as a client-side interface. Moving it into `packages/contract` is outstanding work, not a decision to revisit. Entity ownership and the shape of the projections the KB provides to `app-be` are documented in [`doc/contract/KB-PROJECTIONS.md`](KB-PROJECTIONS.md).
+**The KB/app boundary** is a separate contract concern. `doc/REPO-STRUCTURE.md` designates `packages/contract` as its home; that package does not exist yet, and the boundary is currently expressed by `packages/app-be/src/kb/knowledge-base-gateway.ts` as a client-side interface. Moving it into `packages/contract` is outstanding work, not a decision to revisit. Entity ownership and the shape of the projections the KB provides to `app-be` are documented in [`doc/contract/KB-PROJECTIONS.md`](KB-PROJECTIONS.md), and the operations `app-be` calls in [`doc/contract/KB-API.md`](KB-API.md).
 
 ## Initial Slice
 
@@ -226,6 +228,21 @@ Expected rejections:
 - `INVALID_LOCATION` (422) -- the travel destination is unknown;
 - `COMMITMENT_CONFLICT` (409) -- the dates overlap an existing blocking commitment, named in `details.commitmentId`;
 - `DOMAIN_VALIDATION_FAILED` (422) -- cancelling a commitment that is not `SCHEDULED`, or an expedition commitment.
+
+## Lifecycle Override
+
+```text
+POST /characters/{characterId}/lifecycle-override
+```
+
+GM or higher. The body is a `LifecycleOverrideRequest`: `lifecycleStatus` -- `MISSING`, `DEAD`, or `ARCHIVED` -- and an optional `reason`. Returns `200` with a `CharacterCommandResult`. The reason is recorded in the KB as GM-only detail ([ADR 006](../adr/006-kb-app-wire-contract.md)), so the player sees the new status but not why.
+
+Expected rejections:
+
+- `FORBIDDEN` (403) -- the caller is below GM;
+- `NOT_FOUND` (404) -- unknown character;
+- `INVALID_REQUEST` (400) -- any other target status;
+- `DOMAIN_VALIDATION_FAILED` (422) -- the character is already in that state, or a `MISSING` target for a character with no location.
 
 ## Authentication and Accounts
 
