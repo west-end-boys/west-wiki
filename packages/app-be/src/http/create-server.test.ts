@@ -735,6 +735,72 @@ describe("createServer", () => {
     expect(response.body.character.ownerUserId).toBe(userId);
   });
 
+  it("edits an owned draft character over HTTP", async () => {
+    const campaignStore = new InMemoryCampaignStore({ campaign });
+    const sessionStore = new InMemorySessionStore();
+    const { userId, authHeader } = await loginAs(
+      campaignStore,
+      sessionStore,
+      "player@example.com",
+      "PLAYER",
+    );
+    const kb = new InMemoryKnowledgeBaseGateway({
+      campaign,
+      characters: [character("tordek", userId, "DRAFT")],
+    });
+    const app = createServer({
+      kb,
+      campaignStore,
+      emailGateway: new InMemoryEmailGateway(),
+      sessionStore,
+      commitmentStore: new InMemoryCharacterCommitmentStore(),
+    });
+
+    const response = await request(app)
+      .post("/characters/tordek/edit")
+      .set("Authorization", authHeader)
+      .send({
+        name: "Tordek Ironhand",
+        gameData: { ancestry: "dwarf" },
+      });
+
+    expect(response.status).toBe(200);
+    expect(response.body.character.name).toBe("Tordek Ironhand");
+    expect(response.body.character.gameData).toEqual({ ancestry: "dwarf" });
+    expect(kb.editWrites).toHaveLength(1);
+  });
+
+  it("rejects editing another player's character over HTTP", async () => {
+    const campaignStore = new InMemoryCampaignStore({ campaign });
+    const sessionStore = new InMemorySessionStore();
+    const { authHeader } = await loginAs(
+      campaignStore,
+      sessionStore,
+      "player@example.com",
+      "PLAYER",
+    );
+    const kb = new InMemoryKnowledgeBaseGateway({
+      campaign,
+      characters: [character("tordek", "someone-else", "DRAFT")],
+    });
+    const app = createServer({
+      kb,
+      campaignStore,
+      emailGateway: new InMemoryEmailGateway(),
+      sessionStore,
+      commitmentStore: new InMemoryCharacterCommitmentStore(),
+    });
+
+    const response = await request(app)
+      .post("/characters/tordek/edit")
+      .set("Authorization", authHeader)
+      .send({ name: "Stolen Name" });
+
+    expect(response.status).toBe(403);
+    expect(response.body.code).toBe("FORBIDDEN");
+    expect(kb.editWrites).toHaveLength(0);
+  });
+
   it("retires an eligible character over HTTP", async () => {
     const campaignStore = new InMemoryCampaignStore({ campaign });
     const sessionStore = new InMemorySessionStore();
