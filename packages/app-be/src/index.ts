@@ -136,6 +136,7 @@ export interface LocationSummary {
 /** Viewer-safe current projection of a character. */
 export interface CharacterSummary {
   id: CharacterId;
+  version: number;
   name: string;
   lifecycleStatus: CharacterLifecycleStatus;
   currentLocation?: LocationSummary;
@@ -159,7 +160,9 @@ export interface CreateCharacterRequest {
 
 /** Command input: propose player-managed character corrections/changes. */
 export interface EditCharacterRequest {
+  expectedVersion: number;
   name?: string;
+  /** RFC 7386 JSON Merge Patch naming only the gameData fields being changed. */
   gameData?: Record<string, unknown>;
 }
 
@@ -230,6 +233,7 @@ export type ApiErrorCode =
   | "DOWNTIME_LIMIT_REACHED"
   | "DOMAIN_VALIDATION_FAILED"
   | "KB_WRITE_REJECTED"
+  | "KB_CONFLICT"
   | "KB_UNAVAILABLE"
   | "INTERNAL_ERROR";
 
