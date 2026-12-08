@@ -15,18 +15,34 @@ export interface LocationSummary {
   name: string;
 }
 
+export type CharacterLifecycleStatus =
+  | "DRAFT"
+  | "ACTIVE"
+  | "MISSING"
+  | "RETIRED"
+  | "DEAD"
+  | "ARCHIVED";
+
 export interface CharacterSummary {
   id: string;
   name: string;
-  lifecycleStatus:
-    | "DRAFT"
-    | "ACTIVE"
-    | "MISSING"
-    | "RETIRED"
-    | "DEAD"
-    | "ARCHIVED";
+  lifecycleStatus: CharacterLifecycleStatus;
   currentLocation?: LocationSummary;
   countsAgainstRosterLimit: boolean;
+}
+
+export interface CharacterDetail extends CharacterSummary {
+  campaignId: string;
+  ownerUserId: string;
+  gameSystem: string;
+  gameData: Record<string, unknown>;
+  createdAt: string;
+  retiredAt?: string;
+}
+
+export interface CharacterCommandResult {
+  character: CharacterDetail;
+  eventIds?: string[];
 }
 
 interface ApiErrorBody {
@@ -95,5 +111,44 @@ export const api = {
 
   getCharacters(sessionId: string): Promise<CharacterSummary[]> {
     return request<CharacterSummary[]>("/characters", {}, sessionId);
+  },
+
+  getCharacter(sessionId: string, characterId: string): Promise<CharacterDetail> {
+    return request<CharacterDetail>(
+      `/characters/${encodeURIComponent(characterId)}`,
+      {},
+      sessionId,
+    );
+  },
+
+  createCharacter(
+    sessionId: string,
+    name: string,
+    gameData: Record<string, unknown>,
+  ): Promise<CharacterCommandResult> {
+    return request<CharacterCommandResult>(
+      "/characters",
+      {
+        method: "POST",
+        body: JSON.stringify({ name, gameData }),
+      },
+      sessionId,
+    );
+  },
+
+  editCharacter(
+    sessionId: string,
+    characterId: string,
+    name: string,
+    gameData: Record<string, unknown>,
+  ): Promise<CharacterCommandResult> {
+    return request<CharacterCommandResult>(
+      `/characters/${encodeURIComponent(characterId)}/edit`,
+      {
+        method: "POST",
+        body: JSON.stringify({ name, gameData }),
+      },
+      sessionId,
+    );
   },
 };
