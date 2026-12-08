@@ -131,7 +131,7 @@ export const api = {
       "/characters",
       {
         method: "POST",
-        body: JSON.stringify({ expectedVersion, name, gameData }),
+        body: JSON.stringify({ name, gameData }),
       },
       sessionId,
     );
@@ -148,7 +148,7 @@ export const api = {
       `/characters/${encodeURIComponent(characterId)}/edit`,
       {
         method: "POST",
-        body: JSON.stringify({ name, gameData }),
+        body: JSON.stringify({ expectedVersion, name, gameData }),
       },
       sessionId,
     );
