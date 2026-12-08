@@ -26,3 +26,6 @@ data/**/*.tif
 data/**/*.tiff
 data/**/*.psd
 data/**/*.psb
+
+# Local runtime persistence (replayable development KB log)
+data/runtime/
