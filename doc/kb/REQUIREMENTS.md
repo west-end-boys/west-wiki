@@ -1,7 +1,7 @@
 # Knowledge Base Requirements
 
 Status: Draft  
-Last updated: November 17, 2026
+Last updated: December 8, 2026
 
 ## Purpose
 
@@ -33,7 +33,7 @@ The KB runs as a service exposing an API that `app-be` calls. It is not an in-pr
 
 ### Draft characters
 
-A `DRAFT` character is a build that is not yet in the world -- a theoretical character a player is preparing. It may still be recorded in the KB, so that every character has one identifier and one history from creation and drafts are tracked and managed like any other character data. A draft is not world state: it has no location, and its lifecycle becomes world state only when it is activated. A draft's entries are recorded at `OWNER` visibility, so only its player and GMs see it.
+A `DRAFT` character is a build that is not yet in the world -- a theoretical character a player is preparing. It may still be recorded in the KB, so that every character has one identifier and one history from creation and drafts are tracked and managed like any other character data. A draft is not world state: it has no location, and its lifecycle becomes world state only when it is activated. A draft is discoverable only at `OWNER` -- its player and GMs -- until activation makes it discoverable -- publicly by default. See Visibility, below, and [ADR 006](../adr/006-kb-app-wire-contract.md).
 
 ### The two keep separate records
 
@@ -79,7 +79,7 @@ For the initial release the registry is a deployment artifact: all fact types ar
 
 ### Recorded claims carry a veracity qualifier
 
-Not everything recorded is authoritative. A claim enters the log with a veracity qualifier saying how much weight it carries: `CANON` for something a GM asserted or accepted, `RUMOR` for something players learned and shared that has no authoritative source.
+Not everything recorded is authoritative. A claim enters the log with a veracity qualifier saying how much weight it carries: `CANON` for something a GM asserted or accepted, for what a player asserts about their own character, and for what the application asserts from a validated workflow; `RUMOR` for something players learned and shared that has no authoritative source.
 
 Rumors are recorded, not withheld. A player's claim about the world enters the log immediately and is attributed; a GM promotes it by asserting canon that supersedes it, or contradicts it by asserting something else. Players trading information of uncertain provenance is the characteristic form of West Marches knowledge, and a system that discarded it until blessed would lose it.
 
@@ -106,6 +106,8 @@ The fact type constrains both. **A value a viewer can see always reflects operat
 Secrets are kept as separate facts. When a GM secretly curses Tordek and his strength drops from 14 to 12, the player sees STR 12 -- the change is visible and its cause redacted. The curse itself is a separate `cursed` status fact, which may be hidden from the player entirely or may show some of its detail.
 
 A hidden entry is absent from that viewer's history as well as from current state. History stays truthful because it is a correct projection of what the viewer may see, not because it is complete for every viewer.
+
+**Entities have discoverability** on the same scale. A viewer sees an entry only if they can see both the entity and the entry, and an entity they cannot discover reads as not found. A draft character is discoverable only to its owner and GMs; activation makes it discoverable -- publicly by default, or restricted to the campaign -- and its existing entries become visible at their own levels without being re-recorded. Discoverability changes are recorded as facts. See [ADR 006](../adr/006-kb-app-wire-contract.md).
 
 See [ADR 004](../adr/004-fact-model-veracity-and-visibility.md) and its 2026-11-17 amendment.
 
@@ -137,6 +139,7 @@ Every projected value must be traceable to the recorded change that produced it,
 - A fact type declares which payload fields are the effect and which are detail. A reference to another entity that names a cause -- who paid, who cast the curse -- belongs in the detail, so it is redacted along with it: the player sees "+50gp", and the GM-only NPC who paid stays in the detail. Redaction is fixed when an entry is written; if the referenced entity is revealed later, a GM records a correction to reveal the reference.
 - A fact type is either **state-setting** or **narrative**. A state-setting fact -- current location, status, description, inventory -- changes current state when it is folded. A narrative fact records something that happened -- "Tordek was in Ashford", "the party fought bandits at the ford" -- and appears in the history and timelines of the entities it concerns without changing current state. A narrative fact may carry an in-world date, used only to display and sort timelines, never to order the fold.
 - Rumors may be linked as corroborating or contradicting one another. When a submission is ingested, the LLM suggests links between its rumors and existing ones, and the contributor accepts or rejects each suggestion. An accepted link is recorded as an entry attributed to the contributor, with the LLM's involvement noted, and can be retracted like any entry. Rejected suggestions are not recorded.
+- A character's game-system data is recorded through one generic fact type whose payload is a JSON Merge Patch: creation records the whole object, each edit only what changed, and edits carry the version they were made against. The KB does not interpret game-system data; validation stays in the application. See [ADR 006](../adr/006-kb-app-wire-contract.md).
 - Fact types are versioned. Every entry records the version of its fact type it was written against. A schema change registers a new version that points to the version it replaces, and old versions stay in the registry so every entry remains readable. Entries are never rewritten: older entries are converted to the current version at read time, and conversions are cached.
 - Facts are hierarchical and relational in the longer term. The initial release supports facts about a single subject entity only.
 - Entity creation is recorded distinctly from assertions about an existing entity, because creation establishes the identifier rather than describing a subject that already exists.
@@ -172,7 +175,7 @@ Records are never modified after being written.
 - Visibility levels are ordered `PUBLIC` < `CAMPAIGN` < `OWNER` < `GM_ONLY`, matching the application's levels. `OWNER` is visible to the player who owns the entry's subject -- their own character -- and to GMs and above. Unlike the other levels, it is checked against ownership as well as tier, so every read carries the viewer's identity, not only their tier.
 - `OWNER` on an entry about an entity with no owner -- a location, region, or hex -- is treated as `GM_ONLY`. The application's UI does not offer it there.
 - Viewer roles are the tiers defined in [ADR 004 (app)](../app-be/adr/004-role-based-permission-tiers.md): `ANONYMOUS` < `PLAYER` < `GM` < `ADMINISTRATOR`, each including everything below it. An Administrator therefore sees everything a GM sees.
-- Viewer role is a parameter of every read. There is no unfiltered read that the application then filters.
+- Every read takes a read context: a viewer, or the system context. The system context sees every entry, hidden or not, and is used only to validate application workflows; its results never reach a person. There is no read the application filters for display. See [`doc/contract/KB-API.md`](../contract/KB-API.md).
 - Redaction is the KB's mechanism for world knowledge. It is not the application's mechanism for its own current-state records; the application authorizes queries against those by role tier. See [ADR 002](../adr/002-application-owned-identity-and-scheduling-state.md).
 - Redaction is resolved inside the KB. Content the viewer may not see never crosses the boundary. Client-side filtering is a data leak and is out of scope by design.
 - A projection for a given viewer is computed from the subset of the record that viewer may see. Two viewers with different roles may legitimately see different current states for the same entity.
@@ -224,36 +227,34 @@ The KB records each assertion, and the projection reflects it. The KB does not c
 
 Writes are safely repeatable. Every write carries an idempotency key the application supplies; repeating a write with the same key records nothing new and returns the original outcome. If a write times out, the application retries with the same key, and undoes its own write only when the KB reports a definite failure. See [ADR 002](../adr/002-application-owned-identity-and-scheduling-state.md) Amendments.
 
-## Initial Thin Slice
+## Initial Slice
 
-The first increment establishes the machinery end to end on the smallest possible surface.
+The first increment implements exactly what `app-be` already calls through its gateway, so the integration milestone replaces the in-memory gateway with the real KB without changing application services. See [ADR 006](../adr/006-kb-app-wire-contract.md).
 
 In scope:
 
-- One entity type: Character.
+- Entity types: Character, and Location seeded from the map transcription.
 - Three kinds of recorded entry: entity creation, fact assertion, and retraction.
-- Two fact types: the character's name, and a free-text note about the character.
-- The name pins the visibility of its effect: every viewer sees the same current name. Its provenance may still be redacted.
-- The note permits per-event visibility across all three levels, including hidden: a GM-only note leaves no trace in a player projection.
+- The fact types listed in [`doc/contract/KB-API.md`](../contract/KB-API.md), Initial fact types: discoverability; a character's name, game-system data, lifecycle, location, and a GM note; a location's name, kind, and position.
+- Appending batches: atomic, idempotent, with expected versions.
+- Character and location projections, and entity history, for viewer and system read contexts, with provenance on every projected value.
 - All facts in this increment are `CANON`; the rumor path is exercised in a later increment.
-- A current-state character projection resolved for a viewer role.
-- Provenance exposed on every projected value.
 
-Out of scope for this increment: locations, numeric or derived values, relationships between entities, the curation workflow, and any application integration.
+Out of scope for this increment: rumors and their links, narrative facts and report ingestion, numeric or derived values, regions and hexes beyond the references a location carries, and the curation workflow.
 
 End-state demonstration:
 
-> A character can be created, renamed, and annotated with a GM-only note. The rename can be retracted, after which the projection shows the original name while the record still shows both. A GM projection and a player projection of the same character differ correctly, and every projected value can be traced to the entry that asserted it.
+> A player creates a draft that only they and GMs can see, edits it, and activates it at a starting location, after which it is publicly visible. A GM records a GM-only note and overrides the character's lifecycle with a GM-only reason; the player sees the new status but neither the note nor the reason. A rename is retracted, after which the projection shows the original name while history shows both. A stale edit is rejected, a repeated batch records nothing twice, and every projected value traces to the entry that asserted it. The application's existing tests pass with the KB in place of the in-memory gateway.
 
 ## Subsequent Increments
 
 **Character gold.** Introduces a derived numeric value accumulated across a sequence of facts. This is the increment that tests recomputation from a corrected sequence, and the first application of pinned visibility to a value that must reconcile across viewers.
 
-**Locations.** Introduces a second entity type, parent and child relationships between entities, and the application-directed movement sequence described above.
+**Locations and movement.** Regions and hexes as entities, parent and child relationships between entities, and the application-directed travel sequence described above.
 
 ## Open Questions
 
-1. **Surfacing discrepancies.** Gameplay is authoritative, so inconsistencies are left standing and surfaced for a GM -- a balance that goes negative after a retraction, a later fact that relied on a now-contradicted rumor, a report that places a character somewhere the record does not. Direction agreed 2026-12-08, to be iterated on: LLM processing helps identify discrepancies, following rules and guidelines that evolve over time; the scope it considers is limited by tags and links rather than the whole record; and GMs review a stream of recent updates. The rules, the stream's design, and what the KB must expose to support it are not yet defined.
+1. **Surfacing discrepancies.** Gameplay is authoritative, so inconsistencies are left standing and surfaced for a GM -- a balance that goes negative after a retraction, a later fact that relied on a now-contradicted rumor, a report that places a character somewhere the record does not, a player patching back a value a GM set. Direction agreed 2026-12-08, to be iterated on: LLM processing helps identify discrepancies, following rules and guidelines that evolve over time; the scope it considers is limited by tags and links rather than the whole record; and GMs review a stream of recent updates. The rules, the stream's design, and what the KB must expose to support it are not yet defined.
 2. **References that are the effect itself.** Putting references in the detail covers causes -- who paid, who cast. It does not cover a reference that *is* the change, such as a character's current location being a location the viewer may not see. Revisit with the locations increment.
 
 ## Resolved Questions
@@ -267,10 +268,11 @@ Settled 2026-09-15 unless dated otherwise; recorded so they are not re-opened.
 - **Cross-boundary failure semantics** -- settled 2026-12-08. The application waits for the KB's success response and undoes its own write if the KB assertion fails. See [ADR 002](../adr/002-application-owned-identity-and-scheduling-state.md) Amendments.
 - **Hidden entries with observable effects** -- settled 2026-12-08. A value a viewer can see always reflects operational reality, so an entry that changes it cannot be hidden from that viewer. Secrets are kept as separate facts. See Core Principles, Visibility.
 - **Visible entries that reference hidden entities** -- settled 2026-12-08. References that name a cause go in the entry's detail and are redacted with it. See Entity and Fact Requirements.
-- **Who sees a draft** -- settled 2026-12-08. A new `OWNER` visibility level, between `CAMPAIGN` and `GM_ONLY`; drafts are recorded at it.
+- **Who sees a draft** -- settled 2026-12-08. A new `OWNER` visibility level, between `CAMPAIGN` and `GM_ONLY`. A draft is discoverable only at `OWNER` until activation ([ADR 006](../adr/006-kb-app-wire-contract.md)).
 - **How rumors get linked** -- settled 2026-12-08. The LLM suggests links at ingestion; the contributor accepts or rejects them.
 - **Hexes** -- settled 2026-12-08. Hexes are KB entities: part of the description of the world, with permanent coordinates.
 - **Timed-out writes** -- settled 2026-12-08. KB writes are idempotent, keyed by the application.
+- **Field-level authority on game-system data** -- settled 2026-12-08. No GM-controlled fields: players are assumed to act in good faith, and a player reversing a GM's change is surfaced and resolved through player or GM review. See [ADR 006](../adr/006-kb-app-wire-contract.md).
 - **`OWNER` on unowned entities** -- settled 2026-12-08. Treated as `GM_ONLY`; the UI does not offer it.
 - **Past-tense claims in late reports** -- settled 2026-12-08. Past events become narrative facts that never change current state; present-state changes are confirmed by the contributor within their own authority and apply as of now; character location changes only through application workflows and GMs. See Report Ingestion Requirements.
 - **Fold order** -- settled 2026-12-08. Entries fold in the order they were recorded, not in world-time order. A late report does not reorder history.
