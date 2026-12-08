@@ -32,10 +32,19 @@ function renderLanding(message?: string): void {
 
     <main class="landing-shell">
       <section class="hero">
-        <p class="hero-copy">
-          Explore dangerous places. Organize expeditions. Leave your mark on a
-          world that remembers what happened.
-        </p>
+        <div class="hero-art">
+          <img
+            src="/assets/western_reaches_ks.jpg"
+            alt="Fantasy landscape art for the Western Reaches campaign"
+          />
+        </div>
+        <div class="hero-copy-wrap">
+          <p class="eyebrow">The Western Reaches</p>
+          <p class="hero-copy">
+            Explore dangerous places. Organize expeditions. Leave your mark on a
+            world that remembers what happened.
+          </p>
+        </div>
       </section>
 
       <section class="panel login-panel" aria-labelledby="login-heading">
