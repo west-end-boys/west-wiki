@@ -167,6 +167,13 @@ export interface ActivateCharacterRequest {
   startingLocationId: LocationId;
 }
 
+export type LifecycleOverrideTarget = "MISSING" | "DEAD" | "ARCHIVED";
+
+export interface LifecycleOverrideRequest {
+  lifecycleStatus: LifecycleOverrideTarget;
+  reason?: string;
+}
+
 export interface RetireCharacterRequest {
   locationId: LocationId;
   narrative?: string;
