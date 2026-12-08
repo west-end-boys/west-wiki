@@ -2,9 +2,11 @@ import type {
   CharacterCommandResult,
   CharacterDetail,
   CharacterId,
+  CharacterLifecycleStatus,
   CharacterSummary,
   LocationId,
   LocationSummary,
+  LifecycleOverrideTarget,
   MembershipRole,
   UserId,
 } from "../index.js";
@@ -35,6 +37,27 @@ export interface CreateCharacterEventInput {
   name: string;
   gameData: Record<string, unknown>;
   ownerUserId: UserId;
+}
+
+export interface EditCharacterEventInput {
+  characterId: CharacterId;
+  name?: string;
+  gameData?: Record<string, unknown>;
+}
+
+export interface LifecycleOverrideEventInput {
+  characterId: CharacterId;
+  lifecycleStatus: LifecycleOverrideTarget;
+  reason?: string;
+}
+
+export interface LifecycleOverrideAuditRecord {
+  characterId: CharacterId;
+  actorUserId: UserId;
+  occurredAt: string;
+  previousStatus: CharacterLifecycleStatus;
+  resultingStatus: LifecycleOverrideTarget;
+  reason?: string;
 }
 
 export interface RetireCharacterEventInput {
@@ -71,6 +94,16 @@ export interface KnowledgeBaseGateway {
 
   recordCharacterCreated(
     input: CreateCharacterEventInput,
+    context: ActorContext,
+  ): Promise<CharacterCommandResult>;
+
+  recordCharacterEdited(
+    input: EditCharacterEventInput,
+    context: ActorContext,
+  ): Promise<CharacterCommandResult>;
+
+  recordCharacterLifecycleOverridden(
+    input: LifecycleOverrideEventInput,
     context: ActorContext,
   ): Promise<CharacterCommandResult>;
 

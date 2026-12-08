@@ -38,6 +38,27 @@ const context: ActorContext = {
 
 const campaignStore = new InMemoryCampaignStore({ campaign });
 
+const validShadowdarkGameData = {
+  level: 1,
+  xp: 0,
+  ancestry: "dwarf",
+  class: "fighter",
+  stats: {
+    strength: 14,
+    dexterity: 10,
+    constitution: 13,
+    intelligence: 9,
+    wisdom: 11,
+    charisma: 8,
+  },
+  hp: 8,
+  background: "soldier",
+  alignment: "lawful",
+  talents: ["weapon mastery"],
+  title: "squire",
+  gear: ["longsword", "shield"],
+};
+
 function character(
   id: string,
   lifecycleStatus: CharacterDetail["lifecycleStatus"],
@@ -48,7 +69,7 @@ function character(
     ownerUserId: context.userId,
     name: id,
     gameSystem: "shadowdark",
-    gameData: {},
+    gameData: validShadowdarkGameData,
     lifecycleStatus,
     currentLocation: lifecycleStatus === "DRAFT" ? undefined : marinsHold,
     countsAgainstRosterLimit:
@@ -79,6 +100,119 @@ describe("CharacterService", () => {
     expect(kb.activationWrites).toEqual([
       { characterId: "tordek", startingLocationId: marinsHold.id },
     ]);
+  });
+
+  it("rejects activation when required game-system data is missing without writing to the KB", async () => {
+    const draft = {
+      ...character("tordek", "DRAFT"),
+      gameData: {},
+    };
+    const kb = new InMemoryKnowledgeBaseGateway({
+      campaign,
+      characters: [draft],
+      startingLocations: [marinsHold],
+    });
+    const service = new CharacterService(kb, campaignStore);
+
+    const result = service.activateCharacter(
+      "tordek",
+      { startingLocationId: marinsHold.id },
+      context,
+    );
+
+    await expect(result).rejects.toBeInstanceOf(DomainError);
+    await expect(result).rejects.toMatchObject({
+      code: "INVALID_GAME_DATA",
+      details: {
+        gameSystem: "shadowdark",
+        missingFields: expect.arrayContaining([
+          "level",
+          "xp",
+          "ancestry",
+          "stats",
+          "hp",
+          "background",
+          "alignment",
+          "gear",
+        ]),
+      },
+    });
+    expect(kb.activationWrites).toHaveLength(0);
+  });
+
+  it("accepts a complete 0-level Shadowdark character without class-only fields", async () => {
+    const zeroLevel = {
+      ...character("tordek", "DRAFT"),
+      gameData: {
+        level: 0,
+        xp: 0,
+        ancestry: "human",
+        stats: {
+          strength: 10,
+          dexterity: 10,
+          constitution: 10,
+          intelligence: 10,
+          wisdom: 10,
+          charisma: 10,
+        },
+        hp: 1,
+        background: "urchin",
+        alignment: "neutral",
+        gear: ["torch"],
+      },
+    };
+    const kb = new InMemoryKnowledgeBaseGateway({
+      campaign,
+      characters: [zeroLevel],
+      startingLocations: [marinsHold],
+    });
+    const service = new CharacterService(kb, campaignStore);
+
+    const result = await service.activateCharacter(
+      "tordek",
+      { startingLocationId: marinsHold.id },
+      context,
+    );
+
+    expect(result.character.lifecycleStatus).toBe("ACTIVE");
+    expect(kb.activationWrites).toHaveLength(1);
+  });
+
+  it("rejects a 1st-level Shadowdark character missing class readiness fields", async () => {
+    const incomplete = {
+      ...character("tordek", "DRAFT"),
+      gameData: {
+        level: 1,
+        xp: 0,
+        ancestry: "dwarf",
+        stats: {},
+        hp: 8,
+        background: "soldier",
+        alignment: "lawful",
+        gear: [],
+      },
+    };
+    const kb = new InMemoryKnowledgeBaseGateway({
+      campaign,
+      characters: [incomplete],
+      startingLocations: [marinsHold],
+    });
+    const service = new CharacterService(kb, campaignStore);
+
+    const result = service.activateCharacter(
+      "tordek",
+      { startingLocationId: marinsHold.id },
+      context,
+    );
+
+    await expect(result).rejects.toMatchObject({
+      code: "INVALID_GAME_DATA",
+      details: {
+        gameSystem: "shadowdark",
+        missingFields: ["class", "talents", "title"],
+      },
+    });
+    expect(kb.activationWrites).toHaveLength(0);
   });
 
   it("rejects activation when the roster is full without writing to the KB", async () => {
@@ -258,6 +392,216 @@ describe("CharacterService.createDraftCharacter", () => {
     await expect(result).rejects.toBeInstanceOf(DomainError);
     await expect(result).rejects.toMatchObject({ code: "INVALID_REQUEST" });
     expect(kb.creationWrites).toHaveLength(0);
+  });
+});
+
+describe("CharacterService.editCharacter", () => {
+  it("allows an owner to freely edit a draft character", async () => {
+    const kb = new InMemoryKnowledgeBaseGateway({
+      campaign,
+      characters: [character("tordek", "DRAFT")],
+    });
+    const service = new CharacterService(kb, campaignStore);
+
+    const result = await service.editCharacter(
+      "tordek",
+      {
+        name: "  Tordek Ironhand  ",
+        gameData: { ancestry: "dwarf" },
+      },
+      context,
+    );
+
+    expect(result.character.name).toBe("Tordek Ironhand");
+    expect(result.character.gameData).toEqual({ ancestry: "dwarf" });
+    expect(result.eventIds).toHaveLength(1);
+    expect(kb.editWrites).toEqual([
+      {
+        characterId: "tordek",
+        name: "Tordek Ironhand",
+        gameData: { ancestry: "dwarf" },
+      },
+    ]);
+  });
+
+  it("rejects a non-owner without writing an edit event", async () => {
+    const kb = new InMemoryKnowledgeBaseGateway({
+      campaign,
+      characters: [
+        { ...character("tordek", "DRAFT"), ownerUserId: "someone-else" },
+      ],
+    });
+    const service = new CharacterService(kb, campaignStore);
+
+    const result = service.editCharacter(
+      "tordek",
+      { name: "Stolen Name" },
+      context,
+    );
+
+    await expect(result).rejects.toMatchObject({ code: "FORBIDDEN" });
+    expect(kb.editWrites).toHaveLength(0);
+  });
+
+  it("rejects ordinary player editing after activation", async () => {
+    const kb = new InMemoryKnowledgeBaseGateway({
+      campaign,
+      characters: [character("tordek", "ACTIVE")],
+    });
+    const service = new CharacterService(kb, campaignStore);
+
+    const result = service.editCharacter(
+      "tordek",
+      { gameData: { level: 10 } },
+      context,
+    );
+
+    await expect(result).rejects.toMatchObject({
+      code: "CHARACTER_NOT_ELIGIBLE",
+      details: { lifecycleStatus: "ACTIVE" },
+    });
+    expect(kb.editWrites).toHaveLength(0);
+  });
+
+  it("allows an incomplete draft gameData edit without activation validation", async () => {
+    const kb = new InMemoryKnowledgeBaseGateway({
+      campaign,
+      characters: [character("tordek", "DRAFT")],
+    });
+    const service = new CharacterService(kb, campaignStore);
+
+    const result = await service.editCharacter(
+      "tordek",
+      { gameData: {} },
+      context,
+    );
+
+    expect(result.character.gameData).toEqual({});
+    expect(kb.editWrites).toHaveLength(1);
+  });
+
+  it("rejects an edit with no editable fields", async () => {
+    const kb = new InMemoryKnowledgeBaseGateway({
+      campaign,
+      characters: [character("tordek", "DRAFT")],
+    });
+    const service = new CharacterService(kb, campaignStore);
+
+    const result = service.editCharacter("tordek", {}, context);
+
+    await expect(result).rejects.toMatchObject({ code: "INVALID_REQUEST" });
+    expect(kb.editWrites).toHaveLength(0);
+  });
+});
+
+describe("CharacterService.overrideCharacterLifecycle", () => {
+  const gmContext: ActorContext = {
+    userId: "gm-1",
+    viewerRole: "GM",
+  };
+
+  it("marks an active character missing and preserves roster/location invariants", async () => {
+    const kb = new InMemoryKnowledgeBaseGateway({
+      campaign,
+      characters: [character("tordek", "ACTIVE")],
+      locations: [marinsHold],
+    });
+    const service = new CharacterService(kb, campaignStore);
+
+    const result = await service.overrideCharacterLifecycle(
+      "tordek",
+      { lifecycleStatus: "MISSING", reason: "Lost beyond the Barrows" },
+      gmContext,
+    );
+
+    expect(result.character.lifecycleStatus).toBe("MISSING");
+    expect(result.character.countsAgainstRosterLimit).toBe(true);
+    expect(result.character.currentLocation?.id).toBe(marinsHold.id);
+    expect(kb.lifecycleOverrideWrites).toHaveLength(1);
+    expect(kb.lifecycleOverrideWrites[0]).toMatchObject({
+      characterId: "tordek",
+      actorUserId: gmContext.userId,
+      previousStatus: "ACTIVE",
+      resultingStatus: "MISSING",
+      reason: "Lost beyond the Barrows",
+    });
+    expect(kb.lifecycleOverrideWrites[0]?.occurredAt).toEqual(expect.any(String));
+  });
+
+  it("marks a character dead and removes it from the roster", async () => {
+    const kb = new InMemoryKnowledgeBaseGateway({
+      campaign,
+      characters: [character("tordek", "ACTIVE")],
+      locations: [marinsHold],
+    });
+    const service = new CharacterService(kb, campaignStore);
+
+    const result = await service.overrideCharacterLifecycle(
+      "tordek",
+      { lifecycleStatus: "DEAD" },
+      gmContext,
+    );
+
+    expect(result.character.lifecycleStatus).toBe("DEAD");
+    expect(result.character.countsAgainstRosterLimit).toBe(false);
+    expect(result.character.currentLocation?.id).toBe(marinsHold.id);
+  });
+
+  it("archives a historical character", async () => {
+    const kb = new InMemoryKnowledgeBaseGateway({
+      campaign,
+      characters: [character("tordek", "DEAD")],
+      locations: [marinsHold],
+    });
+    const service = new CharacterService(kb, campaignStore);
+
+    const result = await service.overrideCharacterLifecycle(
+      "tordek",
+      { lifecycleStatus: "ARCHIVED" },
+      gmContext,
+    );
+
+    expect(result.character.lifecycleStatus).toBe("ARCHIVED");
+    expect(result.character.countsAgainstRosterLimit).toBe(false);
+  });
+
+  it("rejects marking a character missing when it has no location", async () => {
+    const draft = character("tordek", "DRAFT");
+    const kb = new InMemoryKnowledgeBaseGateway({
+      campaign,
+      characters: [draft],
+    });
+    const service = new CharacterService(kb, campaignStore);
+
+    const result = service.overrideCharacterLifecycle(
+      "tordek",
+      { lifecycleStatus: "MISSING" },
+      gmContext,
+    );
+
+    await expect(result).rejects.toMatchObject({
+      code: "DOMAIN_VALIDATION_FAILED",
+    });
+    expect(kb.lifecycleOverrideWrites).toHaveLength(0);
+  });
+
+  it("rejects a no-op lifecycle override", async () => {
+    const kb = new InMemoryKnowledgeBaseGateway({
+      campaign,
+      characters: [character("tordek", "DEAD")],
+    });
+    const service = new CharacterService(kb, campaignStore);
+
+    const result = service.overrideCharacterLifecycle(
+      "tordek",
+      { lifecycleStatus: "DEAD" },
+      gmContext,
+    );
+
+    await expect(result).rejects.toMatchObject({
+      code: "DOMAIN_VALIDATION_FAILED",
+    });
+    expect(kb.lifecycleOverrideWrites).toHaveLength(0);
   });
 });
 

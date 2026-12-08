@@ -36,6 +36,27 @@ const marinsHold: LocationSummary = {
   allowsCharacterActivation: true,
 };
 
+const validShadowdarkGameData = {
+  level: 1,
+  xp: 0,
+  ancestry: "dwarf",
+  class: "fighter",
+  stats: {
+    strength: 14,
+    dexterity: 10,
+    constitution: 13,
+    intelligence: 9,
+    wisdom: 11,
+    charisma: 8,
+  },
+  hp: 8,
+  background: "soldier",
+  alignment: "lawful",
+  talents: ["weapon mastery"],
+  title: "squire",
+  gear: ["longsword", "shield"],
+};
+
 function character(
   id: string,
   ownerUserId: UserId,
@@ -47,7 +68,7 @@ function character(
     ownerUserId,
     name: id,
     gameSystem: "shadowdark",
-    gameData: {},
+    gameData: validShadowdarkGameData,
     lifecycleStatus,
     currentLocation: lifecycleStatus === "DRAFT" ? undefined : marinsHold,
     countsAgainstRosterLimit:
@@ -714,6 +735,188 @@ describe("createServer", () => {
     expect(response.body.character.ownerUserId).toBe(userId);
   });
 
+  it("edits an owned draft character over HTTP", async () => {
+    const campaignStore = new InMemoryCampaignStore({ campaign });
+    const sessionStore = new InMemorySessionStore();
+    const { userId, authHeader } = await loginAs(
+      campaignStore,
+      sessionStore,
+      "player@example.com",
+      "PLAYER",
+    );
+    const kb = new InMemoryKnowledgeBaseGateway({
+      campaign,
+      characters: [character("tordek", userId, "DRAFT")],
+    });
+    const app = createServer({
+      kb,
+      campaignStore,
+      emailGateway: new InMemoryEmailGateway(),
+      sessionStore,
+      commitmentStore: new InMemoryCharacterCommitmentStore(),
+    });
+
+    const response = await request(app)
+      .post("/characters/tordek/edit")
+      .set("Authorization", authHeader)
+      .send({
+        name: "Tordek Ironhand",
+        gameData: { ancestry: "dwarf" },
+      });
+
+    expect(response.status).toBe(200);
+    expect(response.body.character.name).toBe("Tordek Ironhand");
+    expect(response.body.character.gameData).toEqual({ ancestry: "dwarf" });
+    expect(kb.editWrites).toHaveLength(1);
+  });
+
+  it("rejects editing another player's character over HTTP", async () => {
+    const campaignStore = new InMemoryCampaignStore({ campaign });
+    const sessionStore = new InMemorySessionStore();
+    const { authHeader } = await loginAs(
+      campaignStore,
+      sessionStore,
+      "player@example.com",
+      "PLAYER",
+    );
+    const kb = new InMemoryKnowledgeBaseGateway({
+      campaign,
+      characters: [character("tordek", "someone-else", "DRAFT")],
+    });
+    const app = createServer({
+      kb,
+      campaignStore,
+      emailGateway: new InMemoryEmailGateway(),
+      sessionStore,
+      commitmentStore: new InMemoryCharacterCommitmentStore(),
+    });
+
+    const response = await request(app)
+      .post("/characters/tordek/edit")
+      .set("Authorization", authHeader)
+      .send({ name: "Stolen Name" });
+
+    expect(response.status).toBe(403);
+    expect(response.body.code).toBe("FORBIDDEN");
+    expect(kb.editWrites).toHaveLength(0);
+  });
+
+  it("allows a GM to override a character lifecycle over HTTP", async () => {
+    const campaignStore = new InMemoryCampaignStore({ campaign });
+    const sessionStore = new InMemorySessionStore();
+    const owner = await loginAs(
+      campaignStore,
+      sessionStore,
+      "owner@example.com",
+      "PLAYER",
+    );
+    const gm = await loginAs(
+      campaignStore,
+      sessionStore,
+      "gm@example.com",
+      "GM",
+    );
+    const kb = new InMemoryKnowledgeBaseGateway({
+      campaign,
+      characters: [character("tordek", owner.userId, "ACTIVE")],
+      locations: [marinsHold],
+    });
+    const app = createServer({
+      kb,
+      campaignStore,
+      emailGateway: new InMemoryEmailGateway(),
+      sessionStore,
+      commitmentStore: new InMemoryCharacterCommitmentStore(),
+    });
+
+    const response = await request(app)
+      .post("/characters/tordek/lifecycle-override")
+      .set("Authorization", gm.authHeader)
+      .send({
+        lifecycleStatus: "MISSING",
+        reason: "Fate unknown after expedition",
+      });
+
+    expect(response.status).toBe(200);
+    expect(response.body.character.lifecycleStatus).toBe("MISSING");
+    expect(response.body.character.countsAgainstRosterLimit).toBe(true);
+    expect(kb.lifecycleOverrideWrites[0]).toMatchObject({
+      actorUserId: gm.userId,
+      previousStatus: "ACTIVE",
+      resultingStatus: "MISSING",
+    });
+  });
+
+  it("allows an Administrator to override a character lifecycle over HTTP", async () => {
+    const campaignStore = new InMemoryCampaignStore({ campaign });
+    const sessionStore = new InMemorySessionStore();
+    const owner = await loginAs(
+      campaignStore,
+      sessionStore,
+      "owner@example.com",
+      "PLAYER",
+    );
+    const admin = await loginAs(
+      campaignStore,
+      sessionStore,
+      "admin@example.com",
+      "ADMINISTRATOR",
+    );
+    const kb = new InMemoryKnowledgeBaseGateway({
+      campaign,
+      characters: [character("tordek", owner.userId, "ACTIVE")],
+      locations: [marinsHold],
+    });
+    const app = createServer({
+      kb,
+      campaignStore,
+      emailGateway: new InMemoryEmailGateway(),
+      sessionStore,
+      commitmentStore: new InMemoryCharacterCommitmentStore(),
+    });
+
+    const response = await request(app)
+      .post("/characters/tordek/lifecycle-override")
+      .set("Authorization", admin.authHeader)
+      .send({ lifecycleStatus: "DEAD" });
+
+    expect(response.status).toBe(200);
+    expect(response.body.character.lifecycleStatus).toBe("DEAD");
+    expect(response.body.character.countsAgainstRosterLimit).toBe(false);
+  });
+
+  it("rejects lifecycle override by a Player before any KB write", async () => {
+    const campaignStore = new InMemoryCampaignStore({ campaign });
+    const sessionStore = new InMemorySessionStore();
+    const owner = await loginAs(
+      campaignStore,
+      sessionStore,
+      "owner@example.com",
+      "PLAYER",
+    );
+    const kb = new InMemoryKnowledgeBaseGateway({
+      campaign,
+      characters: [character("tordek", owner.userId, "ACTIVE")],
+      locations: [marinsHold],
+    });
+    const app = createServer({
+      kb,
+      campaignStore,
+      emailGateway: new InMemoryEmailGateway(),
+      sessionStore,
+      commitmentStore: new InMemoryCharacterCommitmentStore(),
+    });
+
+    const response = await request(app)
+      .post("/characters/tordek/lifecycle-override")
+      .set("Authorization", owner.authHeader)
+      .send({ lifecycleStatus: "DEAD" });
+
+    expect(response.status).toBe(403);
+    expect(response.body.code).toBe("FORBIDDEN");
+    expect(kb.lifecycleOverrideWrites).toHaveLength(0);
+  });
+
   it("retires an eligible character over HTTP", async () => {
     const campaignStore = new InMemoryCampaignStore({ campaign });
     const sessionStore = new InMemorySessionStore();
@@ -771,6 +974,37 @@ describe("createServer", () => {
     expect(response.status).toBe(201);
     expect(response.body.user.email).toBe("new-player@example.com");
     expect(response.body.membership.role).toBe("PLAYER");
+  });
+
+  it("rejects account creation by a GM via the shared role guard", async () => {
+    const campaignStore = new InMemoryCampaignStore({ campaign });
+    const sessionStore = new InMemorySessionStore();
+    const { authHeader } = await loginAs(
+      campaignStore,
+      sessionStore,
+      "gm@example.com",
+      "GM",
+    );
+    const kb = new InMemoryKnowledgeBaseGateway({ campaign });
+    const app = createServer({
+      kb,
+      campaignStore,
+      emailGateway: new InMemoryEmailGateway(),
+      sessionStore,
+      commitmentStore: new InMemoryCharacterCommitmentStore(),
+    });
+
+    const response = await request(app)
+      .post("/accounts")
+      .set("Authorization", authHeader)
+      .send({
+        email: "new-player@example.com",
+        password: "hunter2",
+        role: "PLAYER",
+      });
+
+    expect(response.status).toBe(403);
+    expect(response.body.code).toBe("FORBIDDEN");
   });
 
   it("rejects account creation by a non-Administrator over HTTP", async () => {
