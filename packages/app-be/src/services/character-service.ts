@@ -158,6 +158,13 @@ export class CharacterService {
       );
     }
 
+    if (!Number.isInteger(request.expectedVersion) || request.expectedVersion < 0) {
+      throw new DomainError(
+        "INVALID_REQUEST",
+        "Character expectedVersion must be a non-negative integer.",
+      );
+    }
+
     const hasName = request.name !== undefined;
     const hasGameData = request.gameData !== undefined;
     if (!hasName && !hasGameData) {
@@ -193,8 +200,9 @@ export class CharacterService {
     return this.kb.recordCharacterEdited(
       {
         characterId,
+        expectedVersion: request.expectedVersion,
         name,
-        gameData: request.gameData,
+        gameDataPatch: request.gameData,
       },
       context,
     );
