@@ -25,6 +25,7 @@ export type CharacterLifecycleStatus =
 
 export interface CharacterSummary {
   id: string;
+  version: number;
   name: string;
   lifecycleStatus: CharacterLifecycleStatus;
   currentLocation?: LocationSummary;
@@ -130,7 +131,7 @@ export const api = {
       "/characters",
       {
         method: "POST",
-        body: JSON.stringify({ name, gameData }),
+        body: JSON.stringify({ expectedVersion, name, gameData }),
       },
       sessionId,
     );
@@ -139,6 +140,7 @@ export const api = {
   editCharacter(
     sessionId: string,
     characterId: string,
+    expectedVersion: number,
     name: string,
     gameData: Record<string, unknown>,
   ): Promise<CharacterCommandResult> {
