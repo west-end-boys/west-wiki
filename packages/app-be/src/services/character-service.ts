@@ -7,6 +7,7 @@ import type {
   RetireCharacterRequest,
 } from "../index.js";
 import { DomainError } from "../domain/domain-error.js";
+import { validateGameSystemCharacterData } from "./game-system-character-validator.js";
 import type {
   KnowledgeBaseGateway,
   ActorContext,
@@ -15,22 +16,6 @@ import type { CampaignStore } from "../store/campaign-store.js";
 
 const RETIREMENT_ELIGIBLE_STATUSES: ReadonlySet<CharacterLifecycleStatus> =
   new Set(["ACTIVE", "MISSING"]);
-
-function validateRequiredGameSystemData(
-  gameSystem: string,
-  gameData: Record<string, unknown>,
-): void {
-  // The full Shadowdark character-sheet schema is intentionally not defined yet.
-  // Until it is, activation uses the minimal readiness rule recorded in issue #14:
-  // a Shadowdark draft must contain at least some game-system data.
-  if (gameSystem === "shadowdark" && Object.keys(gameData).length === 0) {
-    throw new DomainError(
-      "INVALID_GAME_DATA",
-      "Shadowdark character data is required before activation.",
-      { gameSystem },
-    );
-  }
-}
 
 export class CharacterService {
   constructor(
@@ -75,7 +60,7 @@ export class CharacterService {
       throw new DomainError("NOT_FOUND", "Campaign was not found.");
     }
 
-    validateRequiredGameSystemData(character.gameSystem, character.gameData);
+    validateGameSystemCharacterData(character.gameSystem, character.gameData);
 
     const rosterCount = ownedCharacters.filter(
       (candidate) =>
