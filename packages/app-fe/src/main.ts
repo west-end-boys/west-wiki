@@ -344,6 +344,63 @@ async function loadCharacter(sessionId: string, characterId: string): Promise<vo
   }
 }
 
+
+function getString(data: Record<string, unknown>, key: string): string {
+  const value = data[key];
+  return typeof value === "string" ? value : "";
+}
+
+function getNumber(data: Record<string, unknown>, key: string, fallback = 0): number {
+  const value = data[key];
+  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
+}
+
+function getRecord(data: Record<string, unknown>, key: string): Record<string, unknown> {
+  const value = data[key];
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : {};
+}
+
+function getStringArray(data: Record<string, unknown>, key: string): string[] {
+  const value = data[key];
+  return Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === "string") : [];
+}
+
+function splitLines(value: string): string[] {
+  return value
+    .split("\n")
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.length > 0);
+}
+
+function shadowdarkModifier(score: number): string {
+  const modifier = Math.floor((score - 10) / 2);
+  return modifier >= 0 ? \`+\${modifier}\` : String(modifier);
+}
+
+function renderStatInput(
+  key: string,
+  label: string,
+  score: number,
+  editable: boolean,
+): string {
+  return \`
+    <label class="stat-card">
+      <span class="stat-label">\${label}</span>
+      <input
+        name="\${key}"
+        type="number"
+        min="1"
+        max="20"
+        value="\${score}"
+        \${editable ? "" : "disabled"}
+      />
+      <span class="stat-mod">\${shadowdarkModifier(score)}</span>
+    </label>
+  \`;
+}
+
 function renderCharacterEditor(
   sessionId: string,
   character: CharacterDetail,
@@ -351,72 +408,160 @@ function renderCharacterEditor(
   messageKind: "success" | "error" = "success",
 ): void {
   const editable = character.lifecycleStatus === "DRAFT";
-  const gameData = escapeHtml(JSON.stringify(character.gameData, null, 2));
+  const data = character.gameData;
+  const stats = getRecord(data, "stats");
+  const hp = getRecord(data, "hp");
+  const coins = getRecord(data, "coins");
 
-  app.innerHTML = `
+  app.innerHTML = \`
     <header class="site-header">
       <div>
-        <p class="eyebrow">${escapeHtml(character.lifecycleStatus)} character</p>
-        <h1>${escapeHtml(character.name)}</h1>
+        <p class="eyebrow">\${escapeHtml(character.lifecycleStatus)} character</p>
+        <h1>\${escapeHtml(character.name)}</h1>
       </div>
       <button id="back-to-dashboard" class="secondary" type="button">← My characters</button>
     </header>
 
-    <main class="editor-shell">
-      <section class="panel editor-panel">
-        ${message ? `<p class="notice ${messageKind}">${escapeHtml(message)}</p>` : ""}
-        ${
-          editable
-            ? `<p>
-                 This character is still a draft, so you can freely revise player-managed
-                 character data before activation.
-               </p>`
-            : `<p class="notice">
-                 This character is <strong>${escapeHtml(character.lifecycleStatus)}</strong>.
-                 Ordinary editing stops after activation; campaign-state changes use explicit
-                 character actions.
-               </p>`
-        }
+    <main class="editor-shell character-sheet">
+      \${message ? \`<p class="notice \${messageKind}">\${escapeHtml(message)}</p>\` : ""}
 
-        <form id="edit-character-form">
-          <label>
-            Character name
-            <input
-              name="name"
-              type="text"
-              value="${escapeHtml(character.name)}"
-              ${editable ? "" : "disabled"}
-              required
-            />
-          </label>
-
-          <label>
-            Game data
-            <textarea
-              name="gameData"
-              rows="24"
-              spellcheck="false"
-              ${editable ? "" : "disabled"}
-            >${gameData}</textarea>
-          </label>
-
-          <div class="character-meta">
-            <span>ID: ${escapeHtml(character.id)}</span>
-            <span>System: ${escapeHtml(character.gameSystem)}</span>
+      <form id="edit-character-form">
+        <section class="sheet-section panel">
+          <div class="section-heading compact">
+            <div>
+              <p class="eyebrow">Identity</p>
+              <h2>Character</h2>
+            </div>
+            <span class="status-pill">\${escapeHtml(character.lifecycleStatus)}</span>
           </div>
 
-          <div class="form-actions">
-            ${
-              editable
-                ? '<button type="submit">Save draft</button>'
-                : ""
-            }
-            <button id="cancel-edit" class="secondary" type="button">Back</button>
+          <div class="identity-grid">
+            <label class="field-wide">
+              Character name
+              <input name="name" type="text" value="\${escapeHtml(character.name)}" \${editable ? "" : "disabled"} required />
+            </label>
+            <label>
+              Ancestry
+              <input name="ancestry" type="text" value="\${escapeHtml(getString(data, "ancestry"))}" \${editable ? "" : "disabled"} />
+            </label>
+            <label>
+              Class
+              <input name="class" type="text" value="\${escapeHtml(getString(data, "class"))}" \${editable ? "" : "disabled"} />
+            </label>
+            <label>
+              Level
+              <input name="level" type="number" min="1" value="\${getNumber(data, "level", 1)}" \${editable ? "" : "disabled"} />
+            </label>
+            <label>
+              XP
+              <input name="xp" type="number" min="0" value="\${getNumber(data, "xp", 0)}" \${editable ? "" : "disabled"} />
+            </label>
+            <label>
+              Title
+              <input name="title" type="text" value="\${escapeHtml(getString(data, "title"))}" \${editable ? "" : "disabled"} />
+            </label>
+            <label>
+              Alignment
+              <input name="alignment" type="text" value="\${escapeHtml(getString(data, "alignment"))}" \${editable ? "" : "disabled"} />
+            </label>
+            <label>
+              Background
+              <input name="background" type="text" value="\${escapeHtml(getString(data, "background"))}" \${editable ? "" : "disabled"} />
+            </label>
+            <label>
+              Deity
+              <input name="deity" type="text" value="\${escapeHtml(getString(data, "deity"))}" \${editable ? "" : "disabled"} />
+            </label>
           </div>
-        </form>
-      </section>
+        </section>
+
+        <section class="sheet-section panel">
+          <p class="eyebrow">Core mechanics</p>
+          <div class="stats-grid">
+            \${renderStatInput("str", "STR", getNumber(stats, "str", 10), editable)}
+            \${renderStatInput("dex", "DEX", getNumber(stats, "dex", 10), editable)}
+            \${renderStatInput("con", "CON", getNumber(stats, "con", 10), editable)}
+            \${renderStatInput("int", "INT", getNumber(stats, "int", 10), editable)}
+            \${renderStatInput("wis", "WIS", getNumber(stats, "wis", 10), editable)}
+            \${renderStatInput("cha", "CHA", getNumber(stats, "cha", 10), editable)}
+          </div>
+
+          <div class="combat-grid">
+            <label>
+              Current HP
+              <input name="hpCurrent" type="number" min="0" value="\${getNumber(hp, "current", 0)}" \${editable ? "" : "disabled"} />
+            </label>
+            <label>
+              Max HP
+              <input name="hpMax" type="number" min="0" value="\${getNumber(hp, "max", 0)}" \${editable ? "" : "disabled"} />
+            </label>
+            <label>
+              AC
+              <input name="ac" type="number" min="0" value="\${getNumber(data, "ac", 10)}" \${editable ? "" : "disabled"} />
+            </label>
+          </div>
+        </section>
+
+        <section class="sheet-section panel">
+          <div class="two-column">
+            <label>
+              Attacks
+              <textarea name="attacks" rows="7" \${editable ? "" : "disabled"}>\${escapeHtml(getStringArray(data, "attacks").join("\n"))}</textarea>
+              <small>One attack per line.</small>
+            </label>
+            <label>
+              Talents
+              <textarea name="talents" rows="7" \${editable ? "" : "disabled"}>\${escapeHtml(getStringArray(data, "talents").join("\n"))}</textarea>
+              <small>One talent per line.</small>
+            </label>
+          </div>
+          <label>
+            Spells
+            <textarea name="spells" rows="7" \${editable ? "" : "disabled"}>\${escapeHtml(getStringArray(data, "spells").join("\n"))}</textarea>
+            <small>One spell per line.</small>
+          </label>
+        </section>
+
+        <section class="sheet-section panel">
+          <p class="eyebrow">Possessions</p>
+          <div class="coin-grid">
+            <label>GP<input name="gp" type="number" min="0" value="\${getNumber(coins, "gp", 0)}" \${editable ? "" : "disabled"} /></label>
+            <label>SP<input name="sp" type="number" min="0" value="\${getNumber(coins, "sp", 0)}" \${editable ? "" : "disabled"} /></label>
+            <label>CP<input name="cp" type="number" min="0" value="\${getNumber(coins, "cp", 0)}" \${editable ? "" : "disabled"} /></label>
+          </div>
+
+          <div class="two-column">
+            <label>
+              Gear
+              <textarea name="gear" rows="10" \${editable ? "" : "disabled"}>\${escapeHtml(getStringArray(data, "gear").join("\n"))}</textarea>
+              <small>One carried item per line.</small>
+            </label>
+            <label>
+              Free to carry
+              <textarea name="freeToCarry" rows="10" \${editable ? "" : "disabled"}>\${escapeHtml(getStringArray(data, "freeToCarry").join("\n"))}</textarea>
+              <small>Backpack, holy symbol, coin bag, and similar items.</small>
+            </label>
+          </div>
+        </section>
+
+        <details class="panel advanced-panel">
+          <summary>Advanced: raw gameData</summary>
+          <p>Useful for unusual data the structured form does not support yet.</p>
+          <textarea name="rawGameData" rows="18" spellcheck="false" \${editable ? "" : "disabled"}>\${escapeHtml(JSON.stringify(character.gameData, null, 2))}</textarea>
+        </details>
+
+        <div class="character-meta">
+          <span>ID: \${escapeHtml(character.id)}</span>
+          <span>System: \${escapeHtml(character.gameSystem)}</span>
+        </div>
+
+        <div class="form-actions sticky-actions">
+          \${editable ? '<button type="submit">Save draft</button>' : ""}
+          <button id="cancel-edit" class="secondary" type="button">Back</button>
+        </div>
+      </form>
     </main>
-  `;
+  \`;
 
   const back = (): void => {
     void loadDashboard(sessionId);
@@ -433,35 +578,79 @@ function renderCharacterEditor(
   });
 }
 
+function formString(form: FormData, key: string): string {
+  const value = form.get(key);
+  return typeof value === "string" ? value : "";
+}
+
+function formNumber(form: FormData, key: string): number {
+  const value = Number(formString(form, key));
+  return Number.isFinite(value) ? value : 0;
+}
+
 async function handleEditDraft(
   sessionId: string,
   character: CharacterDetail,
   form: HTMLFormElement,
 ): Promise<void> {
-  const nameInput = form.elements.namedItem("name");
-  const gameDataInput = form.elements.namedItem("gameData");
   const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]');
 
-  if (!(nameInput instanceof HTMLInputElement) || !(gameDataInput instanceof HTMLTextAreaElement)) {
-    return;
-  }
-
   try {
-    const gameData = parseGameData(gameDataInput.value);
+    const values = new FormData(form);
+    const raw = parseGameData(formString(values, "rawGameData"));
+
+    const gameData: Record<string, unknown> = {
+      ...raw,
+      ancestry: formString(values, "ancestry"),
+      class: formString(values, "class"),
+      level: formNumber(values, "level"),
+      xp: formNumber(values, "xp"),
+      title: formString(values, "title"),
+      alignment: formString(values, "alignment"),
+      background: formString(values, "background"),
+      deity: formString(values, "deity"),
+      stats: {
+        ...getRecord(raw, "stats"),
+        str: formNumber(values, "str"),
+        dex: formNumber(values, "dex"),
+        con: formNumber(values, "con"),
+        int: formNumber(values, "int"),
+        wis: formNumber(values, "wis"),
+        cha: formNumber(values, "cha"),
+      },
+      hp: {
+        ...getRecord(raw, "hp"),
+        current: formNumber(values, "hpCurrent"),
+        max: formNumber(values, "hpMax"),
+      },
+      ac: formNumber(values, "ac"),
+      attacks: splitLines(formString(values, "attacks")),
+      talents: splitLines(formString(values, "talents")),
+      spells: splitLines(formString(values, "spells")),
+      coins: {
+        ...getRecord(raw, "coins"),
+        gp: formNumber(values, "gp"),
+        sp: formNumber(values, "sp"),
+        cp: formNumber(values, "cp"),
+      },
+      gear: splitLines(formString(values, "gear")),
+      freeToCarry: splitLines(formString(values, "freeToCarry")),
+    };
+
     submit?.setAttribute("disabled", "true");
     if (submit) submit.textContent = "Saving…";
 
     const result = await api.editCharacter(
       sessionId,
       character.id,
-      nameInput.value,
+      formString(values, "name"),
       gameData,
     );
     renderCharacterEditor(sessionId, result.character, "Draft saved.");
   } catch (error) {
     const message =
       error instanceof SyntaxError
-        ? "Game data is not valid JSON."
+        ? "Raw game data is not valid JSON."
         : error instanceof TypeError
           ? error.message
           : errorMessage(error);
