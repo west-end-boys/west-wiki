@@ -234,6 +234,14 @@ they sit on the settlement arm only.
 
 ### Who can see it
 
+Note before populating it: the map and the locations on it are **KB-owned** per
+[ADR 005](../../doc/adr/005-map-data-ownership-and-location-taxonomy.md). This
+file is the seed the knowledge base is loaded from, and the `locations` array
+is a staging format rather than the canonical record. The `Location` shape is
+defined in [`doc/contract/KB-PROJECTIONS.md`](../../doc/contract/KB-PROJECTIONS.md).
+What the rules let a character do at a location -- downtime, activating a new
+character -- is campaign configuration owned by the application, not map data.
+
 `visibleTo` names the **lowest viewer tier** that may see the place on the map.
 The tiers are the ordered hierarchy of
 [app-be ADR 004](../../doc/app-be/adr/004-role-based-permission-tiers.md),

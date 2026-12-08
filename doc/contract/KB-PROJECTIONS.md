@@ -20,9 +20,9 @@ The KB is an event-sourced fact store. Nothing described here is a mutable recor
 | Character | KB | Projection; lifecycle and location asserted by app workflows |
 | Region | KB | Parent of Location |
 | Location | KB | Child of Region; adventure geography |
+| Hex | KB | Cell of the world map; coordinates are permanent |
 | GMRegionAuthorization | KB | Write-authority policy: which regions a GM may assert facts about |
 | ExpeditionReport | KB | Original human submission, retained unchanged |
-| ProposedChange | KB | Under review -- may be removed entirely; see Open Items |
 | User | app | Identity and authentication |
 | CampaignMembership | app | Role assignment; see [ADR 004 (app)](../app-be/adr/004-role-based-permission-tiers.md) |
 | Campaign | app | Configuration and campaign rules, not world state |
@@ -114,15 +114,22 @@ Values:
 
 - `id`
 - `regionId`
+- `hex` -- the hex the location sits on; the identifier's format is [ADR 005](../adr/005-map-data-ownership-and-location-taxonomy.md) Open Question 3
 - `name`
-- `type`
-- `isSafe`
-- `allowsCharacterActivation`
+- `kind` -- `settlement` or `point-of-interest`
+- `scale` -- settlements only: `city-state`, `city`, `town`, or `village`
+- `isSafe` -- may move to the application with the other affordances; ADR 005 Open Question 4
 - `visibility`
 
-Possible types include settlement, dungeon, landmark, route, and wilderness site.
+The kind is decided by affordance, not appearance. A settlement is somewhere a character can perform downtime, shop, and travel from or to; a point of interest is somewhere to explore, investigate, or raise a call to adventure about. A hostile orc town is a point of interest that happens to have residents.
+
+What the rules let a character do at a location -- such as activating a new character there -- is campaign configuration owned by the application, not a projected value. See [ADR 005](../adr/005-map-data-ownership-and-location-taxonomy.md).
 
 A location carries both public and GM-only knowledge. `visibility` on the projection reflects the entity's own discoverability; individual facts about a location carry their own visibility and veracity and are resolved per viewer, so two viewers may receive different descriptions of the same location.
+
+### Hex
+
+A cell of the world map. Its terrain, connections, and region membership are world state that changes through play, and facts about them carry veracity and visibility like any other. The transcription under `data/maps/` seeds it. Coordinates never change, so a hex's identity is permanent. The projection shape is not yet defined; see [ADR 005](../adr/005-map-data-ownership-and-location-taxonomy.md).
 
 ### GMRegionAuthorization
 
@@ -136,30 +143,22 @@ The KB is checking domain authority, not identity: it accepts `app-be`'s stateme
 
 Stores the original human-submitted account unchanged and links it to the relevant expedition, authors, participants, and locations. The expedition and participant links are application identifiers.
 
-The report is the source document from which proposed changes are extracted. It is never rewritten; corrections to what it claimed are recorded as new facts that supersede the ones it produced.
-
-### ProposedChange
-
-Under [ADR 004](../adr/004-fact-model-veracity-and-visibility.md), player claims about the world are no longer held outside the record awaiting approval -- they enter the log immediately with a `RUMOR` veracity qualifier, and a GM promotes them by asserting canon.
-
-LLM extractions from expedition reports also enter directly as `RUMOR` rather than waiting for approval. Nothing is held pending review any more.
-
-What remains is a GM's *view* of unverified claims awaiting promotion to canon, which looks like a query over rumor-tagged facts rather than a stored entity. Whether `ProposedChange` survives at all is Open Item 1.
+The report is the source document from which rumors are extracted. It is never rewritten; corrections to what it claimed are recorded as new facts that supersede the ones it produced.
 
 ## Open Items
 
-1. **Is `ProposedChange` still an entity at all?** Nothing is held pending approval any more -- see above and [ADR 004](../adr/004-fact-model-veracity-and-visibility.md) Open Question 2. Listed as KB-owned in the table pending that decision; leaning toward removing it.
+1. **Attribute lists above are inherited as drafts.** They were written as "possible attributes" before the ownership split and have not been re-validated against the KB's fact-type model. Expect them to change as fact types are registered.
 
-2. **Attribute lists above are inherited as drafts.** They were written as "possible attributes" before the ownership split and have not been re-validated against the KB's fact-type model. Expect them to change as fact types are registered.
-
-3. **The redacted-detail projection shape is described but not designed.** The three-state value described under Projection Conventions needs a concrete type in `packages/contract` before the first viewer-differentiated projection is built.
-
-4. **Cross-boundary failure semantics.** Carried from [ADR 002](../adr/002-application-owned-identity-and-scheduling-state.md) Open Question 1: an app write plus a KB assertion is two stores and no shared transaction.
+2. **The redacted-detail projection shape is described but not designed.** The three-state value described under Projection Conventions needs a concrete type in `packages/contract` before the first viewer-differentiated projection is built.
 
 ## Resolved
 
-Recorded so they are not re-litigated. All settled 2026-09-15.
+Recorded so they are not re-litigated. Settled 2026-09-15 unless dated otherwise.
 
+- **Hex ownership** -- KB, settled 2026-12-08. Hexes are part of the description of the world, and the coordinate system will not change. This answers [ADR 005](../adr/005-map-data-ownership-and-location-taxonomy.md) Open Question 1 as "KB seed".
+
+- **`ProposedChange`** -- removed 2026-12-08. Rumors are facts attached to the entities they concern; a GM's view of unverified claims is a query over them. See [ADR 004](../adr/004-fact-model-veracity-and-visibility.md) Amendments.
+- **Cross-boundary failure semantics** -- settled 2026-12-08: the application undoes its own write if the KB assertion fails. See [ADR 002](../adr/002-application-owned-identity-and-scheduling-state.md) Amendments.
 - **Region ownership** -- KB, as the parent of Location. Previously inferred; now stated.
 - **Campaign ownership** -- app. Campaign is configuration, not world state. `API.md` corrected.
 - **Expedition ownership** -- app. `CallToAdventure` is the coordination record; its outcome reaches the KB as an `ExpeditionReport`.
