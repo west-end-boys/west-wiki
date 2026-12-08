@@ -1,11 +1,16 @@
 import { ApiError, api, type CampaignView, type CharacterSummary } from "./api.js";
 
 const SESSION_KEY = "west-wiki.session-id";
-const app = document.querySelector<HTMLElement>("#app");
 
-if (!app) {
-  throw new Error("West Wiki root element was not found.");
+function requireAppRoot(): HTMLElement {
+  const element = document.querySelector<HTMLElement>("#app");
+  if (!element) {
+    throw new Error("West Wiki root element was not found.");
+  }
+  return element;
 }
+
+const app = requireAppRoot();
 
 function escapeHtml(value: string): string {
   return value
