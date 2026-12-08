@@ -131,6 +131,11 @@ The four actors form a strict, ordered hierarchy -- `ANONYMOUS` < `PLAYER` < `GM
 - Retired and dead characters preserve their last meaningful location for history.
 - Standard activation is automatic after validation when the player has an open roster slot and selects a permitted starting location.
 - Retired characters remain part of the campaign world and may persist as NPCs, patrons, business owners, faction members, or other world entities.
+- The application should eventually support importing characters from external character-building tools.
+- External character imports create `DRAFT` characters rather than bypassing character activation.
+- Import adapters should normalize recognized source data into West Wiki's character model instead of making the internal `gameData` schema mirror a third-party export format.
+- Imported drafts may preserve source/provenance data so players and GMs can review or correct ambiguous mappings.
+- Import should be permissive; the normal activation workflow remains the point where game-system and campaign legality are enforced.
 
 See [ADR 002](adr/002-character-lifecycle-and-retirement.md).
 

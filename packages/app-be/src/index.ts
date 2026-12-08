@@ -167,6 +167,13 @@ export interface ActivateCharacterRequest {
   startingLocationId: LocationId;
 }
 
+export type LifecycleOverrideTarget = "MISSING" | "DEAD" | "ARCHIVED";
+
+export interface LifecycleOverrideRequest {
+  lifecycleStatus: LifecycleOverrideTarget;
+  reason?: string;
+}
+
 export interface RetireCharacterRequest {
   locationId: LocationId;
   narrative?: string;
@@ -216,6 +223,7 @@ export type ApiErrorCode =
   | "ROSTER_LIMIT_REACHED"
   | "INVALID_STARTING_LOCATION"
   | "INVALID_LOCATION"
+  | "INVALID_GAME_DATA"
   | "CHARACTER_NOT_DRAFT"
   | "CHARACTER_NOT_ELIGIBLE"
   | "COMMITMENT_CONFLICT"

@@ -10,6 +10,8 @@ import type {
   ApiError,
   CreateAccountRequest,
   CreateCharacterRequest,
+  EditCharacterRequest,
+  LifecycleOverrideRequest,
   LoginRequest,
   RetireCharacterRequest,
   ScheduleDowntimeRequest,
@@ -26,6 +28,7 @@ import type { CampaignStore } from "../store/campaign-store.js";
 import type { CharacterCommitmentStore } from "../store/character-commitment-store.js";
 import { createAuthMiddleware, requireViewerContext } from "./auth-middleware.js";
 import { mapDomainErrorToStatus } from "./error-mapping.js";
+import { requireRole } from "./require-role.js";
 import type { SessionStore } from "./session-store.js";
 
 export interface CreateServerDependencies {
@@ -72,7 +75,7 @@ export function createServer(deps: CreateServerDependencies): Express {
 
   app.use(authMiddleware);
 
-  app.post("/accounts", async (req: Request, res: Response, next: NextFunction) => {
+  app.post("/accounts", requireRole("ADMINISTRATOR"), async (req: Request, res: Response, next: NextFunction) => {
     try {
       const result = await authService.createAccount(
         req.body as CreateAccountRequest,
@@ -189,6 +192,25 @@ export function createServer(deps: CreateServerDependencies): Express {
   });
 
   app.post(
+    "/characters/:characterId/edit",
+    async (req: Request, res: Response, next: NextFunction) => {
+      try {
+        const characterId = requireCharacterId(req, res);
+        if (!characterId) return;
+
+        const result = await characterService.editCharacter(
+          characterId,
+          req.body as EditCharacterRequest,
+          requireViewerContext(req),
+        );
+        res.status(200).json(result);
+      } catch (error) {
+        next(error);
+      }
+    },
+  );
+
+  app.post(
     "/characters/:characterId/downtime",
     async (req: Request, res: Response, next: NextFunction) => {
       try {
@@ -245,6 +267,26 @@ export function createServer(deps: CreateServerDependencies): Express {
         const result = await characterService.activateCharacter(
           characterId,
           req.body as ActivateCharacterRequest,
+          requireViewerContext(req),
+        );
+        res.status(200).json(result);
+      } catch (error) {
+        next(error);
+      }
+    },
+  );
+
+  app.post(
+    "/characters/:characterId/lifecycle-override",
+    requireRole("GM"),
+    async (req: Request, res: Response, next: NextFunction) => {
+      try {
+        const characterId = requireCharacterId(req, res);
+        if (!characterId) return;
+
+        const result = await characterService.overrideCharacterLifecycle(
+          characterId,
+          req.body as LifecycleOverrideRequest,
           requireViewerContext(req),
         );
         res.status(200).json(result);

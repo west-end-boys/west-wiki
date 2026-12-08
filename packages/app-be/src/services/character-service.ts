@@ -4,9 +4,12 @@ import type {
   CharacterId,
   CharacterLifecycleStatus,
   CreateCharacterRequest,
+  EditCharacterRequest,
+  LifecycleOverrideRequest,
   RetireCharacterRequest,
 } from "../index.js";
 import { DomainError } from "../domain/domain-error.js";
+import { validateGameSystemCharacterData } from "./game-system-character-validator.js";
 import type {
   KnowledgeBaseGateway,
   ActorContext,
@@ -58,6 +61,8 @@ export class CharacterService {
     if (!campaign) {
       throw new DomainError("NOT_FOUND", "Campaign was not found.");
     }
+
+    validateGameSystemCharacterData(character.gameSystem, character.gameData);
 
     const rosterCount = ownedCharacters.filter(
       (candidate) =>
@@ -122,6 +127,122 @@ export class CharacterService {
         name,
         gameData: request.gameData ?? {},
         ownerUserId: context.userId,
+      },
+      context,
+    );
+  }
+
+  async editCharacter(
+    characterId: CharacterId,
+    request: EditCharacterRequest,
+    context: ActorContext,
+  ): Promise<CharacterCommandResult> {
+    const character = await this.kb.getCharacter(characterId, context);
+
+    if (!character) {
+      throw new DomainError("NOT_FOUND", "Character was not found.");
+    }
+
+    if (character.ownerUserId !== context.userId) {
+      throw new DomainError(
+        "FORBIDDEN",
+        "Only the character owner may edit this character.",
+      );
+    }
+
+    if (character.lifecycleStatus !== "DRAFT") {
+      throw new DomainError(
+        "CHARACTER_NOT_ELIGIBLE",
+        "Ordinary player editing is currently limited to draft characters.",
+        { lifecycleStatus: character.lifecycleStatus },
+      );
+    }
+
+    const hasName = request.name !== undefined;
+    const hasGameData = request.gameData !== undefined;
+    if (!hasName && !hasGameData) {
+      throw new DomainError(
+        "INVALID_REQUEST",
+        "At least one editable field is required.",
+      );
+    }
+
+    let name: string | undefined;
+    if (hasName) {
+      name = request.name?.trim();
+      if (!name) {
+        throw new DomainError(
+          "INVALID_REQUEST",
+          "Character name cannot be blank.",
+        );
+      }
+    }
+
+    if (
+      hasGameData &&
+      (request.gameData === null ||
+        typeof request.gameData !== "object" ||
+        Array.isArray(request.gameData))
+    ) {
+      throw new DomainError(
+        "INVALID_REQUEST",
+        "Character gameData must be an object.",
+      );
+    }
+
+    return this.kb.recordCharacterEdited(
+      {
+        characterId,
+        name,
+        gameData: request.gameData,
+      },
+      context,
+    );
+  }
+
+  async overrideCharacterLifecycle(
+    characterId: CharacterId,
+    request: LifecycleOverrideRequest,
+    context: ActorContext,
+  ): Promise<CharacterCommandResult> {
+    const character = await this.kb.getCharacter(characterId, context);
+
+    if (!character) {
+      throw new DomainError("NOT_FOUND", "Character was not found.");
+    }
+
+    const allowedTargets = new Set(["MISSING", "DEAD", "ARCHIVED"]);
+    if (!allowedTargets.has(request.lifecycleStatus)) {
+      throw new DomainError(
+        "INVALID_REQUEST",
+        "Lifecycle override must target MISSING, DEAD, or ARCHIVED.",
+        { lifecycleStatus: request.lifecycleStatus },
+      );
+    }
+
+    if (character.lifecycleStatus === request.lifecycleStatus) {
+      throw new DomainError(
+        "DOMAIN_VALIDATION_FAILED",
+        "Character is already in the requested lifecycle state.",
+        { lifecycleStatus: request.lifecycleStatus },
+      );
+    }
+
+    if (request.lifecycleStatus === "MISSING" && !character.currentLocation) {
+      throw new DomainError(
+        "DOMAIN_VALIDATION_FAILED",
+        "A missing character must retain a valid campaign location.",
+        { lifecycleStatus: character.lifecycleStatus },
+      );
+    }
+
+    const reason = request.reason?.trim();
+
+    return this.kb.recordCharacterLifecycleOverridden(
+      {
+        characterId,
+        lifecycleStatus: request.lifecycleStatus,
+        reason: reason || undefined,
       },
       context,
     );
