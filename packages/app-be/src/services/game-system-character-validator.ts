@@ -38,7 +38,7 @@ export function validateGameSystemCharacterData(
 ): void {
   if (gameSystem !== "shadowdark") return;
 
-  const missingFields = SHADOWDARK_COMMON_REQUIRED_FIELDS.filter(
+  const missingFields: string[] = SHADOWDARK_COMMON_REQUIRED_FIELDS.filter(
     (field) => !hasValue(gameData, field),
   );
 
