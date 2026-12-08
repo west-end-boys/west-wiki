@@ -314,3 +314,132 @@ textarea:disabled {
     flex-direction: column;
   }
 }
+
+
+.character-sheet form {
+  gap: 1.25rem;
+}
+
+.sheet-section {
+  display: grid;
+  gap: 1rem;
+}
+
+.section-heading.compact {
+  margin-bottom: 0;
+}
+
+.status-pill {
+  padding: 0.35rem 0.55rem;
+  border: 1px solid #7e7a6b;
+  border-radius: 999px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+}
+
+.identity-grid,
+.combat-grid,
+.coin-grid,
+.two-column,
+.stats-grid {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.identity-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.identity-grid .field-wide {
+  grid-column: 1 / -1;
+}
+
+.stats-grid {
+  grid-template-columns: repeat(6, minmax(90px, 1fr));
+}
+
+.stat-card {
+  border: 1px solid #8f8976;
+  padding: 0.75rem;
+  background: #f8f2df;
+  text-align: center;
+}
+
+.stat-card input {
+  text-align: center;
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.stat-label,
+.stat-mod {
+  display: block;
+}
+
+.stat-label {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0.08em;
+}
+
+.stat-mod {
+  margin-top: 0.35rem;
+  color: #59604f;
+  font-weight: 400;
+}
+
+.combat-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.coin-grid {
+  grid-template-columns: repeat(3, minmax(0, 140px));
+}
+
+.two-column {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+label small {
+  color: #6b6658;
+  font-weight: 400;
+}
+
+.advanced-panel summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.advanced-panel[open] {
+  display: grid;
+  gap: 0.8rem;
+}
+
+.sticky-actions {
+  position: sticky;
+  bottom: 0;
+  padding: 0.9rem 0;
+  background: linear-gradient(transparent, #ece7d8 35%);
+}
+
+@media (max-width: 900px) {
+  .stats-grid {
+    grid-template-columns: repeat(3, minmax(90px, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .identity-grid,
+  .two-column,
+  .combat-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .coin-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(90px, 1fr));
+  }
+}
