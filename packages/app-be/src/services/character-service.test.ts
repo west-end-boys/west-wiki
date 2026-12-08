@@ -395,6 +395,105 @@ describe("CharacterService.createDraftCharacter", () => {
   });
 });
 
+describe("CharacterService.editCharacter", () => {
+  it("allows an owner to freely edit a draft character", async () => {
+    const kb = new InMemoryKnowledgeBaseGateway({
+      campaign,
+      characters: [character("tordek", "DRAFT")],
+    });
+    const service = new CharacterService(kb, campaignStore);
+
+    const result = await service.editCharacter(
+      "tordek",
+      {
+        name: "  Tordek Ironhand  ",
+        gameData: { ancestry: "dwarf" },
+      },
+      context,
+    );
+
+    expect(result.character.name).toBe("Tordek Ironhand");
+    expect(result.character.gameData).toEqual({ ancestry: "dwarf" });
+    expect(result.eventIds).toHaveLength(1);
+    expect(kb.editWrites).toEqual([
+      {
+        characterId: "tordek",
+        name: "Tordek Ironhand",
+        gameData: { ancestry: "dwarf" },
+      },
+    ]);
+  });
+
+  it("rejects a non-owner without writing an edit event", async () => {
+    const kb = new InMemoryKnowledgeBaseGateway({
+      campaign,
+      characters: [
+        { ...character("tordek", "DRAFT"), ownerUserId: "someone-else" },
+      ],
+    });
+    const service = new CharacterService(kb, campaignStore);
+
+    const result = service.editCharacter(
+      "tordek",
+      { name: "Stolen Name" },
+      context,
+    );
+
+    await expect(result).rejects.toMatchObject({ code: "FORBIDDEN" });
+    expect(kb.editWrites).toHaveLength(0);
+  });
+
+  it("rejects ordinary player editing after activation", async () => {
+    const kb = new InMemoryKnowledgeBaseGateway({
+      campaign,
+      characters: [character("tordek", "ACTIVE")],
+    });
+    const service = new CharacterService(kb, campaignStore);
+
+    const result = service.editCharacter(
+      "tordek",
+      { gameData: { level: 10 } },
+      context,
+    );
+
+    await expect(result).rejects.toMatchObject({
+      code: "CHARACTER_NOT_ELIGIBLE",
+      details: { lifecycleStatus: "ACTIVE" },
+    });
+    expect(kb.editWrites).toHaveLength(0);
+  });
+
+  it("allows an incomplete draft gameData edit without activation validation", async () => {
+    const kb = new InMemoryKnowledgeBaseGateway({
+      campaign,
+      characters: [character("tordek", "DRAFT")],
+    });
+    const service = new CharacterService(kb, campaignStore);
+
+    const result = await service.editCharacter(
+      "tordek",
+      { gameData: {} },
+      context,
+    );
+
+    expect(result.character.gameData).toEqual({});
+    expect(kb.editWrites).toHaveLength(1);
+  });
+
+  it("rejects an edit with no editable fields", async () => {
+    const kb = new InMemoryKnowledgeBaseGateway({
+      campaign,
+      characters: [character("tordek", "DRAFT")],
+    });
+    const service = new CharacterService(kb, campaignStore);
+
+    const result = service.editCharacter("tordek", {}, context);
+
+    await expect(result).rejects.toMatchObject({ code: "INVALID_REQUEST" });
+    expect(kb.editWrites).toHaveLength(0);
+  });
+});
+
 describe("CharacterService.retireCharacter", () => {
   it("retires an eligible active character and preserves the retirement location", async () => {
     const kb = new InMemoryKnowledgeBaseGateway({
