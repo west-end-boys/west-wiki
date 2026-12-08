@@ -1,8 +1,9 @@
+import { fileURLToPath } from "node:url";
 import { hashPassword } from "./auth/password.js";
 import { InMemoryEmailGateway } from "./email/in-memory-email-gateway.js";
 import { createServer } from "./http/create-server.js";
 import { InMemorySessionStore } from "./http/in-memory-session-store.js";
-import { InMemoryKnowledgeBaseGateway } from "./kb/in-memory-knowledge-base-gateway.js";
+import { FileKnowledgeBaseGateway } from "./kb/file-knowledge-base-gateway.js";
 import { InMemoryCampaignStore } from "./store/in-memory-campaign-store.js";
 import { InMemoryCharacterCommitmentStore } from "./store/in-memory-character-commitment-store.js";
 import type { CampaignView, CharacterDetail, LocationSummary } from "./index.js";
@@ -48,6 +49,7 @@ await campaignStore.createMembership({
 
 const tordek: CharacterDetail = {
   id: "tordek",
+  version: 0,
   campaignId: campaign.id,
   ownerUserId: gmUser.id,
   name: "Tordek",
@@ -77,10 +79,17 @@ const tordek: CharacterDetail = {
   createdAt: new Date().toISOString(),
 };
 
-const kb = new InMemoryKnowledgeBaseGateway({
-  campaign,
-  characters: [tordek],
-  startingLocations: [marinsHold],
+const kbFilePath =
+  process.env.KB_FILE_PATH ??
+  fileURLToPath(new URL("../../../data/runtime/kb-events.json", import.meta.url));
+
+const kb = new FileKnowledgeBaseGateway({
+  filePath: kbFilePath,
+  seed: {
+    campaign,
+    characters: [tordek],
+    startingLocations: [marinsHold],
+  },
 });
 
 const app = createServer({
@@ -94,7 +103,8 @@ const port = Number(process.env.PORT ?? 3000);
 
 app.listen(port, () => {
   console.log(`app-be listening on http://localhost:${port}`);
-  console.log(`Seeded Administrator "${GM_EMAIL}" / "${GM_PASSWORD}", owning draft character "tordek".`);
+  console.log(`Seeded Administrator "${GM_EMAIL}" / "${GM_PASSWORD}".`);
+  console.log(`KB persistence: ${kbFilePath}`);
   console.log(`Try:`);
   console.log(
     `  curl -X POST http://localhost:${port}/auth/login -H "Content-Type: application/json" -d '{"email":"${GM_EMAIL}","password":"${GM_PASSWORD}"}'`,
