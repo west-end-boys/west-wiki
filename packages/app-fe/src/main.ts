@@ -40,7 +40,7 @@ function errorMessage(error: unknown): string {
 function parseGameData(value: string): Record<string, unknown> {
   const parsed: unknown = JSON.parse(value);
   if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-    throw new Error("Character game data must be a JSON object.");
+    throw new TypeError("Character game data must be a JSON object.");
   }
   return parsed as Record<string, unknown>;
 }
