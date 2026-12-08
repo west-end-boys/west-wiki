@@ -131,8 +131,8 @@ weakest fit and is ruled out on licensing alone.
 4. **Consider borrowing Graphiti's bi-temporal distinction.** The KB records when a claim was
    recorded but not when it became true in the world. An expedition report filed days after the
    session it describes is the first case where the two differ, and recomputing a derived value
-   such as gold may depend on world-time order rather than record order. Candidate open question
-   for `REQUIREMENTS.md`.
+   such as gold may depend on world-time order rather than record order. Considered and declined
+   2026-12-08: entries fold in recorded order because gameplay is authoritative (`REQUIREMENTS.md`).
 
 ## Round 2: Open-Source Building Blocks (2026-11-17)
 
@@ -194,8 +194,8 @@ Rejections checked:
 
 ### Taken into the KB's design work
 
-- Two of the report's design challenges are now open questions in `REQUIREMENTS.md`: visible entries
-  that reference hidden entities (7), and fold order by record time versus world time (8).
+- Two of the report's design challenges went to `REQUIREMENTS.md`. Visible entries that reference
+  hidden entities is an open question; fold order was settled 2026-12-08 as recorded order.
 - Write-time authority depends on current state -- whether a GM is authorized for the region a
   location sits in. Check it against the current projection inside the same transaction as the
   append, or a concurrent change can race it. Input to `doc/kb/ARCHITECTURE.md`.

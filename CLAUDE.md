@@ -126,7 +126,7 @@ ANONYMOUS (0) < PLAYER (1) < GM (2) < ADMINISTRATOR (3)
 
 - **Anonymous** — no membership record; public read-only access to non-private content
 - **Player** — manages own characters, browses opportunities, joins expeditions, records rumors
-- **GM** — everything a Player can do, plus: controls canon, approves proposals, publishes
+- **GM** — everything a Player can do, plus: controls canon, curates rumors, publishes
   availability, runs authorized regions
 - **Administrator** — everything a GM can do, plus: campaign settings, roster limits, regions,
   role assignment

@@ -158,13 +158,13 @@ river is an edge while a major river is a hex.
 Villages, keyed locations, and other points of interest belong in `locations`,
 not in `terrain`. The array is currently empty.
 
-Note before populating it: `Location` is **KB-owned** per
-[ADR 002](../../doc/adr/002-application-owned-identity-and-scheduling-state.md),
-and its shape is defined in
-[`doc/contract/KB-PROJECTIONS.md`](../../doc/contract/KB-PROJECTIONS.md). How
-this transcription feeds the knowledge base is an open design question, so the
-array's eventual contents may be a staging format rather than the canonical
-record.
+Note before populating it: the map and the locations on it are **KB-owned** per
+[ADR 005](../../doc/adr/005-map-data-ownership-and-location-taxonomy.md). This
+file is the seed the knowledge base is loaded from, and the `locations` array
+is a staging format rather than the canonical record. The `Location` shape is
+defined in [`doc/contract/KB-PROJECTIONS.md`](../../doc/contract/KB-PROJECTIONS.md).
+What the rules let a character do at a location -- downtime, activating a new
+character -- is campaign configuration owned by the application, not map data.
 
 ---
 

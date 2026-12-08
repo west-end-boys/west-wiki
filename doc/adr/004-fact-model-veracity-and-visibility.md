@@ -204,6 +204,44 @@ Consequences:
   hidden entry changes something the viewer can otherwise observe. See `doc/kb/REQUIREMENTS.md`
   Open Questions.
 
+**2026-12-08. Open questions resolved; hidden entries narrowed again.**
+
+- **Open question 1, fact type versioning.** Every entry records the version of its fact type. A
+  new version points to the version it replaces, old versions stay registered, and older entries
+  are converted to the current version at read time, with conversions cached. Entries are never
+  rewritten.
+- **Open question 2, `ProposedChange`.** Removed. Rumors are information attached to the entities
+  they concern, attributed to their original contributor and linked to related rumors. A GM's view
+  of unverified claims is a query over rumors.
+- **Open question 3, retraction of a fact others depend on.** Retraction never cascades. Later facts
+  stand and derived values recompute from what remains, even if inconsistent; the inconsistency is
+  surfaced for a GM to resolve in play. Entries fold in recorded order. Gameplay is authoritative
+  and the record is best-fit (`doc/kb/REQUIREMENTS.md`, Core Principles).
+- **Open question 4, veracity beyond two values.** Veracity stays `RUMOR` or `CANON`. Corroborating
+  and contradicting rumors are linked, and readers weigh them.
+- **Hidden entries with observable effects.** A value a viewer can see always reflects operational
+  reality, so an entry that changes it cannot be hidden from that viewer. This widens the pinning
+  rule from values that must reconcile across viewers to any value a viewer can see. Secrets are
+  kept as separate facts: a secretly cursed character's strength drop is visible with its cause
+  redacted, while the `cursed` status itself may be hidden or partly redacted. This answers the
+  question left open in the 2026-11-17 amendment.
+- **References to hidden entities.** A fact type declares which payload fields are effect and which
+  are detail. A reference naming a cause -- the GM-only NPC who paid -- belongs in the detail and is
+  redacted with it.
+- **An `OWNER` visibility level.** Levels are ordered `PUBLIC` < `CAMPAIGN` < `OWNER` < `GM_ONLY`.
+  `OWNER` is visible to the player who owns the entry's subject and to GMs and above, so it is
+  checked against ownership as well as tier. Draft characters are recorded at it. On an entity with
+  no owner -- a location, region, or hex -- `OWNER` is treated as `GM_ONLY`, and the UI does not
+  offer it.
+- **State-setting and narrative fact types.** A state-setting fact changes current state when
+  folded. A narrative fact records that something happened, appears in history and timelines, and
+  never changes current state; it may carry an in-world date used only for display. Past events in
+  a late report become narrative facts, so a report about last Saturday cannot overwrite where a
+  character is now.
+- **Rumor links.** The LLM suggests corroborating and contradicting links at ingestion; the
+  contributor accepts or rejects each. An accepted link is an entry attributed to the contributor,
+  with the LLM's involvement noted.
+
 ---
 
 ## References
