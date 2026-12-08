@@ -308,9 +308,12 @@ async function handleCreateDraft(sessionId: string, form: HTMLFormElement): Prom
     const result = await api.createCharacter(sessionId, nameInput.value, gameData);
     renderCharacterEditor(sessionId, result.character, "Draft created.");
   } catch (error) {
-    const message = error instanceof SyntaxError
-      ? "Game data is not valid JSON."
-      : errorMessage(error);
+    const message =
+      error instanceof SyntaxError
+        ? "Game data is not valid JSON."
+        : error instanceof TypeError
+          ? error.message
+          : errorMessage(error);
     renderCreateDraft(sessionId, message);
   }
 }
@@ -345,6 +348,7 @@ function renderCharacterEditor(
   sessionId: string,
   character: CharacterDetail,
   message?: string,
+  messageKind: "success" | "error" = "success",
 ): void {
   const editable = character.lifecycleStatus === "DRAFT";
   const gameData = escapeHtml(JSON.stringify(character.gameData, null, 2));
@@ -360,7 +364,7 @@ function renderCharacterEditor(
 
     <main class="editor-shell">
       <section class="panel editor-panel">
-        ${message ? `<p class="notice success">${escapeHtml(message)}</p>` : ""}
+        ${message ? `<p class="notice ${messageKind}">${escapeHtml(message)}</p>` : ""}
         ${
           editable
             ? `<p>
@@ -455,10 +459,13 @@ async function handleEditDraft(
     );
     renderCharacterEditor(sessionId, result.character, "Draft saved.");
   } catch (error) {
-    const message = error instanceof SyntaxError
-      ? "Game data is not valid JSON."
-      : errorMessage(error);
-    renderCharacterEditor(sessionId, character, message);
+    const message =
+      error instanceof SyntaxError
+        ? "Game data is not valid JSON."
+        : error instanceof TypeError
+          ? error.message
+          : errorMessage(error);
+    renderCharacterEditor(sessionId, character, message, "error");
   }
 }
 
