@@ -12,6 +12,7 @@ import type {
   ActivateCharacterEventInput,
   ActorContext,
   CreateCharacterEventInput,
+  EditCharacterEventInput,
   KnowledgeBaseGateway,
   RetireCharacterEventInput,
   ViewerContext,
@@ -45,6 +46,7 @@ export class InMemoryKnowledgeBaseGateway implements KnowledgeBaseGateway {
 
   readonly activationWrites: ActivateCharacterEventInput[] = [];
   readonly creationWrites: CreateCharacterEventInput[] = [];
+  readonly editWrites: EditCharacterEventInput[] = [];
   readonly retirementWrites: RetireCharacterEventInput[] = [];
 
   constructor(seed: InMemoryKnowledgeBaseSeed) {
@@ -143,6 +145,33 @@ export class InMemoryKnowledgeBaseGateway implements KnowledgeBaseGateway {
     const eventId = `event-${++this.eventSequence}` as EventId;
     return {
       character: structuredClone(character),
+      eventIds: [eventId],
+    };
+  }
+
+  async recordCharacterEdited(
+    input: EditCharacterEventInput,
+    _context: ActorContext,
+  ): Promise<CharacterCommandResult> {
+    const character = this.characters.get(input.characterId);
+    if (!character) {
+      throw new Error(`Unknown character ${input.characterId}`);
+    }
+
+    this.editWrites.push(structuredClone(input));
+
+    const updated: CharacterDetail = {
+      ...character,
+      name: input.name ?? character.name,
+      gameData: input.gameData
+        ? structuredClone(input.gameData)
+        : structuredClone(character.gameData),
+    };
+    this.characters.set(updated.id, updated);
+
+    const eventId = `event-${++this.eventSequence}` as EventId;
+    return {
+      character: structuredClone(updated),
       eventIds: [eventId],
     };
   }
