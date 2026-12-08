@@ -1,0 +1,221 @@
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+import { afterEach, describe, expect, it } from "vitest";
+
+import { DomainError } from "../domain/domain-error.js";
+import type { CampaignView, LocationSummary } from "../index.js";
+import type { ActorContext } from "./knowledge-base-gateway.js";
+import { FileKnowledgeBaseGateway } from "./file-knowledge-base-gateway.js";
+
+const campaign: CampaignView = {
+  id: "western-reaches",
+  name: "Western Reaches",
+  gameSystem: "shadowdark",
+  timezone: "America/Chicago",
+  characterRules: {
+    maxRosterSize: 3,
+    activationPolicy: "AUTOMATIC",
+  },
+  downtimeRules: {
+    maxActivitiesBetweenExpeditions: 1,
+  },
+};
+
+const marinsHold: LocationSummary = {
+  id: "marins-hold",
+  name: "Marin's Hold",
+  allowsCharacterActivation: true,
+};
+
+const context: ActorContext = {
+  userId: "player-1",
+  viewerRole: "PLAYER",
+};
+
+const tempDirectories: string[] = [];
+
+function tempFile(): string {
+  const directory = mkdtempSync(join(tmpdir(), "west-wiki-kb-"));
+  tempDirectories.push(directory);
+  return join(directory, "kb-events.json");
+}
+
+function gateway(
+  filePath: string,
+  idempotencyKeyFactory?: () => string,
+): FileKnowledgeBaseGateway {
+  return new FileKnowledgeBaseGateway({
+    filePath,
+    idempotencyKeyFactory,
+    seed: {
+      campaign,
+      locations: [marinsHold],
+    },
+  });
+}
+
+afterEach(() => {
+  while (tempDirectories.length > 0) {
+    const directory = tempDirectories.pop();
+    if (directory) {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  }
+});
+
+describe("FileKnowledgeBaseGateway", () => {
+  it("replays persisted character batches after a restart", async () => {
+    const filePath = tempFile();
+    const first = gateway(filePath);
+
+    const created = await first.recordCharacterCreated(
+      {
+        name: "Tordek",
+        gameData: {
+          ancestry: "dwarf",
+          stats: { str: 14, dex: 10 },
+          gear: ["shield"],
+        },
+        ownerUserId: context.userId,
+      },
+      context,
+    );
+
+    const edited = await first.recordCharacterEdited(
+      {
+        characterId: created.character.id,
+        expectedVersion: created.character.version,
+        name: "Tordek Ironhand",
+        gameDataPatch: {
+          stats: { str: 16 },
+          gear: ["shield", "longsword"],
+        },
+      },
+      context,
+    );
+
+    expect(edited.character.version).toBeGreaterThan(created.character.version);
+
+    const restarted = gateway(filePath);
+    const replayed = await restarted.getCharacter(created.character.id, context);
+
+    expect(replayed).toMatchObject({
+      id: created.character.id,
+      version: edited.character.version,
+      name: "Tordek Ironhand",
+      gameData: {
+        ancestry: "dwarf",
+        stats: { str: 16, dex: 10 },
+        gear: ["shield", "longsword"],
+      },
+    });
+  });
+
+  it("rejects a stale expected version instead of overwriting newer facts", async () => {
+    const filePath = tempFile();
+    const kb = gateway(filePath);
+
+    const created = await kb.recordCharacterCreated(
+      {
+        name: "Tordek",
+        gameData: { ancestry: "dwarf" },
+        ownerUserId: context.userId,
+      },
+      context,
+    );
+
+    await kb.recordCharacterEdited(
+      {
+        characterId: created.character.id,
+        expectedVersion: created.character.version,
+        gameDataPatch: { level: 1 },
+      },
+      context,
+    );
+
+    const stale = kb.recordCharacterEdited(
+      {
+        characterId: created.character.id,
+        expectedVersion: created.character.version,
+        gameDataPatch: { level: 2 },
+      },
+      context,
+    );
+
+    await expect(stale).rejects.toBeInstanceOf(DomainError);
+    await expect(stale).rejects.toMatchObject({ code: "KB_CONFLICT" });
+  });
+
+  it("records an idempotency key only once and returns the original creation", async () => {
+    const filePath = tempFile();
+    const kb = gateway(filePath, () => "retry-key");
+
+    const first = await kb.recordCharacterCreated(
+      {
+        name: "Tordek",
+        gameData: {},
+        ownerUserId: context.userId,
+      },
+      context,
+    );
+    const retry = await kb.recordCharacterCreated(
+      {
+        name: "Tordek",
+        gameData: {},
+        ownerUserId: context.userId,
+      },
+      context,
+    );
+
+    expect(retry.character.id).toBe(first.character.id);
+    expect(retry.character.version).toBe(first.character.version);
+
+    const stored = JSON.parse(readFileSync(filePath, "utf8")) as {
+      batches: Array<{ idempotencyKey: string; entries: Array<{ kind: string }> }>;
+    };
+    expect(stored.batches).toHaveLength(1);
+    expect(stored.batches[0]?.idempotencyKey).toBe("retry-key");
+    expect(stored.batches[0]?.entries.map((entry) => entry.kind)).toEqual([
+      "EntityCreated",
+      "FactAsserted",
+      "FactAsserted",
+    ]);
+  });
+
+  it("keeps draft discoverability owner-scoped until activation", async () => {
+    const filePath = tempFile();
+    const kb = gateway(filePath);
+
+    const created = await kb.recordCharacterCreated(
+      {
+        name: "Tordek",
+        gameData: {},
+        ownerUserId: context.userId,
+      },
+      context,
+    );
+
+    const otherPlayer = await kb.getCharacter(created.character.id, {
+      userId: "player-2",
+      viewerRole: "PLAYER",
+    });
+    expect(otherPlayer).toBeNull();
+
+    const activated = await kb.recordCharacterActivated(
+      {
+        characterId: created.character.id,
+        startingLocationId: marinsHold.id,
+      },
+      context,
+    );
+
+    const publicCharacter = await kb.getCharacter(activated.character.id, {
+      userId: "player-2",
+      viewerRole: "PLAYER",
+    });
+    expect(publicCharacter).not.toBeNull();
+    expect(publicCharacter?.gameData).toEqual({});
+  });
+});
