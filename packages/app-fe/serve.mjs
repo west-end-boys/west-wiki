@@ -26,7 +26,7 @@ async function readRequestBody(req) {
 
 async function proxyApi(req, res, url) {
   const body = await readRequestBody(req);
-  const headers = new Headers();
+  const headers = new globalThis.Headers();
   for (const [name, value] of Object.entries(req.headers)) {
     if (typeof value === "string") headers.set(name, value);
   }
