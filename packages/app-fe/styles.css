@@ -19,7 +19,8 @@ body {
 }
 
 button,
-input {
+input,
+textarea {
   font: inherit;
 }
 
@@ -160,13 +161,27 @@ label {
   font-weight: 700;
 }
 
-input {
+input,
+textarea {
   width: 100%;
   border: 1px solid #7e7a6b;
   border-radius: 2px;
   padding: 0.7rem 0.75rem;
   background: #fffdf7;
   color: inherit;
+}
+
+textarea {
+  resize: vertical;
+  min-height: 14rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  line-height: 1.45;
+}
+
+input:disabled,
+textarea:disabled {
+  background: #e7e1d2;
+  color: #5f5a4d;
 }
 
 .notice {
@@ -197,7 +212,23 @@ input {
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
+  width: 100%;
   padding: 1rem 1.2rem;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.character-card:hover {
+  filter: none;
+  background: #fffaf0;
+  transform: translateY(-1px);
+}
+
+.character-action {
+  color: #59604f;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.82rem;
 }
 
 .character-card h3,
@@ -224,6 +255,36 @@ input {
 .empty-state {
   padding: 2rem;
   border: 1px dashed #8f8976;
+}
+
+.editor-shell {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 2rem 1.5rem 4rem;
+}
+
+.editor-panel {
+  display: grid;
+  gap: 1rem;
+}
+
+.form-actions {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.character-meta {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  color: #6b6658;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.78rem;
+}
+
+.notice.success {
+  border-color: #4f6f45;
 }
 
 .loading-shell {
