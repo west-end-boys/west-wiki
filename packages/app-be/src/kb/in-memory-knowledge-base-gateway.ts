@@ -14,6 +14,8 @@ import type {
   CreateCharacterEventInput,
   EditCharacterEventInput,
   KnowledgeBaseGateway,
+  LifecycleOverrideAuditRecord,
+  LifecycleOverrideEventInput,
   RetireCharacterEventInput,
   ViewerContext,
 } from "./knowledge-base-gateway.js";
@@ -47,6 +49,7 @@ export class InMemoryKnowledgeBaseGateway implements KnowledgeBaseGateway {
   readonly activationWrites: ActivateCharacterEventInput[] = [];
   readonly creationWrites: CreateCharacterEventInput[] = [];
   readonly editWrites: EditCharacterEventInput[] = [];
+  readonly lifecycleOverrideWrites: LifecycleOverrideAuditRecord[] = [];
   readonly retirementWrites: RetireCharacterEventInput[] = [];
 
   constructor(seed: InMemoryKnowledgeBaseSeed) {
@@ -168,6 +171,39 @@ export class InMemoryKnowledgeBaseGateway implements KnowledgeBaseGateway {
         : structuredClone(character.gameData),
     };
     this.characters.set(updated.id, updated);
+
+    const eventId = `event-${++this.eventSequence}` as EventId;
+    return {
+      character: structuredClone(updated),
+      eventIds: [eventId],
+    };
+  }
+
+  async recordCharacterLifecycleOverridden(
+    input: LifecycleOverrideEventInput,
+    context: ActorContext,
+  ): Promise<CharacterCommandResult> {
+    const character = this.characters.get(input.characterId);
+    if (!character) {
+      throw new Error(`Unknown character ${input.characterId}`);
+    }
+
+    const previousStatus = character.lifecycleStatus;
+    const updated: CharacterDetail = {
+      ...character,
+      lifecycleStatus: input.lifecycleStatus,
+      countsAgainstRosterLimit: input.lifecycleStatus === "MISSING",
+    };
+    this.characters.set(updated.id, updated);
+
+    this.lifecycleOverrideWrites.push({
+      characterId: input.characterId,
+      actorUserId: context.userId,
+      occurredAt: new Date().toISOString(),
+      previousStatus,
+      resultingStatus: input.lifecycleStatus,
+      reason: input.reason,
+    });
 
     const eventId = `event-${++this.eventSequence}` as EventId;
     return {
