@@ -65,6 +65,7 @@ function character(
 ): CharacterDetail {
   return {
     id,
+    version: 1,
     campaignId: campaign.id,
     ownerUserId: context.userId,
     name: id,
@@ -406,6 +407,7 @@ describe("CharacterService.editCharacter", () => {
     const result = await service.editCharacter(
       "tordek",
       {
+        expectedVersion: 1,
         name: "  Tordek Ironhand  ",
         gameData: { ancestry: "dwarf" },
       },
@@ -413,13 +415,17 @@ describe("CharacterService.editCharacter", () => {
     );
 
     expect(result.character.name).toBe("Tordek Ironhand");
-    expect(result.character.gameData).toEqual({ ancestry: "dwarf" });
+    expect(result.character.gameData).toEqual({
+      ...validShadowdarkGameData,
+      ancestry: "dwarf",
+    });
     expect(result.eventIds).toHaveLength(1);
     expect(kb.editWrites).toEqual([
       {
         characterId: "tordek",
+        expectedVersion: 1,
         name: "Tordek Ironhand",
-        gameData: { ancestry: "dwarf" },
+        gameDataPatch: { ancestry: "dwarf" },
       },
     ]);
   });
@@ -435,7 +441,7 @@ describe("CharacterService.editCharacter", () => {
 
     const result = service.editCharacter(
       "tordek",
-      { name: "Stolen Name" },
+      { expectedVersion: 1, name: "Stolen Name" },
       context,
     );
 
@@ -452,7 +458,7 @@ describe("CharacterService.editCharacter", () => {
 
     const result = service.editCharacter(
       "tordek",
-      { gameData: { level: 10 } },
+      { expectedVersion: 1, gameData: { level: 10 } },
       context,
     );
 
@@ -472,11 +478,11 @@ describe("CharacterService.editCharacter", () => {
 
     const result = await service.editCharacter(
       "tordek",
-      { gameData: {} },
+      { expectedVersion: 1, gameData: {} },
       context,
     );
 
-    expect(result.character.gameData).toEqual({});
+    expect(result.character.gameData).toEqual(validShadowdarkGameData);
     expect(kb.editWrites).toHaveLength(1);
   });
 
@@ -487,7 +493,7 @@ describe("CharacterService.editCharacter", () => {
     });
     const service = new CharacterService(kb, campaignStore);
 
-    const result = service.editCharacter("tordek", {}, context);
+    const result = service.editCharacter("tordek", { expectedVersion: 1 }, context);
 
     await expect(result).rejects.toMatchObject({ code: "INVALID_REQUEST" });
     expect(kb.editWrites).toHaveLength(0);
