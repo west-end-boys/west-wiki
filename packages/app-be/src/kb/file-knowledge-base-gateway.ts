@@ -1,0 +1,725 @@
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  writeFileSync,
+} from "node:fs";
+import { dirname } from "node:path";
+import { randomUUID } from "node:crypto";
+
+import { DomainError } from "../domain/domain-error.js";
+import type {
+  CampaignView,
+  CharacterCommandResult,
+  CharacterDetail,
+  CharacterId,
+  CharacterLifecycleStatus,
+  CharacterSummary,
+  EventId,
+  LocationSummary,
+  UserId,
+} from "../index.js";
+import type {
+  ActivateCharacterEventInput,
+  ActorContext,
+  CreateCharacterEventInput,
+  EditCharacterEventInput,
+  KnowledgeBaseGateway,
+  LifecycleOverrideEventInput,
+  RetireCharacterEventInput,
+  ViewerContext,
+} from "./knowledge-base-gateway.js";
+
+type Discoverability = "PUBLIC" | "CAMPAIGN" | "OWNER" | "GM_ONLY";
+
+type FactType =
+  | "entity.discoverability"
+  | "character.name"
+  | "character.gameData"
+  | "character.lifecycle"
+  | "character.location";
+
+interface EntityCreatedEntry {
+  kind: "EntityCreated";
+  entryId: EventId;
+  logPosition: number;
+  entityId: CharacterId;
+  entityType: "character";
+  ownerUserId: UserId;
+  discoverability: Discoverability;
+  occurredAt: string;
+}
+
+interface FactAssertedEntry {
+  kind: "FactAsserted";
+  entryId: EventId;
+  logPosition: number;
+  subjectId: CharacterId;
+  factType: FactType;
+  factTypeVersion: 1;
+  effect: unknown;
+  detail?: unknown;
+  occurredAt: string;
+}
+
+type PersistedEntry = EntityCreatedEntry | FactAssertedEntry;
+
+interface PersistedBatch {
+  idempotencyKey: string;
+  actor: ActorContext;
+  source: {
+    type: "APP_WORKFLOW" | "GM_ACTION";
+    workflow?: string;
+  };
+  expectedVersions?: Record<string, number>;
+  entries: PersistedEntry[];
+}
+
+interface PersistedKnowledgeBaseFile {
+  schemaVersion: 1;
+  batches: PersistedBatch[];
+}
+
+interface InternalCharacterProjection extends CharacterDetail {
+  discoverability: Discoverability;
+}
+
+export interface FileKnowledgeBaseSeed {
+  campaign: CampaignView;
+  characters?: CharacterDetail[];
+  locations?: LocationSummary[];
+  startingLocations?: LocationSummary[];
+}
+
+export interface FileKnowledgeBaseOptions {
+  filePath: string;
+  seed: FileKnowledgeBaseSeed;
+  idempotencyKeyFactory?: () => string;
+}
+
+/**
+ * Temporary file-backed KB adapter.
+ *
+ * Its storage is deliberately shaped like ADR 006's append-batch contract so
+ * the persistence mechanism can later be swapped for the standalone KB service
+ * without inventing a second event model.
+ */
+export class FileKnowledgeBaseGateway implements KnowledgeBaseGateway {
+  private readonly campaign: CampaignView;
+  private readonly locations: LocationSummary[];
+  private readonly filePath: string;
+  private readonly idempotencyKeyFactory: () => string;
+  private store: PersistedKnowledgeBaseFile;
+  private readonly characters = new Map<CharacterId, InternalCharacterProjection>();
+
+  constructor(options: FileKnowledgeBaseOptions) {
+    this.campaign = structuredClone(options.seed.campaign);
+    this.locations = structuredClone(
+      options.seed.locations ?? options.seed.startingLocations ?? [],
+    );
+    this.filePath = options.filePath;
+    this.idempotencyKeyFactory =
+      options.idempotencyKeyFactory ?? (() => randomUUID());
+
+    this.store = this.loadStore();
+    if (this.store.batches.length === 0 && (options.seed.characters?.length ?? 0) > 0) {
+      for (const character of options.seed.characters ?? []) {
+        this.seedCharacter(character);
+      }
+    }
+
+    this.rebuildProjections();
+  }
+
+  async listCharacters(
+    ownerUserId: UserId,
+    context: ViewerContext,
+  ): Promise<CharacterSummary[]> {
+    return [...this.characters.values()]
+      .filter(
+        (character) =>
+          character.ownerUserId === ownerUserId &&
+          this.canDiscover(character, context),
+      )
+      .map((character) => this.toSummary(character));
+  }
+
+  async getCharacter(
+    characterId: CharacterId,
+    context: ViewerContext,
+  ): Promise<CharacterDetail | null> {
+    const character = this.characters.get(characterId);
+    if (!character || !this.canDiscover(character, context)) {
+      return null;
+    }
+
+    return this.toViewerDetail(character, context);
+  }
+
+  async listLocations(_context: ViewerContext): Promise<LocationSummary[]> {
+    return structuredClone(this.locations);
+  }
+
+  async listStartingLocations(
+    _context: ViewerContext,
+  ): Promise<LocationSummary[]> {
+    return structuredClone(
+      this.locations.filter((location) => location.allowsCharacterActivation),
+    );
+  }
+
+  async recordCharacterCreated(
+    input: CreateCharacterEventInput,
+    context: ActorContext,
+  ): Promise<CharacterCommandResult> {
+    const characterId = `character-${randomUUID()}` as CharacterId;
+    const occurredAt = new Date().toISOString();
+    const batch = this.appendBatch({
+      idempotencyKey: this.idempotencyKeyFactory(),
+      actor: context,
+      source: { type: "APP_WORKFLOW", workflow: "create-character" },
+      entries: [
+        this.entityCreated(characterId, input.ownerUserId, occurredAt),
+        this.fact(characterId, "character.name", input.name, occurredAt),
+        this.fact(characterId, "character.gameData", input.gameData, occurredAt),
+      ],
+    });
+
+    return this.commandResult(characterId, context, batch.entries);
+  }
+
+  async recordCharacterEdited(
+    input: EditCharacterEventInput,
+    context: ActorContext,
+  ): Promise<CharacterCommandResult> {
+    const character = this.requireCharacter(input.characterId);
+    const occurredAt = new Date().toISOString();
+    const entries: Array<Omit<FactAssertedEntry, "entryId" | "logPosition">> = [];
+
+    if (input.name !== undefined && input.name !== character.name) {
+      entries.push(
+        this.unpositionedFact(
+          input.characterId,
+          "character.name",
+          input.name,
+          occurredAt,
+        ),
+      );
+    }
+
+    if (input.gameDataPatch !== undefined) {
+      entries.push(
+        this.unpositionedFact(
+          input.characterId,
+          "character.gameData",
+          input.gameDataPatch,
+          occurredAt,
+        ),
+      );
+    }
+
+    if (entries.length === 0) {
+      return {
+        character: this.toViewerDetail(character, context),
+        eventIds: [],
+      };
+    }
+
+    const batch = this.appendBatch({
+      idempotencyKey: this.idempotencyKeyFactory(),
+      actor: context,
+      source: { type: "APP_WORKFLOW", workflow: "edit-character" },
+      expectedVersions: {
+        [input.characterId]: input.expectedVersion,
+      },
+      entries,
+    });
+
+    return this.commandResult(input.characterId, context, batch.entries);
+  }
+
+  async recordCharacterActivated(
+    input: ActivateCharacterEventInput,
+    context: ActorContext,
+  ): Promise<CharacterCommandResult> {
+    const character = this.requireCharacter(input.characterId);
+    this.requireLocation(input.startingLocationId, true);
+
+    const occurredAt = new Date().toISOString();
+    const batch = this.appendBatch({
+      idempotencyKey: this.idempotencyKeyFactory(),
+      actor: context,
+      source: { type: "APP_WORKFLOW", workflow: "activate-character" },
+      expectedVersions: { [input.characterId]: character.version },
+      entries: [
+        this.unpositionedFact(
+          input.characterId,
+          "character.lifecycle",
+          "ACTIVE",
+          occurredAt,
+        ),
+        this.unpositionedFact(
+          input.characterId,
+          "character.location",
+          input.startingLocationId,
+          occurredAt,
+        ),
+        this.unpositionedFact(
+          input.characterId,
+          "entity.discoverability",
+          "PUBLIC",
+          occurredAt,
+        ),
+      ],
+    });
+
+    return this.commandResult(input.characterId, context, batch.entries);
+  }
+
+  async recordCharacterLifecycleOverridden(
+    input: LifecycleOverrideEventInput,
+    context: ActorContext,
+  ): Promise<CharacterCommandResult> {
+    const character = this.requireCharacter(input.characterId);
+    const occurredAt = new Date().toISOString();
+    const batch = this.appendBatch({
+      idempotencyKey: this.idempotencyKeyFactory(),
+      actor: context,
+      source: { type: "GM_ACTION" },
+      expectedVersions: { [input.characterId]: character.version },
+      entries: [
+        {
+          ...this.unpositionedFact(
+            input.characterId,
+            "character.lifecycle",
+            input.lifecycleStatus,
+            occurredAt,
+          ),
+          detail: input.reason ? { reason: input.reason } : undefined,
+        },
+      ],
+    });
+
+    return this.commandResult(input.characterId, context, batch.entries);
+  }
+
+  async recordCharacterRetired(
+    input: RetireCharacterEventInput,
+    context: ActorContext,
+  ): Promise<CharacterCommandResult> {
+    const character = this.requireCharacter(input.characterId);
+    this.requireLocation(input.locationId, false);
+
+    const occurredAt = new Date().toISOString();
+    const batch = this.appendBatch({
+      idempotencyKey: this.idempotencyKeyFactory(),
+      actor: context,
+      source: { type: "APP_WORKFLOW", workflow: "retire-character" },
+      expectedVersions: { [input.characterId]: character.version },
+      entries: [
+        {
+          ...this.unpositionedFact(
+            input.characterId,
+            "character.lifecycle",
+            "RETIRED",
+            occurredAt,
+          ),
+          detail: input.narrative ? { narrative: input.narrative } : undefined,
+        },
+        this.unpositionedFact(
+          input.characterId,
+          "character.location",
+          input.locationId,
+          occurredAt,
+        ),
+      ],
+    });
+
+    return this.commandResult(input.characterId, context, batch.entries);
+  }
+
+  private appendBatch(
+    input: Omit<PersistedBatch, "entries"> & {
+      entries: Array<
+        Omit<EntityCreatedEntry, "entryId" | "logPosition"> |
+        Omit<FactAssertedEntry, "entryId" | "logPosition">
+      >;
+    },
+  ): PersistedBatch {
+    const existing = this.store.batches.find(
+      (batch) => batch.idempotencyKey === input.idempotencyKey,
+    );
+    if (existing) {
+      return structuredClone(existing);
+    }
+
+    for (const [entityId, expectedVersion] of Object.entries(
+      input.expectedVersions ?? {},
+    )) {
+      const actualVersion = this.characters.get(entityId as CharacterId)?.version ?? 0;
+      if (actualVersion !== expectedVersion) {
+        throw new DomainError(
+          "KB_CONFLICT",
+          "The character changed after it was loaded.",
+          { entityId, expectedVersion, actualVersion },
+        );
+      }
+    }
+
+    let nextPosition = this.lastLogPosition();
+    const entries = input.entries.map((entry) => ({
+      ...entry,
+      entryId: `event-${randomUUID()}` as EventId,
+      logPosition: ++nextPosition,
+    })) as PersistedEntry[];
+
+    const batch: PersistedBatch = {
+      idempotencyKey: input.idempotencyKey,
+      actor: structuredClone(input.actor),
+      source: structuredClone(input.source),
+      expectedVersions: input.expectedVersions
+        ? structuredClone(input.expectedVersions)
+        : undefined,
+      entries,
+    };
+
+    this.store.batches.push(batch);
+    this.persistStore();
+    this.rebuildProjections();
+    return structuredClone(batch);
+  }
+
+  private rebuildProjections(): void {
+    this.characters.clear();
+
+    for (const batch of this.store.batches) {
+      for (const entry of batch.entries) {
+        if (entry.kind === "EntityCreated") {
+          if (entry.entityType !== "character") continue;
+
+          const character: InternalCharacterProjection = {
+            id: entry.entityId,
+            version: entry.logPosition,
+            campaignId: this.campaign.id,
+            ownerUserId: entry.ownerUserId,
+            name: "",
+            gameSystem: this.campaign.gameSystem,
+            gameData: {},
+            lifecycleStatus: "DRAFT",
+            countsAgainstRosterLimit: false,
+            createdAt: entry.occurredAt,
+            discoverability: entry.discoverability,
+          };
+          this.characters.set(entry.entityId, character);
+          continue;
+        }
+
+        const character = this.characters.get(entry.subjectId);
+        if (!character) continue;
+
+        this.applyFact(character, entry);
+        character.version = entry.logPosition;
+      }
+    }
+  }
+
+  private applyFact(
+    character: InternalCharacterProjection,
+    entry: FactAssertedEntry,
+  ): void {
+    switch (entry.factType) {
+      case "entity.discoverability":
+        character.discoverability = entry.effect as Discoverability;
+        return;
+      case "character.name":
+        character.name = String(entry.effect);
+        return;
+      case "character.gameData":
+        character.gameData = applyMergePatch(
+          character.gameData,
+          asObject(entry.effect),
+        );
+        return;
+      case "character.lifecycle": {
+        const status = entry.effect as CharacterLifecycleStatus;
+        character.lifecycleStatus = status;
+        character.countsAgainstRosterLimit =
+          status === "ACTIVE" || status === "MISSING";
+        if (status === "RETIRED") {
+          character.retiredAt = entry.occurredAt;
+        }
+        return;
+      }
+      case "character.location": {
+        const location = this.locations.find(
+          (candidate) => candidate.id === entry.effect,
+        );
+        character.currentLocation = location
+          ? structuredClone(location)
+          : undefined;
+        return;
+      }
+    }
+  }
+
+  private commandResult(
+    characterId: CharacterId,
+    context: ActorContext,
+    entries: PersistedEntry[],
+  ): CharacterCommandResult {
+    const character = this.characters.get(characterId);
+    if (!character) {
+      throw new Error(`Unknown character ${characterId}`);
+    }
+
+    return {
+      character: this.toViewerDetail(character, context),
+      eventIds: entries.map((entry) => entry.entryId),
+    };
+  }
+
+  private canDiscover(
+    character: InternalCharacterProjection,
+    context: ViewerContext,
+  ): boolean {
+    if (context.viewerRole === "ADMINISTRATOR" || context.viewerRole === "GM") {
+      return true;
+    }
+
+    switch (character.discoverability) {
+      case "PUBLIC":
+        return true;
+      case "CAMPAIGN":
+        return context.viewerRole !== "ANONYMOUS";
+      case "OWNER":
+        return (
+          context.viewerRole !== "ANONYMOUS" &&
+          context.userId === character.ownerUserId
+        );
+      case "GM_ONLY":
+        return false;
+    }
+  }
+
+  private toViewerDetail(
+    character: InternalCharacterProjection,
+    context: ViewerContext,
+  ): CharacterDetail {
+    const canSeeOwnerData =
+      context.viewerRole === "ADMINISTRATOR" ||
+      context.viewerRole === "GM" ||
+      (context.viewerRole !== "ANONYMOUS" &&
+        context.userId === character.ownerUserId);
+
+    const { discoverability: _discoverability, ...detail } = character;
+    return structuredClone({
+      ...detail,
+      gameData: canSeeOwnerData ? character.gameData : {},
+    });
+  }
+
+  private toSummary(character: InternalCharacterProjection): CharacterSummary {
+    return {
+      id: character.id,
+      version: character.version,
+      name: character.name,
+      lifecycleStatus: character.lifecycleStatus,
+      currentLocation: character.currentLocation
+        ? structuredClone(character.currentLocation)
+        : undefined,
+      countsAgainstRosterLimit: character.countsAgainstRosterLimit,
+    };
+  }
+
+  private requireCharacter(characterId: CharacterId): InternalCharacterProjection {
+    const character = this.characters.get(characterId);
+    if (!character) {
+      throw new Error(`Unknown character ${characterId}`);
+    }
+    return character;
+  }
+
+  private requireLocation(locationId: string, mustAllowActivation: boolean): void {
+    const location = this.locations.find(
+      (candidate) =>
+        candidate.id === locationId &&
+        (!mustAllowActivation || candidate.allowsCharacterActivation),
+    );
+    if (!location) {
+      throw new Error(`Unknown location ${locationId}`);
+    }
+  }
+
+  private entityCreated(
+    entityId: CharacterId,
+    ownerUserId: UserId,
+    occurredAt: string,
+  ): Omit<EntityCreatedEntry, "entryId" | "logPosition"> {
+    return {
+      kind: "EntityCreated",
+      entityId,
+      entityType: "character",
+      ownerUserId,
+      discoverability: "OWNER",
+      occurredAt,
+    };
+  }
+
+  private fact(
+    subjectId: CharacterId,
+    factType: FactType,
+    effect: unknown,
+    occurredAt: string,
+  ): Omit<FactAssertedEntry, "entryId" | "logPosition"> {
+    return this.unpositionedFact(subjectId, factType, effect, occurredAt);
+  }
+
+  private unpositionedFact(
+    subjectId: CharacterId,
+    factType: FactType,
+    effect: unknown,
+    occurredAt: string,
+  ): Omit<FactAssertedEntry, "entryId" | "logPosition"> {
+    return {
+      kind: "FactAsserted",
+      subjectId,
+      factType,
+      factTypeVersion: 1,
+      effect: structuredClone(effect),
+      occurredAt,
+    };
+  }
+
+  private lastLogPosition(): number {
+    let position = 0;
+    for (const batch of this.store.batches) {
+      for (const entry of batch.entries) {
+        position = Math.max(position, entry.logPosition);
+      }
+    }
+    return position;
+  }
+
+  private loadStore(): PersistedKnowledgeBaseFile {
+    if (!existsSync(this.filePath)) {
+      return { schemaVersion: 1, batches: [] };
+    }
+
+    const parsed = JSON.parse(
+      readFileSync(this.filePath, "utf8"),
+    ) as PersistedKnowledgeBaseFile;
+
+    if (parsed.schemaVersion !== 1 || !Array.isArray(parsed.batches)) {
+      throw new Error("Unsupported KB persistence file.");
+    }
+    return parsed;
+  }
+
+  private persistStore(): void {
+    mkdirSync(dirname(this.filePath), { recursive: true });
+    const temporaryPath = `${this.filePath}.tmp`;
+    writeFileSync(temporaryPath, JSON.stringify(this.store, null, 2) + "\n", "utf8");
+    renameSync(temporaryPath, this.filePath);
+  }
+
+  private seedCharacter(character: CharacterDetail): void {
+    const occurredAt = character.createdAt;
+    const entries: Array<
+      Omit<EntityCreatedEntry, "entryId" | "logPosition"> |
+      Omit<FactAssertedEntry, "entryId" | "logPosition">
+    > = [
+      this.entityCreated(character.id, character.ownerUserId, occurredAt),
+      this.unpositionedFact(
+        character.id,
+        "character.name",
+        character.name,
+        occurredAt,
+      ),
+      this.unpositionedFact(
+        character.id,
+        "character.gameData",
+        character.gameData,
+        occurredAt,
+      ),
+    ];
+
+    if (character.lifecycleStatus !== "DRAFT") {
+      entries.push(
+        this.unpositionedFact(
+          character.id,
+          "character.lifecycle",
+          character.lifecycleStatus,
+          occurredAt,
+        ),
+      );
+    }
+    if (character.currentLocation) {
+      entries.push(
+        this.unpositionedFact(
+          character.id,
+          "character.location",
+          character.currentLocation.id,
+          occurredAt,
+        ),
+      );
+    }
+    if (character.lifecycleStatus !== "DRAFT") {
+      entries.push(
+        this.unpositionedFact(
+          character.id,
+          "entity.discoverability",
+          "PUBLIC",
+          occurredAt,
+        ),
+      );
+    }
+
+    this.appendBatch({
+      idempotencyKey: `seed-character-${character.id}`,
+      actor: {
+        userId: character.ownerUserId,
+        viewerRole: "ADMINISTRATOR",
+      },
+      source: { type: "APP_WORKFLOW", workflow: "seed-character" },
+      entries,
+    });
+  }
+}
+
+function asObject(value: unknown): Record<string, unknown> {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new Error("JSON Merge Patch effect must be an object.");
+  }
+  return value as Record<string, unknown>;
+}
+
+function applyMergePatch(
+  target: Record<string, unknown>,
+  patch: Record<string, unknown>,
+): Record<string, unknown> {
+  const result = structuredClone(target);
+
+  for (const [key, value] of Object.entries(patch)) {
+    if (value === null) {
+      delete result[key];
+      continue;
+    }
+
+    if (isPlainObject(value)) {
+      const current = isPlainObject(result[key])
+        ? result[key] as Record<string, unknown>
+        : {};
+      result[key] = applyMergePatch(current, value);
+      continue;
+    }
+
+    result[key] = structuredClone(value);
+  }
+
+  return result;
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
