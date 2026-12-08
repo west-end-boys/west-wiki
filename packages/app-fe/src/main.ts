@@ -588,6 +588,45 @@ function formNumber(form: FormData, key: string): number {
   return Number.isFinite(value) ? value : 0;
 }
 
+function createMergePatch(
+  current: Record<string, unknown>,
+  next: Record<string, unknown>,
+): Record<string, unknown> {
+  const patch: Record<string, unknown> = {};
+  const keys = new Set([...Object.keys(current), ...Object.keys(next)]);
+
+  for (const key of keys) {
+    if (!(key in next)) {
+      patch[key] = null;
+      continue;
+    }
+
+    const currentValue = current[key];
+    const nextValue = next[key];
+
+    if (
+      isRecord(currentValue) &&
+      isRecord(nextValue)
+    ) {
+      const nested = createMergePatch(currentValue, nextValue);
+      if (Object.keys(nested).length > 0) {
+        patch[key] = nested;
+      }
+      continue;
+    }
+
+    if (JSON.stringify(currentValue) !== JSON.stringify(nextValue)) {
+      patch[key] = nextValue;
+    }
+  }
+
+  return patch;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 async function handleEditDraft(
   sessionId: string,
   character: CharacterDetail,
@@ -640,11 +679,13 @@ async function handleEditDraft(
     submit?.setAttribute("disabled", "true");
     if (submit) submit.textContent = "Saving…";
 
+    const gameDataPatch = createMergePatch(character.gameData, gameData);
     const result = await api.editCharacter(
       sessionId,
       character.id,
+      character.version,
       formString(values, "name"),
-      gameData,
+      gameDataPatch,
     );
     renderCharacterEditor(sessionId, result.character, "Draft saved.");
   } catch (error) {
