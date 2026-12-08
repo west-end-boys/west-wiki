@@ -568,7 +568,7 @@
       "x": 100,
       "y": 9,
       "regionId": "andrik",
-      "terrain": "arctic sea"
+      "terrain": "mountain"
     },
     {
       "x": 100,
@@ -1618,7 +1618,7 @@
       "x": 300,
       "y": 36,
       "regionId": "last-sea",
-      "terrain": "forest"
+      "terrain": "ocean"
     },
     {
       "x": 300,
@@ -4264,7 +4264,7 @@
       "x": 900,
       "y": 33,
       "regionId": "last-sea",
-      "terrain": "ocean"
+      "terrain": "grassland"
     },
     {
       "x": 900,
@@ -5338,7 +5338,7 @@
       "x": 1100,
       "y": 64,
       "regionId": "tal-yool",
-      "terrain": "lava"
+      "terrain": "jungle"
     },
     {
       "x": 1100,
@@ -6490,7 +6490,7 @@
       "x": 1400,
       "y": 35,
       "regionId": "montmar",
-      "terrain": "ocean"
+      "terrain": "grassland"
     },
     {
       "x": 1400,
@@ -6502,49 +6502,49 @@
       "x": 1400,
       "y": 37,
       "regionId": "bastion",
-      "terrain": "grassland"
+      "terrain": "mountain"
     },
     {
       "x": 1400,
       "y": 38,
       "regionId": "bastion",
-      "terrain": "ocean"
+      "terrain": "mountain"
     },
     {
       "x": 1400,
       "y": 39,
       "regionId": "bastion",
-      "terrain": "grassland"
+      "terrain": "mountain"
     },
     {
       "x": 1400,
       "y": 40,
       "regionId": "bastion",
-      "terrain": "grassland"
+      "terrain": "mountain"
     },
     {
       "x": 1400,
       "y": 41,
       "regionId": "bastion",
-      "terrain": "ocean"
+      "terrain": "mountain"
     },
     {
       "x": 1400,
       "y": 42,
       "regionId": "bastion",
-      "terrain": "grassland"
+      "terrain": "mountain"
     },
     {
       "x": 1400,
       "y": 43,
       "regionId": "bastion",
-      "terrain": "grassland"
+      "terrain": "mountain"
     },
     {
       "x": 1400,
       "y": 44,
       "regionId": "bastion",
-      "terrain": "jungle"
+      "terrain": "mountain"
     },
     {
       "x": 1400,
@@ -6562,55 +6562,55 @@
       "x": 1400,
       "y": 47,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 1400,
       "y": 48,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 1400,
       "y": 49,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 1400,
       "y": 50,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 1400,
       "y": 51,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 1400,
       "y": 52,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 1400,
       "y": 53,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 1400,
       "y": 54,
       "regionId": "tal-yool",
-      "terrain": "jungle"
+      "terrain": "river"
     },
     {
       "x": 1400,
       "y": 55,
       "regionId": "tal-yool",
-      "terrain": "grassland"
+      "terrain": "jungle"
     },
     {
       "x": 1400,
@@ -6622,13 +6622,13 @@
       "x": 1400,
       "y": 57,
       "regionId": "tal-yool",
-      "terrain": "grassland"
+      "terrain": "jungle"
     },
     {
       "x": 1400,
       "y": 58,
       "regionId": "tal-yool",
-      "terrain": "grassland"
+      "terrain": "jungle"
     },
     {
       "x": 1400,
@@ -6640,13 +6640,13 @@
       "x": 1400,
       "y": 60,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 1400,
       "y": 61,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 1400,
@@ -6670,31 +6670,31 @@
       "x": 1400,
       "y": 65,
       "regionId": "tal-yool",
-      "terrain": "grassland"
+      "terrain": "jungle"
     },
     {
       "x": 1400,
       "y": 66,
       "regionId": "tal-yool",
-      "terrain": "grassland"
+      "terrain": "jungle"
     },
     {
       "x": 1400,
       "y": 67,
       "regionId": "tal-yool",
-      "terrain": "grassland"
+      "terrain": "jungle"
     },
     {
       "x": 1400,
       "y": 68,
       "regionId": "tal-yool",
-      "terrain": "grassland"
+      "terrain": "jungle"
     },
     {
       "x": 1400,
       "y": 69,
       "regionId": "tal-yool",
-      "terrain": "grassland"
+      "terrain": "mountain"
     },
     {
       "x": 1400,
@@ -6724,7 +6724,7 @@
       "x": 1400,
       "y": 74,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "jungle"
     },
     {
       "x": 1500,
@@ -6742,7 +6742,7 @@
       "x": 1500,
       "y": 2,
       "regionId": "andrik",
-      "terrain": "jungle"
+      "terrain": "arctic sea"
     },
     {
       "x": 1500,
@@ -6868,67 +6868,67 @@
       "x": 1500,
       "y": 23,
       "regionId": "lowland",
-      "terrain": "ocean"
+      "terrain": "forest"
     },
     {
       "x": 1500,
       "y": 24,
       "regionId": "lowland",
-      "terrain": "grassland"
+      "terrain": "forest"
     },
     {
       "x": 1500,
       "y": 25,
       "regionId": "lowland",
-      "terrain": "grassland"
+      "terrain": "forest"
     },
     {
       "x": 1500,
       "y": 26,
       "regionId": "lowland",
-      "terrain": "grassland"
+      "terrain": "swamp"
     },
     {
       "x": 1500,
       "y": 27,
       "regionId": "lowland",
-      "terrain": "grassland"
+      "terrain": "swamp"
     },
     {
       "x": 1500,
       "y": 28,
       "regionId": "lowland",
-      "terrain": "grassland"
+      "terrain": "swamp"
     },
     {
       "x": 1500,
       "y": 29,
       "regionId": "lowland",
-      "terrain": "grassland"
+      "terrain": "swamp"
     },
     {
       "x": 1500,
       "y": 30,
       "regionId": "lowland",
-      "terrain": "grassland"
+      "terrain": "swamp"
     },
     {
       "x": 1500,
       "y": 31,
       "regionId": "lowland",
-      "terrain": "grassland"
+      "terrain": "swamp"
     },
     {
       "x": 1500,
       "y": 32,
       "regionId": "lowland",
-      "terrain": "grassland"
+      "terrain": "swamp"
     },
     {
       "x": 1500,
       "y": 33,
       "regionId": "montmar",
-      "terrain": "ocean"
+      "terrain": "grassland"
     },
     {
       "x": 1500,
@@ -6946,7 +6946,7 @@
       "x": 1500,
       "y": 36,
       "regionId": "montmar",
-      "terrain": "ocean"
+      "terrain": "grassland"
     },
     {
       "x": 1500,
@@ -6958,37 +6958,37 @@
       "x": 1500,
       "y": 38,
       "regionId": "bastion",
-      "terrain": "grassland"
+      "terrain": "mountain"
     },
     {
       "x": 1500,
       "y": 39,
       "regionId": "bastion",
-      "terrain": "grassland"
+      "terrain": "mountain"
     },
     {
       "x": 1500,
       "y": 40,
       "regionId": "bastion",
-      "terrain": "grassland"
+      "terrain": "mountain"
     },
     {
       "x": 1500,
       "y": 41,
       "regionId": "bastion",
-      "terrain": "grassland"
+      "terrain": "mountain"
     },
     {
       "x": 1500,
       "y": 42,
       "regionId": "bastion",
-      "terrain": "grassland"
+      "terrain": "mountain"
     },
     {
       "x": 1500,
       "y": 43,
       "regionId": "bastion",
-      "terrain": "grassland"
+      "terrain": "mountain"
     },
     {
       "x": 1500,
@@ -7006,49 +7006,49 @@
       "x": 1500,
       "y": 46,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 1500,
       "y": 47,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 1500,
       "y": 48,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 1500,
       "y": 49,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "jungle"
     },
     {
       "x": 1500,
       "y": 50,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "jungle"
     },
     {
       "x": 1500,
       "y": 51,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 1500,
       "y": 52,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 1500,
       "y": 53,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 1500,
@@ -7084,13 +7084,13 @@
       "x": 1500,
       "y": 59,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 1500,
       "y": 60,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 1500,
@@ -7138,13 +7138,13 @@
       "x": 1500,
       "y": 68,
       "regionId": "tal-yool",
-      "terrain": "grassland"
+      "terrain": "jungle"
     },
     {
       "x": 1500,
       "y": 69,
       "regionId": "tal-yool",
-      "terrain": "jungle"
+      "terrain": "mountain"
     },
     {
       "x": 1500,
@@ -7192,13 +7192,13 @@
       "x": 1600,
       "y": 4,
       "regionId": "andrik",
-      "terrain": "grassland"
+      "terrain": "arctic sea"
     },
     {
       "x": 1600,
       "y": 5,
       "regionId": "andrik",
-      "terrain": "grassland"
+      "terrain": "arctic sea"
     },
     {
       "x": 1600,
@@ -7306,67 +7306,67 @@
       "x": 1600,
       "y": 23,
       "regionId": "lowland",
-      "terrain": "ocean"
+      "terrain": "forest"
     },
     {
       "x": 1600,
       "y": 24,
       "regionId": "lowland",
-      "terrain": "grassland"
+      "terrain": "forest"
     },
     {
       "x": 1600,
       "y": 25,
       "regionId": "lowland",
-      "terrain": "grassland"
+      "terrain": "forest"
     },
     {
       "x": 1600,
       "y": 26,
       "regionId": "lowland",
-      "terrain": "ocean"
+      "terrain": "forest"
     },
     {
       "x": 1600,
       "y": 27,
       "regionId": "lowland",
-      "terrain": "grassland"
+      "terrain": "swamp"
     },
     {
       "x": 1600,
       "y": 28,
       "regionId": "lowland",
-      "terrain": "grassland"
+      "terrain": "swamp"
     },
     {
       "x": 1600,
       "y": 29,
       "regionId": "lowland",
-      "terrain": "grassland"
+      "terrain": "swamp"
     },
     {
       "x": 1600,
       "y": 30,
       "regionId": "lowland",
-      "terrain": "grassland"
+      "terrain": "swamp"
     },
     {
       "x": 1600,
       "y": 31,
       "regionId": "lowland",
-      "terrain": "grassland"
+      "terrain": "swamp"
     },
     {
       "x": 1600,
       "y": 32,
       "regionId": "lowland",
-      "terrain": "grassland"
+      "terrain": "swamp"
     },
     {
       "x": 1600,
       "y": 33,
       "regionId": "montmar",
-      "terrain": "ocean"
+      "terrain": "grassland"
     },
     {
       "x": 1600,
@@ -7396,37 +7396,37 @@
       "x": 1600,
       "y": 38,
       "regionId": "bastion",
-      "terrain": "ocean"
+      "terrain": "mountain"
     },
     {
       "x": 1600,
       "y": 39,
       "regionId": "bastion",
-      "terrain": "grassland"
+      "terrain": "mountain"
     },
     {
       "x": 1600,
       "y": 40,
       "regionId": "bastion",
-      "terrain": "grassland"
+      "terrain": "mountain"
     },
     {
       "x": 1600,
       "y": 41,
       "regionId": "bastion",
-      "terrain": "grassland"
+      "terrain": "mountain"
     },
     {
       "x": 1600,
       "y": 42,
       "regionId": "bastion",
-      "terrain": "grassland"
+      "terrain": "mountain"
     },
     {
       "x": 1600,
       "y": 43,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "jungle"
     },
     {
       "x": 1600,
@@ -7444,19 +7444,19 @@
       "x": 1600,
       "y": 46,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 1600,
       "y": 47,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 1600,
       "y": 48,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "jungle"
     },
     {
       "x": 1600,
@@ -7474,25 +7474,25 @@
       "x": 1600,
       "y": 51,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "jungle"
     },
     {
       "x": 1600,
       "y": 52,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 1600,
       "y": 53,
       "regionId": "tal-yool",
-      "terrain": "grassland"
+      "terrain": "river"
     },
     {
       "x": 1600,
       "y": 54,
       "regionId": "tal-yool",
-      "terrain": "jungle"
+      "terrain": "river"
     },
     {
       "x": 1600,
@@ -7516,7 +7516,7 @@
       "x": 1600,
       "y": 58,
       "regionId": "tal-yool",
-      "terrain": "grassland"
+      "terrain": "jungle"
     },
     {
       "x": 1600,
@@ -7528,7 +7528,7 @@
       "x": 1600,
       "y": 60,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 1600,
@@ -7552,7 +7552,7 @@
       "x": 1600,
       "y": 64,
       "regionId": "tal-yool",
-      "terrain": "grassland"
+      "terrain": "jungle"
     },
     {
       "x": 1600,
@@ -7582,7 +7582,7 @@
       "x": 1600,
       "y": 69,
       "regionId": "tal-yool",
-      "terrain": "grassland"
+      "terrain": "jungle"
     },
     {
       "x": 1600,
@@ -7612,7 +7612,7 @@
       "x": 1600,
       "y": 74,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "jungle"
     },
     {
       "x": 1700,
@@ -7750,67 +7750,67 @@
       "x": 1700,
       "y": 22,
       "regionId": "lowland",
-      "terrain": "ocean"
+      "terrain": "forest"
     },
     {
       "x": 1700,
       "y": 23,
       "regionId": "lowland",
-      "terrain": "grassland"
+      "terrain": "forest"
     },
     {
       "x": 1700,
       "y": 24,
       "regionId": "lowland",
-      "terrain": "grassland"
+      "terrain": "forest"
     },
     {
       "x": 1700,
       "y": 25,
       "regionId": "lowland",
-      "terrain": "grassland"
+      "terrain": "forest"
     },
     {
       "x": 1700,
       "y": 26,
       "regionId": "lowland",
-      "terrain": "grassland"
+      "terrain": "swamp"
     },
     {
       "x": 1700,
       "y": 27,
       "regionId": "lowland",
-      "terrain": "grassland"
+      "terrain": "swamp"
     },
     {
       "x": 1700,
       "y": 28,
       "regionId": "lowland",
-      "terrain": "grassland"
+      "terrain": "swamp"
     },
     {
       "x": 1700,
       "y": 29,
       "regionId": "lowland",
-      "terrain": "grassland"
+      "terrain": "swamp"
     },
     {
       "x": 1700,
       "y": 30,
       "regionId": "lowland",
-      "terrain": "grassland"
+      "terrain": "swamp"
     },
     {
       "x": 1700,
       "y": 31,
       "regionId": "lowland",
-      "terrain": "grassland"
+      "terrain": "swamp"
     },
     {
       "x": 1700,
       "y": 32,
       "regionId": "montmar",
-      "terrain": "ocean"
+      "terrain": "grassland"
     },
     {
       "x": 1700,
@@ -7834,43 +7834,43 @@
       "x": 1700,
       "y": 36,
       "regionId": "bastion",
-      "terrain": "grassland"
+      "terrain": "mountain"
     },
     {
       "x": 1700,
       "y": 37,
       "regionId": "bastion",
-      "terrain": "ocean"
+      "terrain": "mountain"
     },
     {
       "x": 1700,
       "y": 38,
       "regionId": "bastion",
-      "terrain": "grassland"
+      "terrain": "mountain"
     },
     {
       "x": 1700,
       "y": 39,
       "regionId": "bastion",
-      "terrain": "grassland"
+      "terrain": "mountain"
     },
     {
       "x": 1700,
       "y": 40,
       "regionId": "bastion",
-      "terrain": "grassland"
+      "terrain": "mountain"
     },
     {
       "x": 1700,
       "y": 41,
       "regionId": "bastion",
-      "terrain": "grassland"
+      "terrain": "mountain"
     },
     {
       "x": 1700,
       "y": 42,
       "regionId": "bastion",
-      "terrain": "jungle"
+      "terrain": "mountain"
     },
     {
       "x": 1700,
@@ -7888,19 +7888,19 @@
       "x": 1700,
       "y": 45,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 1700,
       "y": 46,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 1700,
       "y": 47,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 1700,
@@ -7924,19 +7924,19 @@
       "x": 1700,
       "y": 51,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "jungle"
     },
     {
       "x": 1700,
       "y": 52,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 1700,
       "y": 53,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 1700,
@@ -7960,7 +7960,7 @@
       "x": 1700,
       "y": 57,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "jungle"
     },
     {
       "x": 1700,
@@ -7972,19 +7972,19 @@
       "x": 1700,
       "y": 59,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 1700,
       "y": 60,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "jungle"
     },
     {
       "x": 1700,
       "y": 61,
       "regionId": "tal-yool",
-      "terrain": "grassland"
+      "terrain": "river"
     },
     {
       "x": 1700,
@@ -8008,7 +8008,7 @@
       "x": 1700,
       "y": 65,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "jungle"
     },
     {
       "x": 1700,
@@ -8194,49 +8194,49 @@
       "x": 1800,
       "y": 23,
       "regionId": "lowland",
-      "terrain": "grassland"
+      "terrain": "forest"
     },
     {
       "x": 1800,
       "y": 24,
       "regionId": "lowland",
-      "terrain": "grassland"
+      "terrain": "forest"
     },
     {
       "x": 1800,
       "y": 25,
       "regionId": "lowland",
-      "terrain": "grassland"
+      "terrain": "forest"
     },
     {
       "x": 1800,
       "y": 26,
       "regionId": "lowland",
-      "terrain": "grassland"
+      "terrain": "swamp"
     },
     {
       "x": 1800,
       "y": 27,
       "regionId": "lowland",
-      "terrain": "grassland"
+      "terrain": "swamp"
     },
     {
       "x": 1800,
       "y": 28,
       "regionId": "lowland",
-      "terrain": "grassland"
+      "terrain": "swamp"
     },
     {
       "x": 1800,
       "y": 29,
       "regionId": "lowland",
-      "terrain": "grassland"
+      "terrain": "swamp"
     },
     {
       "x": 1800,
       "y": 30,
       "regionId": "lowland",
-      "terrain": "grassland"
+      "terrain": "swamp"
     },
     {
       "x": 1800,
@@ -8248,7 +8248,7 @@
       "x": 1800,
       "y": 32,
       "regionId": "montmar",
-      "terrain": "ocean"
+      "terrain": "grassland"
     },
     {
       "x": 1800,
@@ -8320,25 +8320,25 @@
       "x": 1800,
       "y": 44,
       "regionId": "bastion",
-      "terrain": "jungle"
+      "terrain": "mountain"
     },
     {
       "x": 1800,
       "y": 45,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "jungle"
     },
     {
       "x": 1800,
       "y": 46,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 1800,
       "y": 47,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 1800,
@@ -8356,7 +8356,7 @@
       "x": 1800,
       "y": 50,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "jungle"
     },
     {
       "x": 1800,
@@ -8368,25 +8368,25 @@
       "x": 1800,
       "y": 52,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "jungle"
     },
     {
       "x": 1800,
       "y": 53,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 1800,
       "y": 54,
       "regionId": "tal-yool",
-      "terrain": "jungle"
+      "terrain": "river"
     },
     {
       "x": 1800,
       "y": 55,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "jungle"
     },
     {
       "x": 1800,
@@ -8410,25 +8410,25 @@
       "x": 1800,
       "y": 59,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 1800,
       "y": 60,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 1800,
       "y": 61,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 1800,
       "y": 62,
       "regionId": "tal-yool",
-      "terrain": "jungle"
+      "terrain": "river"
     },
     {
       "x": 1800,
@@ -8488,19 +8488,19 @@
       "x": 1800,
       "y": 72,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "jungle"
     },
     {
       "x": 1800,
       "y": 73,
       "regionId": "tal-yool",
-      "terrain": "grassland"
+      "terrain": "jungle"
     },
     {
       "x": 1800,
       "y": 74,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "jungle"
     },
     {
       "x": 1900,
@@ -8638,55 +8638,55 @@
       "x": 1900,
       "y": 22,
       "regionId": "lowland",
-      "terrain": "ocean"
+      "terrain": "forest"
     },
     {
       "x": 1900,
       "y": 23,
       "regionId": "lowland",
-      "terrain": "grassland"
+      "terrain": "forest"
     },
     {
       "x": 1900,
       "y": 24,
       "regionId": "lowland",
-      "terrain": "ocean"
+      "terrain": "forest"
     },
     {
       "x": 1900,
       "y": 25,
       "regionId": "lowland",
-      "terrain": "grassland"
+      "terrain": "swamp"
     },
     {
       "x": 1900,
       "y": 26,
       "regionId": "montmar",
-      "terrain": "grassland"
+      "terrain": "forest"
     },
     {
       "x": 1900,
       "y": 27,
       "regionId": "montmar",
-      "terrain": "grassland"
+      "terrain": "forest"
     },
     {
       "x": 1900,
       "y": 28,
       "regionId": "montmar",
-      "terrain": "grassland"
+      "terrain": "forest"
     },
     {
       "x": 1900,
       "y": 29,
       "regionId": "montmar",
-      "terrain": "grassland"
+      "terrain": "forest"
     },
     {
       "x": 1900,
       "y": 30,
       "regionId": "montmar",
-      "terrain": "ocean"
+      "terrain": "grassland"
     },
     {
       "x": 1900,
@@ -8746,7 +8746,7 @@
       "x": 1900,
       "y": 40,
       "regionId": "bastion",
-      "terrain": "grassland"
+      "terrain": "mountain"
     },
     {
       "x": 1900,
@@ -8776,19 +8776,19 @@
       "x": 1900,
       "y": 45,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 1900,
       "y": 46,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 1900,
       "y": 47,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "jungle"
     },
     {
       "x": 1900,
@@ -8818,19 +8818,19 @@
       "x": 1900,
       "y": 52,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 1900,
       "y": 53,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 1900,
       "y": 54,
       "regionId": "tal-yool",
-      "terrain": "jungle"
+      "terrain": "river"
     },
     {
       "x": 1900,
@@ -8842,7 +8842,7 @@
       "x": 1900,
       "y": 56,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "jungle"
     },
     {
       "x": 1900,
@@ -8854,37 +8854,37 @@
       "x": 1900,
       "y": 58,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 1900,
       "y": 59,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 1900,
       "y": 60,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 1900,
       "y": 61,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 1900,
       "y": 62,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 1900,
       "y": 63,
       "regionId": "tal-yool",
-      "terrain": "grassland"
+      "terrain": "jungle"
     },
     {
       "x": 1900,
@@ -9076,49 +9076,49 @@
       "x": 2000,
       "y": 22,
       "regionId": "lowland",
-      "terrain": "grassland"
+      "terrain": "forest"
     },
     {
       "x": 2000,
       "y": 23,
       "regionId": "lowland",
-      "terrain": "grassland"
+      "terrain": "forest"
     },
     {
       "x": 2000,
       "y": 24,
       "regionId": "lowland",
-      "terrain": "grassland"
+      "terrain": "forest"
     },
     {
       "x": 2000,
       "y": 25,
       "regionId": "lowland",
-      "terrain": "grassland"
+      "terrain": "swamp"
     },
     {
       "x": 2000,
       "y": 26,
       "regionId": "montmar",
-      "terrain": "mountain"
+      "terrain": "forest"
     },
     {
       "x": 2000,
       "y": 27,
       "regionId": "montmar",
-      "terrain": "grassland"
+      "terrain": "forest"
     },
     {
       "x": 2000,
       "y": 28,
       "regionId": "montmar",
-      "terrain": "grassland"
+      "terrain": "forest"
     },
     {
       "x": 2000,
       "y": 29,
       "regionId": "montmar",
-      "terrain": "grassland"
+      "terrain": "forest"
     },
     {
       "x": 2000,
@@ -9202,7 +9202,7 @@
       "x": 2000,
       "y": 43,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "jungle"
     },
     {
       "x": 2000,
@@ -9214,19 +9214,19 @@
       "x": 2000,
       "y": 45,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2000,
       "y": 46,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2000,
       "y": 47,
       "regionId": "tal-yool",
-      "terrain": "jungle"
+      "terrain": "river"
     },
     {
       "x": 2000,
@@ -9256,25 +9256,25 @@
       "x": 2000,
       "y": 52,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "jungle"
     },
     {
       "x": 2000,
       "y": 53,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2000,
       "y": 54,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2000,
       "y": 55,
       "regionId": "tal-yool",
-      "terrain": "jungle"
+      "terrain": "river"
     },
     {
       "x": 2000,
@@ -9292,37 +9292,37 @@
       "x": 2000,
       "y": 58,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2000,
       "y": 59,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2000,
       "y": 60,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "jungle"
     },
     {
       "x": 2000,
       "y": 61,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "jungle"
     },
     {
       "x": 2000,
       "y": 62,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2000,
       "y": 63,
       "regionId": "tal-yool",
-      "terrain": "jungle"
+      "terrain": "river"
     },
     {
       "x": 2000,
@@ -9334,7 +9334,7 @@
       "x": 2000,
       "y": 65,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "jungle"
     },
     {
       "x": 2000,
@@ -9388,7 +9388,7 @@
       "x": 2000,
       "y": 74,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "jungle"
     },
     {
       "x": 2100,
@@ -9544,37 +9544,37 @@
       "x": 2100,
       "y": 25,
       "regionId": "montmar",
-      "terrain": "ocean"
+      "terrain": "forest"
     },
     {
       "x": 2100,
       "y": 26,
       "regionId": "montmar",
-      "terrain": "grassland"
+      "terrain": "forest"
     },
     {
       "x": 2100,
       "y": 27,
       "regionId": "montmar",
-      "terrain": "grassland"
+      "terrain": "forest"
     },
     {
       "x": 2100,
       "y": 28,
       "regionId": "montmar",
-      "terrain": "grassland"
+      "terrain": "forest"
     },
     {
       "x": 2100,
       "y": 29,
       "regionId": "montmar",
-      "terrain": "grassland"
+      "terrain": "forest"
     },
     {
       "x": 2100,
       "y": 30,
       "regionId": "montmar",
-      "terrain": "grassland"
+      "terrain": "forest"
     },
     {
       "x": 2100,
@@ -9646,7 +9646,7 @@
       "x": 2100,
       "y": 42,
       "regionId": "bastion",
-      "terrain": "grassland"
+      "terrain": "mountain"
     },
     {
       "x": 2100,
@@ -9658,19 +9658,19 @@
       "x": 2100,
       "y": 44,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2100,
       "y": 45,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2100,
       "y": 46,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2100,
@@ -9706,73 +9706,73 @@
       "x": 2100,
       "y": 52,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "jungle"
     },
     {
       "x": 2100,
       "y": 53,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "jungle"
     },
     {
       "x": 2100,
       "y": 54,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2100,
       "y": 55,
       "regionId": "tal-yool",
-      "terrain": "jungle"
+      "terrain": "river"
     },
     {
       "x": 2100,
       "y": 56,
       "regionId": "tal-yool",
-      "terrain": "jungle"
+      "terrain": "river"
     },
     {
       "x": 2100,
       "y": 57,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2100,
       "y": 58,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2100,
       "y": 59,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2100,
       "y": 60,
       "regionId": "tal-yool",
-      "terrain": "jungle"
+      "terrain": "river"
     },
     {
       "x": 2100,
       "y": 61,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "jungle"
     },
     {
       "x": 2100,
       "y": 62,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2100,
       "y": 63,
       "regionId": "tal-yool",
-      "terrain": "jungle"
+      "terrain": "river"
     },
     {
       "x": 2100,
@@ -9982,61 +9982,61 @@
       "x": 2200,
       "y": 25,
       "regionId": "montmar",
-      "terrain": "ocean"
+      "terrain": "forest"
     },
     {
       "x": 2200,
       "y": 26,
       "regionId": "montmar",
-      "terrain": "UNKNOWN"
+      "terrain": "forest"
     },
     {
       "x": 2200,
       "y": 27,
       "regionId": "montmar",
-      "terrain": "UNKNOWN"
+      "terrain": "forest"
     },
     {
       "x": 2200,
       "y": 28,
       "regionId": "montmar",
-      "terrain": "UNKNOWN"
+      "terrain": "forest"
     },
     {
       "x": 2200,
       "y": 29,
       "regionId": "montmar",
-      "terrain": "grassland"
+      "terrain": "forest"
     },
     {
       "x": 2200,
       "y": 30,
       "regionId": "montmar",
-      "terrain": "grassland"
+      "terrain": "forest"
     },
     {
       "x": 2200,
       "y": 31,
       "regionId": "montmar",
-      "terrain": "grassland"
+      "terrain": "forest"
     },
     {
       "x": 2200,
       "y": 32,
       "regionId": "montmar",
-      "terrain": "grassland"
+      "terrain": "forest"
     },
     {
       "x": 2200,
       "y": 33,
       "regionId": "montmar",
-      "terrain": "grassland"
+      "terrain": "forest"
     },
     {
       "x": 2200,
       "y": 34,
       "regionId": "montmar",
-      "terrain": "grassland"
+      "terrain": "forest"
     },
     {
       "x": 2200,
@@ -10096,19 +10096,19 @@
       "x": 2200,
       "y": 44,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2200,
       "y": 45,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2200,
       "y": 46,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2200,
@@ -10156,61 +10156,61 @@
       "x": 2200,
       "y": 54,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2200,
       "y": 55,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2200,
       "y": 56,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2200,
       "y": 57,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2200,
       "y": 58,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2200,
       "y": 59,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2200,
       "y": 60,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2200,
       "y": 61,
       "regionId": "tal-yool",
-      "terrain": "jungle"
+      "terrain": "river"
     },
     {
       "x": 2200,
       "y": 62,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2200,
       "y": 63,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2200,
@@ -10222,7 +10222,7 @@
       "x": 2200,
       "y": 65,
       "regionId": "tal-yool",
-      "terrain": "grassland"
+      "terrain": "jungle"
     },
     {
       "x": 2200,
@@ -10432,25 +10432,25 @@
       "x": 2300,
       "y": 25,
       "regionId": "montmar",
-      "terrain": "UNKNOWN"
+      "terrain": "forest"
     },
     {
       "x": 2300,
       "y": 26,
       "regionId": "montmar",
-      "terrain": "UNKNOWN"
+      "terrain": "forest"
     },
     {
       "x": 2300,
       "y": 27,
       "regionId": "montmar",
-      "terrain": "UNKNOWN"
+      "terrain": "forest"
     },
     {
       "x": 2300,
       "y": 28,
       "regionId": "montmar",
-      "terrain": "UNKNOWN"
+      "terrain": "forest"
     },
     {
       "x": 2300,
@@ -10462,25 +10462,25 @@
       "x": 2300,
       "y": 30,
       "regionId": "montmar",
-      "terrain": "UNKNOWN"
+      "terrain": "forest"
     },
     {
       "x": 2300,
       "y": 31,
       "regionId": "montmar",
-      "terrain": "UNKNOWN"
+      "terrain": "forest"
     },
     {
       "x": 2300,
       "y": 32,
       "regionId": "montmar",
-      "terrain": "UNKNOWN"
+      "terrain": "forest"
     },
     {
       "x": 2300,
       "y": 33,
       "regionId": "montmar",
-      "terrain": "UNKNOWN"
+      "terrain": "forest"
     },
     {
       "x": 2300,
@@ -10498,7 +10498,7 @@
       "x": 2300,
       "y": 36,
       "regionId": "bastion",
-      "terrain": "grassland"
+      "terrain": "mountain"
     },
     {
       "x": 2300,
@@ -10552,7 +10552,7 @@
       "x": 2300,
       "y": 45,
       "regionId": "tal-yool",
-      "terrain": "grassland"
+      "terrain": "jungle"
     },
     {
       "x": 2300,
@@ -10570,7 +10570,7 @@
       "x": 2300,
       "y": 48,
       "regionId": "tal-yool",
-      "terrain": "grassland"
+      "terrain": "mountain"
     },
     {
       "x": 2300,
@@ -10594,37 +10594,37 @@
       "x": 2300,
       "y": 52,
       "regionId": "tal-yool",
-      "terrain": "jungle"
+      "terrain": "lava"
     },
     {
       "x": 2300,
       "y": 53,
       "regionId": "tal-yool",
-      "terrain": "forest"
+      "terrain": "lava"
     },
     {
       "x": 2300,
       "y": 54,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2300,
       "y": 55,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2300,
       "y": 56,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2300,
       "y": 57,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2300,
@@ -10648,19 +10648,19 @@
       "x": 2300,
       "y": 61,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2300,
       "y": 62,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2300,
       "y": 63,
       "regionId": "tal-yool",
-      "terrain": "jungle"
+      "terrain": "river"
     },
     {
       "x": 2300,
@@ -10846,7 +10846,7 @@
       "x": 2400,
       "y": 21,
       "regionId": "rimespire",
-      "terrain": "grassland"
+      "terrain": "mountain"
     },
     {
       "x": 2400,
@@ -10870,61 +10870,61 @@
       "x": 2400,
       "y": 25,
       "regionId": "montmar",
-      "terrain": "ocean"
+      "terrain": "forest"
     },
     {
       "x": 2400,
       "y": 26,
       "regionId": "montmar",
-      "terrain": "UNKNOWN"
+      "terrain": "forest"
     },
     {
       "x": 2400,
       "y": 27,
       "regionId": "montmar",
-      "terrain": "UNKNOWN"
+      "terrain": "forest"
     },
     {
       "x": 2400,
       "y": 28,
       "regionId": "montmar",
-      "terrain": "UNKNOWN"
+      "terrain": "forest"
     },
     {
       "x": 2400,
       "y": 29,
       "regionId": "montmar",
-      "terrain": "UNKNOWN"
+      "terrain": "forest"
     },
     {
       "x": 2400,
       "y": 30,
       "regionId": "montmar",
-      "terrain": "UNKNOWN"
+      "terrain": "forest"
     },
     {
       "x": 2400,
       "y": 31,
       "regionId": "montmar",
-      "terrain": "UNKNOWN"
+      "terrain": "forest"
     },
     {
       "x": 2400,
       "y": 32,
       "regionId": "montmar",
-      "terrain": "UNKNOWN"
+      "terrain": "forest"
     },
     {
       "x": 2400,
       "y": 33,
       "regionId": "montmar",
-      "terrain": "UNKNOWN"
+      "terrain": "forest"
     },
     {
       "x": 2400,
       "y": 34,
       "regionId": "montmar",
-      "terrain": "mountain"
+      "terrain": "forest"
     },
     {
       "x": 2400,
@@ -10960,7 +10960,7 @@
       "x": 2400,
       "y": 40,
       "regionId": "bastion",
-      "terrain": "grassland"
+      "terrain": "mountain"
     },
     {
       "x": 2400,
@@ -11020,19 +11020,19 @@
       "x": 2400,
       "y": 50,
       "regionId": "tal-yool",
-      "terrain": "grassland"
+      "terrain": "volcano"
     },
     {
       "x": 2400,
       "y": 51,
       "regionId": "tal-yool",
-      "terrain": "mountain"
+      "terrain": "lava"
     },
     {
       "x": 2400,
       "y": 52,
       "regionId": "tal-yool",
-      "terrain": "mountain"
+      "terrain": "lava"
     },
     {
       "x": 2400,
@@ -11050,25 +11050,25 @@
       "x": 2400,
       "y": 55,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2400,
       "y": 56,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2400,
       "y": 57,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2400,
       "y": 58,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "jungle"
     },
     {
       "x": 2400,
@@ -11092,25 +11092,25 @@
       "x": 2400,
       "y": 62,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2400,
       "y": 63,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2400,
       "y": 64,
       "regionId": "tal-yool",
-      "terrain": "jungle"
+      "terrain": "river"
     },
     {
       "x": 2400,
       "y": 65,
       "regionId": "tal-yool",
-      "terrain": "jungle"
+      "terrain": "river"
     },
     {
       "x": 2400,
@@ -11140,13 +11140,13 @@
       "x": 2400,
       "y": 70,
       "regionId": "tal-yool",
-      "terrain": "jungle"
+      "terrain": "river"
     },
     {
       "x": 2400,
       "y": 71,
       "regionId": "tal-yool",
-      "terrain": "jungle"
+      "terrain": "river"
     },
     {
       "x": 2400,
@@ -11230,7 +11230,7 @@
       "x": 2500,
       "y": 10,
       "regionId": "last-sea",
-      "terrain": "arctic sea"
+      "terrain": "forest"
     },
     {
       "x": 2500,
@@ -11296,7 +11296,7 @@
       "x": 2500,
       "y": 21,
       "regionId": "rimespire",
-      "terrain": "forest"
+      "terrain": "mountain"
     },
     {
       "x": 2500,
@@ -11320,49 +11320,49 @@
       "x": 2500,
       "y": 25,
       "regionId": "montmar",
-      "terrain": "UNKNOWN"
+      "terrain": "forest"
     },
     {
       "x": 2500,
       "y": 26,
       "regionId": "montmar",
-      "terrain": "UNKNOWN"
+      "terrain": "forest"
     },
     {
       "x": 2500,
       "y": 27,
       "regionId": "montmar",
-      "terrain": "UNKNOWN"
+      "terrain": "forest"
     },
     {
       "x": 2500,
       "y": 28,
       "regionId": "montmar",
-      "terrain": "ocean"
+      "terrain": "forest"
     },
     {
       "x": 2500,
       "y": 29,
       "regionId": "montmar",
-      "terrain": "UNKNOWN"
+      "terrain": "forest"
     },
     {
       "x": 2500,
       "y": 30,
       "regionId": "montmar",
-      "terrain": "UNKNOWN"
+      "terrain": "forest"
     },
     {
       "x": 2500,
       "y": 31,
       "regionId": "montmar",
-      "terrain": "UNKNOWN"
+      "terrain": "forest"
     },
     {
       "x": 2500,
       "y": 32,
       "regionId": "montmar",
-      "terrain": "UNKNOWN"
+      "terrain": "forest"
     },
     {
       "x": 2500,
@@ -11422,7 +11422,7 @@
       "x": 2500,
       "y": 42,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "jungle"
     },
     {
       "x": 2500,
@@ -11470,13 +11470,13 @@
       "x": 2500,
       "y": 50,
       "regionId": "tal-yool",
-      "terrain": "mountain"
+      "terrain": "lava"
     },
     {
       "x": 2500,
       "y": 51,
       "regionId": "tal-yool",
-      "terrain": "forest"
+      "terrain": "lava"
     },
     {
       "x": 2500,
@@ -11530,7 +11530,7 @@
       "x": 2500,
       "y": 60,
       "regionId": "tal-yool",
-      "terrain": "grassland"
+      "terrain": "jungle"
     },
     {
       "x": 2500,
@@ -11548,61 +11548,61 @@
       "x": 2500,
       "y": 63,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2500,
       "y": 64,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2500,
       "y": 65,
       "regionId": "tal-yool",
-      "terrain": "jungle"
+      "terrain": "river"
     },
     {
       "x": 2500,
       "y": 66,
       "regionId": "tal-yool",
-      "terrain": "jungle"
+      "terrain": "river"
     },
     {
       "x": 2500,
       "y": 67,
       "regionId": "tal-yool",
-      "terrain": "jungle"
+      "terrain": "river"
     },
     {
       "x": 2500,
       "y": 68,
       "regionId": "tal-yool",
-      "terrain": "jungle"
+      "terrain": "river"
     },
     {
       "x": 2500,
       "y": 69,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2500,
       "y": 70,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2500,
       "y": 71,
       "regionId": "tal-yool",
-      "terrain": "jungle"
+      "terrain": "river"
     },
     {
       "x": 2500,
       "y": 72,
       "regionId": "tal-yool",
-      "terrain": "jungle"
+      "terrain": "river"
     },
     {
       "x": 2500,
@@ -11650,7 +11650,7 @@
       "x": 2600,
       "y": 7,
       "regionId": "last-sea",
-      "terrain": "forest"
+      "terrain": "lava"
     },
     {
       "x": 2600,
@@ -11980,7 +11980,7 @@
       "x": 2600,
       "y": 62,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "jungle"
     },
     {
       "x": 2600,
@@ -11992,61 +11992,61 @@
       "x": 2600,
       "y": 64,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2600,
       "y": 65,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2600,
       "y": 66,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2600,
       "y": 67,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2600,
       "y": 68,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2600,
       "y": 69,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2600,
       "y": 70,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2600,
       "y": 71,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2600,
       "y": 72,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2600,
       "y": 73,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2600,
@@ -12094,7 +12094,7 @@
       "x": 2700,
       "y": 6,
       "regionId": "last-sea",
-      "terrain": "forest"
+      "terrain": "lava"
     },
     {
       "x": 2700,
@@ -12442,61 +12442,61 @@
       "x": 2700,
       "y": 64,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2700,
       "y": 65,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2700,
       "y": 66,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2700,
       "y": 67,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2700,
       "y": 68,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2700,
       "y": 69,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2700,
       "y": 70,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2700,
       "y": 71,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2700,
       "y": 72,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2700,
       "y": 73,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2800,
@@ -12532,13 +12532,13 @@
       "x": 2800,
       "y": 6,
       "regionId": "last-sea",
-      "terrain": "forest"
+      "terrain": "volcano"
     },
     {
       "x": 2800,
       "y": 7,
       "regionId": "last-sea",
-      "terrain": "forest"
+      "terrain": "lava"
     },
     {
       "x": 2800,
@@ -12850,7 +12850,7 @@
       "x": 2800,
       "y": 59,
       "regionId": "tal-yool",
-      "terrain": "grassland"
+      "terrain": "jungle"
     },
     {
       "x": 2800,
@@ -12886,31 +12886,31 @@
       "x": 2800,
       "y": 65,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "jungle"
     },
     {
       "x": 2800,
       "y": 66,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2800,
       "y": 67,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2800,
       "y": 68,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2800,
       "y": 69,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "jungle"
     },
     {
       "x": 2800,
@@ -12922,25 +12922,25 @@
       "x": 2800,
       "y": 71,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2800,
       "y": 72,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2800,
       "y": 73,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2800,
       "y": 74,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2900,
@@ -12982,7 +12982,7 @@
       "x": 2900,
       "y": 6,
       "regionId": "last-sea",
-      "terrain": "forest"
+      "terrain": "lava"
     },
     {
       "x": 2900,
@@ -13378,13 +13378,13 @@
       "x": 2900,
       "y": 72,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 2900,
       "y": 73,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 3000,
@@ -13774,7 +13774,7 @@
       "x": 3000,
       "y": 65,
       "regionId": "tal-yool",
-      "terrain": "forest"
+      "terrain": "jungle"
     },
     {
       "x": 3000,
@@ -13816,19 +13816,19 @@
       "x": 3000,
       "y": 72,
       "regionId": "tal-yool",
-      "terrain": "forest"
+      "terrain": "jungle"
     },
     {
       "x": 3000,
       "y": 73,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 3000,
       "y": 74,
       "regionId": "tal-yool",
-      "terrain": "ocean"
+      "terrain": "river"
     },
     {
       "x": 3100,
@@ -14044,13 +14044,13 @@
       "x": 3100,
       "y": 35,
       "regionId": "myre",
-      "terrain": "forest"
+      "terrain": "swamp"
     },
     {
       "x": 3100,
       "y": 36,
       "regionId": "myre",
-      "terrain": "UNKNOWN"
+      "terrain": "swamp"
     },
     {
       "x": 3100,
@@ -14188,7 +14188,7 @@
       "x": 3100,
       "y": 59,
       "regionId": "dhalpurna",
-      "terrain": "forest"
+      "terrain": "mountain"
     },
     {
       "x": 3100,
@@ -14272,7 +14272,7 @@
       "x": 3100,
       "y": 73,
       "regionId": "tal-yool",
-      "terrain": "forest"
+      "terrain": "jungle"
     },
     {
       "x": 3200,
@@ -14350,7 +14350,7 @@
       "x": 3200,
       "y": 13,
       "regionId": "rimespire",
-      "terrain": "forest"
+      "terrain": "mountain"
     },
     {
       "x": 3200,
@@ -14386,7 +14386,7 @@
       "x": 3200,
       "y": 19,
       "regionId": "rimespire",
-      "terrain": "forest"
+      "terrain": "mountain"
     },
     {
       "x": 3200,
@@ -14482,31 +14482,31 @@
       "x": 3200,
       "y": 35,
       "regionId": "myre",
-      "terrain": "forest"
+      "terrain": "swamp"
     },
     {
       "x": 3200,
       "y": 36,
       "regionId": "myre",
-      "terrain": "UNKNOWN"
+      "terrain": "swamp"
     },
     {
       "x": 3200,
       "y": 37,
       "regionId": "myre",
-      "terrain": "UNKNOWN"
+      "terrain": "swamp"
     },
     {
       "x": 3200,
       "y": 38,
       "regionId": "kyzian",
-      "terrain": "mountain"
+      "terrain": "grassland"
     },
     {
       "x": 3200,
       "y": 39,
       "regionId": "kyzian",
-      "terrain": "mountain"
+      "terrain": "grassland"
     },
     {
       "x": 3200,
@@ -14566,19 +14566,19 @@
       "x": 3200,
       "y": 49,
       "regionId": "kyzian",
-      "terrain": "mountain"
+      "terrain": "grassland"
     },
     {
       "x": 3200,
       "y": 50,
       "regionId": "kyzian",
-      "terrain": "mountain"
+      "terrain": "grassland"
     },
     {
       "x": 3200,
       "y": 51,
       "regionId": "kyzian",
-      "terrain": "mountain"
+      "terrain": "grassland"
     },
     {
       "x": 3200,
@@ -14638,13 +14638,13 @@
       "x": 3200,
       "y": 61,
       "regionId": "djurum",
-      "terrain": "grassland"
+      "terrain": "desert"
     },
     {
       "x": 3200,
       "y": 62,
       "regionId": "djurum",
-      "terrain": "grassland"
+      "terrain": "desert"
     },
     {
       "x": 3200,
@@ -14674,7 +14674,7 @@
       "x": 3200,
       "y": 67,
       "regionId": "dhalpurna",
-      "terrain": "grassland"
+      "terrain": "mountain"
     },
     {
       "x": 3200,
@@ -14926,49 +14926,49 @@
       "x": 3300,
       "y": 34,
       "regionId": "myre",
-      "terrain": "forest"
+      "terrain": "swamp"
     },
     {
       "x": 3300,
       "y": 35,
       "regionId": "myre",
-      "terrain": "UNKNOWN"
+      "terrain": "swamp"
     },
     {
       "x": 3300,
       "y": 36,
       "regionId": "myre",
-      "terrain": "UNKNOWN"
+      "terrain": "swamp"
     },
     {
       "x": 3300,
       "y": 37,
       "regionId": "myre",
-      "terrain": "UNKNOWN"
+      "terrain": "swamp"
     },
     {
       "x": 3300,
       "y": 38,
       "regionId": "kyzian",
-      "terrain": "UNKNOWN"
+      "terrain": "grassland"
     },
     {
       "x": 3300,
       "y": 39,
       "regionId": "kyzian",
-      "terrain": "mountain"
+      "terrain": "grassland"
     },
     {
       "x": 3300,
       "y": 40,
       "regionId": "kyzian",
-      "terrain": "mountain"
+      "terrain": "grassland"
     },
     {
       "x": 3300,
       "y": 41,
       "regionId": "kyzian",
-      "terrain": "mountain"
+      "terrain": "grassland"
     },
     {
       "x": 3300,
@@ -15010,31 +15010,31 @@
       "x": 3300,
       "y": 48,
       "regionId": "kyzian",
-      "terrain": "mountain"
+      "terrain": "grassland"
     },
     {
       "x": 3300,
       "y": 49,
       "regionId": "kyzian",
-      "terrain": "mountain"
+      "terrain": "grassland"
     },
     {
       "x": 3300,
       "y": 50,
       "regionId": "kyzian",
-      "terrain": "mountain"
+      "terrain": "grassland"
     },
     {
       "x": 3300,
       "y": 51,
       "regionId": "kyzian",
-      "terrain": "mountain"
+      "terrain": "grassland"
     },
     {
       "x": 3300,
       "y": 52,
       "regionId": "kyzian",
-      "terrain": "mountain"
+      "terrain": "grassland"
     },
     {
       "x": 3300,
@@ -15100,7 +15100,7 @@
       "x": 3300,
       "y": 63,
       "regionId": "djurum",
-      "terrain": "grassland"
+      "terrain": "desert"
     },
     {
       "x": 3300,
@@ -15364,31 +15364,31 @@
       "x": 3400,
       "y": 34,
       "regionId": "myre",
-      "terrain": "forest"
+      "terrain": "swamp"
     },
     {
       "x": 3400,
       "y": 35,
       "regionId": "myre",
-      "terrain": "UNKNOWN"
+      "terrain": "swamp"
     },
     {
       "x": 3400,
       "y": 36,
       "regionId": "myre",
-      "terrain": "UNKNOWN"
+      "terrain": "swamp"
     },
     {
       "x": 3400,
       "y": 37,
       "regionId": "myre",
-      "terrain": "forest"
+      "terrain": "swamp"
     },
     {
       "x": 3400,
       "y": 38,
       "regionId": "myre",
-      "terrain": "UNKNOWN"
+      "terrain": "swamp"
     },
     {
       "x": 3400,
@@ -15520,7 +15520,7 @@
       "x": 3400,
       "y": 60,
       "regionId": "djurum",
-      "terrain": "grassland"
+      "terrain": "desert"
     },
     {
       "x": 3400,
@@ -15550,19 +15550,19 @@
       "x": 3400,
       "y": 65,
       "regionId": "djurum",
-      "terrain": "grassland"
+      "terrain": "desert"
     },
     {
       "x": 3400,
       "y": 66,
       "regionId": "djurum",
-      "terrain": "grassland"
+      "terrain": "desert"
     },
     {
       "x": 3400,
       "y": 67,
       "regionId": "djurum",
-      "terrain": "grassland"
+      "terrain": "desert"
     },
     {
       "x": 3400,
@@ -15574,7 +15574,7 @@
       "x": 3400,
       "y": 69,
       "regionId": "djurum",
-      "terrain": "grassland"
+      "terrain": "desert"
     },
     {
       "x": 3400,
@@ -15658,7 +15658,7 @@
       "x": 3500,
       "y": 8,
       "regionId": "rimespire",
-      "terrain": "ocean"
+      "terrain": "mountain"
     },
     {
       "x": 3500,
@@ -15808,37 +15808,37 @@
       "x": 3500,
       "y": 33,
       "regionId": "myre",
-      "terrain": "forest"
+      "terrain": "swamp"
     },
     {
       "x": 3500,
       "y": 34,
       "regionId": "myre",
-      "terrain": "UNKNOWN"
+      "terrain": "swamp"
     },
     {
       "x": 3500,
       "y": 35,
       "regionId": "myre",
-      "terrain": "UNKNOWN"
+      "terrain": "swamp"
     },
     {
       "x": 3500,
       "y": 36,
       "regionId": "myre",
-      "terrain": "UNKNOWN"
+      "terrain": "swamp"
     },
     {
       "x": 3500,
       "y": 37,
       "regionId": "myre",
-      "terrain": "UNKNOWN"
+      "terrain": "swamp"
     },
     {
       "x": 3500,
       "y": 38,
       "regionId": "myre",
-      "terrain": "UNKNOWN"
+      "terrain": "swamp"
     },
     {
       "x": 3500,
@@ -15964,7 +15964,7 @@
       "x": 3500,
       "y": 59,
       "regionId": "djurum",
-      "terrain": "grassland"
+      "terrain": "desert"
     },
     {
       "x": 3500,
@@ -16234,55 +16234,55 @@
       "x": 3600,
       "y": 31,
       "regionId": "gloaming",
-      "terrain": "lake"
+      "terrain": "forest"
     },
     {
       "x": 3600,
       "y": 32,
       "regionId": "gloaming",
-      "terrain": "UNKNOWN"
+      "terrain": "swamp"
     },
     {
       "x": 3600,
       "y": 33,
       "regionId": "myre",
-      "terrain": "UNKNOWN"
+      "terrain": "swamp"
     },
     {
       "x": 3600,
       "y": 34,
       "regionId": "myre",
-      "terrain": "ocean"
+      "terrain": "swamp"
     },
     {
       "x": 3600,
       "y": 35,
       "regionId": "myre",
-      "terrain": "UNKNOWN"
+      "terrain": "swamp"
     },
     {
       "x": 3600,
       "y": 36,
       "regionId": "myre",
-      "terrain": "UNKNOWN"
+      "terrain": "swamp"
     },
     {
       "x": 3600,
       "y": 37,
       "regionId": "myre",
-      "terrain": "UNKNOWN"
+      "terrain": "swamp"
     },
     {
       "x": 3600,
       "y": 38,
       "regionId": "myre",
-      "terrain": "UNKNOWN"
+      "terrain": "swamp"
     },
     {
       "x": 3600,
       "y": 39,
       "regionId": "myre",
-      "terrain": "UNKNOWN"
+      "terrain": "swamp"
     },
     {
       "x": 3600,
@@ -16390,13 +16390,13 @@
       "x": 3600,
       "y": 57,
       "regionId": "djurum",
-      "terrain": "grassland"
+      "terrain": "desert"
     },
     {
       "x": 3600,
       "y": 58,
       "regionId": "djurum",
-      "terrain": "grassland"
+      "terrain": "desert"
     },
     {
       "x": 3600,
@@ -16528,7 +16528,7 @@
       "x": 3700,
       "y": 5,
       "regionId": "rimespire",
-      "terrain": "arctic sea"
+      "terrain": "mountain"
     },
     {
       "x": 3700,
@@ -16678,61 +16678,61 @@
       "x": 3700,
       "y": 30,
       "regionId": "gloaming",
-      "terrain": "forest"
+      "terrain": "swamp"
     },
     {
       "x": 3700,
       "y": 31,
       "regionId": "gloaming",
-      "terrain": "UNKNOWN"
+      "terrain": "swamp"
     },
     {
       "x": 3700,
       "y": 32,
       "regionId": "myre",
-      "terrain": "UNKNOWN"
+      "terrain": "swamp"
     },
     {
       "x": 3700,
       "y": 33,
       "regionId": "myre",
-      "terrain": "UNKNOWN"
+      "terrain": "swamp"
     },
     {
       "x": 3700,
       "y": 34,
       "regionId": "myre",
-      "terrain": "UNKNOWN"
+      "terrain": "swamp"
     },
     {
       "x": 3700,
       "y": 35,
       "regionId": "myre",
-      "terrain": "UNKNOWN"
+      "terrain": "swamp"
     },
     {
       "x": 3700,
       "y": 36,
       "regionId": "myre",
-      "terrain": "UNKNOWN"
+      "terrain": "swamp"
     },
     {
       "x": 3700,
       "y": 37,
       "regionId": "myre",
-      "terrain": "UNKNOWN"
+      "terrain": "swamp"
     },
     {
       "x": 3700,
       "y": 38,
       "regionId": "myre",
-      "terrain": "UNKNOWN"
+      "terrain": "swamp"
     },
     {
       "x": 3700,
       "y": 39,
       "regionId": "myre",
-      "terrain": "UNKNOWN"
+      "terrain": "swamp"
     },
     {
       "x": 3700,
@@ -16822,13 +16822,13 @@
       "x": 3700,
       "y": 54,
       "regionId": "djurum",
-      "terrain": "grassland"
+      "terrain": "desert"
     },
     {
       "x": 3700,
       "y": 55,
       "regionId": "djurum",
-      "terrain": "grassland"
+      "terrain": "desert"
     },
     {
       "x": 3700,
@@ -16930,7 +16930,7 @@
       "x": 3700,
       "y": 72,
       "regionId": "djurum",
-      "terrain": "grassland"
+      "terrain": "desert"
     },
     {
       "x": 3700,
@@ -16972,7 +16972,7 @@
       "x": 3800,
       "y": 6,
       "regionId": "rimespire",
-      "terrain": "forest"
+      "terrain": "mountain"
     },
     {
       "x": 3800,
@@ -17002,7 +17002,7 @@
       "x": 3800,
       "y": 11,
       "regionId": "rimespire",
-      "terrain": "ocean"
+      "terrain": "mountain"
     },
     {
       "x": 3800,
@@ -17050,7 +17050,7 @@
       "x": 3800,
       "y": 19,
       "regionId": "sablewood",
-      "terrain": "ocean"
+      "terrain": "forest"
     },
     {
       "x": 3800,
@@ -17092,7 +17092,7 @@
       "x": 3800,
       "y": 26,
       "regionId": "gloaming",
-      "terrain": "lake"
+      "terrain": "forest"
     },
     {
       "x": 3800,
@@ -17122,7 +17122,7 @@
       "x": 3800,
       "y": 31,
       "regionId": "gloaming",
-      "terrain": "lake"
+      "terrain": "forest"
     },
     {
       "x": 3800,
@@ -17320,7 +17320,7 @@
       "x": 3800,
       "y": 64,
       "regionId": "djurum",
-      "terrain": "forest"
+      "terrain": "desert"
     },
     {
       "x": 3800,
@@ -17338,7 +17338,7 @@
       "x": 3800,
       "y": 67,
       "regionId": "djurum",
-      "terrain": "ocean"
+      "terrain": "desert"
     },
     {
       "x": 3800,
@@ -17362,7 +17362,7 @@
       "x": 3800,
       "y": 71,
       "regionId": "djurum",
-      "terrain": "grassland"
+      "terrain": "desert"
     },
     {
       "x": 3800,
@@ -17374,13 +17374,13 @@
       "x": 3800,
       "y": 73,
       "regionId": "djurum",
-      "terrain": "ocean"
+      "terrain": "desert"
     },
     {
       "x": 3800,
       "y": 74,
       "regionId": "djurum",
-      "terrain": "grassland"
+      "terrain": "desert"
     },
     {
       "x": 3900,
@@ -17524,13 +17524,13 @@
       "x": 3900,
       "y": 23,
       "regionId": "gloaming",
-      "terrain": "lake"
+      "terrain": "forest"
     },
     {
       "x": 3900,
       "y": 24,
       "regionId": "gloaming",
-      "terrain": "lake"
+      "terrain": "forest"
     },
     {
       "x": 3900,
@@ -17698,7 +17698,7 @@
       "x": 3900,
       "y": 52,
       "regionId": "kyzian",
-      "terrain": "ocean"
+      "terrain": "grassland"
     },
     {
       "x": 3900,
@@ -17920,7 +17920,7 @@
       "x": 4000,
       "y": 16,
       "regionId": "sablewood",
-      "terrain": "ocean"
+      "terrain": "forest"
     },
     {
       "x": 4000,
@@ -18058,7 +18058,7 @@
       "x": 4000,
       "y": 39,
       "regionId": "myre",
-      "terrain": "forest"
+      "terrain": "swamp"
     },
     {
       "x": 4000,
@@ -18220,7 +18220,7 @@
       "x": 4000,
       "y": 66,
       "regionId": "djurum",
-      "terrain": "ocean"
+      "terrain": "desert"
     },
     {
       "x": 4000,
@@ -18304,7 +18304,7 @@
       "x": 4100,
       "y": 5,
       "regionId": "rimespire",
-      "terrain": "ocean"
+      "terrain": "mountain"
     },
     {
       "x": 4100,
@@ -18430,7 +18430,7 @@
       "x": 4100,
       "y": 26,
       "regionId": "gloaming",
-      "terrain": "lake"
+      "terrain": "forest"
     },
     {
       "x": 4100,
@@ -18460,7 +18460,7 @@
       "x": 4100,
       "y": 31,
       "regionId": "gloaming",
-      "terrain": "forest"
+      "terrain": "swamp"
     },
     {
       "x": 4100,
@@ -18484,7 +18484,7 @@
       "x": 4100,
       "y": 35,
       "regionId": "myre",
-      "terrain": "ocean"
+      "terrain": "swamp"
     },
     {
       "x": 4100,
@@ -18670,7 +18670,7 @@
       "x": 4100,
       "y": 66,
       "regionId": "djurum",
-      "terrain": "ocean"
+      "terrain": "desert"
     },
     {
       "x": 4100,
@@ -18766,7 +18766,7 @@
       "x": 4200,
       "y": 9,
       "regionId": "rimespire",
-      "terrain": "ocean"
+      "terrain": "mountain"
     },
     {
       "x": 4200,
@@ -18886,7 +18886,7 @@
       "x": 4200,
       "y": 29,
       "regionId": "gloaming",
-      "terrain": "lake"
+      "terrain": "forest"
     },
     {
       "x": 4200,
@@ -18970,7 +18970,7 @@
       "x": 4200,
       "y": 43,
       "regionId": "kyzian",
-      "terrain": "ocean"
+      "terrain": "grassland"
     },
     {
       "x": 4200,
@@ -19156,7 +19156,7 @@
       "x": 4200,
       "y": 74,
       "regionId": "djurum",
-      "terrain": "grassland"
+      "terrain": "desert"
     },
     {
       "x": 4300,
@@ -19240,7 +19240,7 @@
       "x": 4300,
       "y": 13,
       "regionId": "sablewood",
-      "terrain": "ocean"
+      "terrain": "forest"
     },
     {
       "x": 4300,
@@ -19294,7 +19294,7 @@
       "x": 4300,
       "y": 22,
       "regionId": "gloaming",
-      "terrain": "lake"
+      "terrain": "forest"
     },
     {
       "x": 4300,
@@ -19306,7 +19306,7 @@
       "x": 4300,
       "y": 24,
       "regionId": "gloaming",
-      "terrain": "lake"
+      "terrain": "forest"
     },
     {
       "x": 4300,
@@ -19324,7 +19324,7 @@
       "x": 4300,
       "y": 27,
       "regionId": "gloaming",
-      "terrain": "lake"
+      "terrain": "forest"
     },
     {
       "x": 4300,
@@ -19342,7 +19342,7 @@
       "x": 4300,
       "y": 30,
       "regionId": "gloaming",
-      "terrain": "lake"
+      "terrain": "swamp"
     },
     {
       "x": 4300,
@@ -19462,7 +19462,7 @@
       "x": 4300,
       "y": 50,
       "regionId": "kyzian",
-      "terrain": "ocean"
+      "terrain": "grassland"
     },
     {
       "x": 4300,
@@ -19588,7 +19588,7 @@
       "x": 4300,
       "y": 71,
       "regionId": "djurum",
-      "terrain": "grassland"
+      "terrain": "desert"
     },
     {
       "x": 4300,
@@ -19708,7 +19708,7 @@
       "x": 4400,
       "y": 18,
       "regionId": "sablewood",
-      "terrain": "ocean"
+      "terrain": "forest"
     },
     {
       "x": 4400,
@@ -19737,59 +19737,59 @@
     {
       "x": 4400,
       "y": 23,
-      "regionId": "gloaming",
-      "terrain": "lake"
-    },
-    {
-      "x": 4400,
-      "y": 24,
       "regionId": "gloaming",
       "terrain": "lake"
     },
     {
       "x": 4400,
-      "y": 25,
-      "regionId": "gloaming",
-      "terrain": "forest"
-    },
-    {
-      "x": 4400,
-      "y": 26,
-      "regionId": "gloaming",
-      "terrain": "forest"
-    },
-    {
-      "x": 4400,
-      "y": 27,
-      "regionId": "gloaming",
-      "terrain": "forest"
-    },
-    {
-      "x": 4400,
-      "y": 28,
-      "regionId": "gloaming",
-      "terrain": "forest"
-    },
-    {
-      "x": 4400,
-      "y": 29,
-      "regionId": "gloaming",
-      "terrain": "swamp"
-    },
-    {
-      "x": 4400,
-      "y": 30,
-      "regionId": "gloaming",
-      "terrain": "swamp"
-    },
-    {
-      "x": 4400,
-      "y": 31,
+      "y": 24,
       "regionId": "gloaming",
       "terrain": "lake"
     },
     {
       "x": 4400,
+      "y": 25,
+      "regionId": "gloaming",
+      "terrain": "forest"
+    },
+    {
+      "x": 4400,
+      "y": 26,
+      "regionId": "gloaming",
+      "terrain": "forest"
+    },
+    {
+      "x": 4400,
+      "y": 27,
+      "regionId": "gloaming",
+      "terrain": "forest"
+    },
+    {
+      "x": 4400,
+      "y": 28,
+      "regionId": "gloaming",
+      "terrain": "forest"
+    },
+    {
+      "x": 4400,
+      "y": 29,
+      "regionId": "gloaming",
+      "terrain": "swamp"
+    },
+    {
+      "x": 4400,
+      "y": 30,
+      "regionId": "gloaming",
+      "terrain": "swamp"
+    },
+    {
+      "x": 4400,
+      "y": 31,
+      "regionId": "gloaming",
+      "terrain": "swamp"
+    },
+    {
+      "x": 4400,
       "y": 32,
       "regionId": "gloaming",
       "terrain": "forest"
@@ -19822,7 +19822,7 @@
       "x": 4400,
       "y": 37,
       "regionId": "myre",
-      "terrain": "ocean"
+      "terrain": "swamp"
     },
     {
       "x": 4400,
@@ -19846,13 +19846,13 @@
       "x": 4400,
       "y": 41,
       "regionId": "kyzian",
-      "terrain": "ocean"
+      "terrain": "lake"
     },
     {
       "x": 4400,
       "y": 42,
       "regionId": "kyzian",
-      "terrain": "ocean"
+      "terrain": "lake"
     },
     {
       "x": 4400,
@@ -19936,7 +19936,7 @@
       "x": 4400,
       "y": 56,
       "regionId": "djurum",
-      "terrain": "forest"
+      "terrain": "desert"
     },
     {
       "x": 4400,
@@ -19972,43 +19972,43 @@
       "x": 4400,
       "y": 62,
       "regionId": "djurum",
-      "terrain": "ocean"
+      "terrain": "salt flat"
     },
     {
       "x": 4400,
       "y": 63,
       "regionId": "djurum",
-      "terrain": "desert"
+      "terrain": "salt flat"
     },
     {
       "x": 4400,
       "y": 64,
       "regionId": "djurum",
-      "terrain": "desert"
+      "terrain": "salt flat"
     },
     {
       "x": 4400,
       "y": 65,
       "regionId": "djurum",
-      "terrain": "ocean"
+      "terrain": "salt flat"
     },
     {
       "x": 4400,
       "y": 66,
       "regionId": "djurum",
-      "terrain": "ocean"
+      "terrain": "salt flat"
     },
     {
       "x": 4400,
       "y": 67,
       "regionId": "djurum",
-      "terrain": "ocean"
+      "terrain": "salt flat"
     },
     {
       "x": 4400,
       "y": 68,
       "regionId": "djurum",
-      "terrain": "ocean"
+      "terrain": "salt flat"
     },
     {
       "x": 4400,
@@ -20116,7 +20116,7 @@
       "x": 4500,
       "y": 11,
       "regionId": "sablewood",
-      "terrain": "ocean"
+      "terrain": "forest"
     },
     {
       "x": 4500,
@@ -20296,13 +20296,13 @@
       "x": 4500,
       "y": 41,
       "regionId": "kyzian",
-      "terrain": "ocean"
+      "terrain": "lake"
     },
     {
       "x": 4500,
       "y": 42,
       "regionId": "kyzian",
-      "terrain": "ocean"
+      "terrain": "lake"
     },
     {
       "x": 4500,
@@ -20416,55 +20416,55 @@
       "x": 4500,
       "y": 61,
       "regionId": "djurum",
-      "terrain": "ocean"
+      "terrain": "salt flat"
     },
     {
       "x": 4500,
       "y": 62,
       "regionId": "djurum",
-      "terrain": "desert"
+      "terrain": "salt flat"
     },
     {
       "x": 4500,
       "y": 63,
       "regionId": "djurum",
-      "terrain": "ocean"
+      "terrain": "salt flat"
     },
     {
       "x": 4500,
       "y": 64,
       "regionId": "djurum",
-      "terrain": "desert"
+      "terrain": "salt flat"
     },
     {
       "x": 4500,
       "y": 65,
       "regionId": "djurum",
-      "terrain": "ocean"
+      "terrain": "salt flat"
     },
     {
       "x": 4500,
       "y": 66,
       "regionId": "djurum",
-      "terrain": "ocean"
+      "terrain": "salt flat"
     },
     {
       "x": 4500,
       "y": 67,
       "regionId": "djurum",
-      "terrain": "ocean"
+      "terrain": "salt flat"
     },
     {
       "x": 4500,
       "y": 68,
       "regionId": "djurum",
-      "terrain": "ocean"
+      "terrain": "salt flat"
     },
     {
       "x": 4500,
       "y": 69,
       "regionId": "djurum",
-      "terrain": "ocean"
+      "terrain": "salt flat"
     },
     {
       "x": 4500,
@@ -20734,19 +20734,19 @@
       "x": 4600,
       "y": 41,
       "regionId": "kyzian",
-      "terrain": "ocean"
+      "terrain": "lake"
     },
     {
       "x": 4600,
       "y": 42,
       "regionId": "kyzian",
-      "terrain": "ocean"
+      "terrain": "lake"
     },
     {
       "x": 4600,
       "y": 43,
       "regionId": "kyzian",
-      "terrain": "ocean"
+      "terrain": "lake"
     },
     {
       "x": 4600,
@@ -20782,7 +20782,7 @@
       "x": 4600,
       "y": 49,
       "regionId": "kyzian",
-      "terrain": "forest"
+      "terrain": "grassland"
     },
     {
       "x": 4600,
@@ -20836,7 +20836,7 @@
       "x": 4600,
       "y": 58,
       "regionId": "djurum",
-      "terrain": "grassland"
+      "terrain": "desert"
     },
     {
       "x": 4600,
@@ -20860,49 +20860,49 @@
       "x": 4600,
       "y": 62,
       "regionId": "djurum",
-      "terrain": "ocean"
+      "terrain": "salt flat"
     },
     {
       "x": 4600,
       "y": 63,
       "regionId": "djurum",
-      "terrain": "ocean"
+      "terrain": "salt flat"
     },
     {
       "x": 4600,
       "y": 64,
       "regionId": "djurum",
-      "terrain": "ocean"
+      "terrain": "salt flat"
     },
     {
       "x": 4600,
       "y": 65,
       "regionId": "djurum",
-      "terrain": "ocean"
+      "terrain": "salt flat"
     },
     {
       "x": 4600,
       "y": 66,
       "regionId": "djurum",
-      "terrain": "ocean"
+      "terrain": "salt flat"
     },
     {
       "x": 4600,
       "y": 67,
       "regionId": "djurum",
-      "terrain": "ocean"
+      "terrain": "salt flat"
     },
     {
       "x": 4600,
       "y": 68,
       "regionId": "djurum",
-      "terrain": "ocean"
+      "terrain": "salt flat"
     },
     {
       "x": 4600,
       "y": 69,
       "regionId": "djurum",
-      "terrain": "ocean"
+      "terrain": "salt flat"
     },
     {
       "x": 4600,
@@ -21184,13 +21184,13 @@
       "x": 4700,
       "y": 41,
       "regionId": "kyzian",
-      "terrain": "ocean"
+      "terrain": "lake"
     },
     {
       "x": 4700,
       "y": 42,
       "regionId": "kyzian",
-      "terrain": "ocean"
+      "terrain": "lake"
     },
     {
       "x": 4700,
@@ -21310,49 +21310,49 @@
       "x": 4700,
       "y": 62,
       "regionId": "djurum",
-      "terrain": "desert"
+      "terrain": "salt flat"
     },
     {
       "x": 4700,
       "y": 63,
       "regionId": "djurum",
-      "terrain": "ocean"
+      "terrain": "salt flat"
     },
     {
       "x": 4700,
       "y": 64,
       "regionId": "djurum",
-      "terrain": "desert"
+      "terrain": "salt flat"
     },
     {
       "x": 4700,
       "y": 65,
       "regionId": "djurum",
-      "terrain": "ocean"
+      "terrain": "salt flat"
     },
     {
       "x": 4700,
       "y": 66,
       "regionId": "djurum",
-      "terrain": "ocean"
+      "terrain": "salt flat"
     },
     {
       "x": 4700,
       "y": 67,
       "regionId": "djurum",
-      "terrain": "ocean"
+      "terrain": "salt flat"
     },
     {
       "x": 4700,
       "y": 68,
       "regionId": "djurum",
-      "terrain": "ocean"
+      "terrain": "salt flat"
     },
     {
       "x": 4700,
       "y": 69,
       "regionId": "djurum",
-      "terrain": "ocean"
+      "terrain": "salt flat"
     },
     {
       "x": 4700,
@@ -21454,7 +21454,7 @@
       "x": 4800,
       "y": 13,
       "regionId": "sablewood",
-      "terrain": "mountain"
+      "terrain": "forest"
     },
     {
       "x": 4800,
@@ -21622,19 +21622,19 @@
       "x": 4800,
       "y": 41,
       "regionId": "kyzian",
-      "terrain": "ocean"
+      "terrain": "lake"
     },
     {
       "x": 4800,
       "y": 42,
       "regionId": "kyzian",
-      "terrain": "ocean"
+      "terrain": "lake"
     },
     {
       "x": 4800,
       "y": 43,
       "regionId": "kyzian",
-      "terrain": "ocean"
+      "terrain": "lake"
     },
     {
       "x": 4800,
@@ -21730,7 +21730,7 @@
       "x": 4800,
       "y": 59,
       "regionId": "gilzai",
-      "terrain": "desert"
+      "terrain": "canyon"
     },
     {
       "x": 4800,
@@ -21760,37 +21760,37 @@
       "x": 4800,
       "y": 64,
       "regionId": "djurum",
-      "terrain": "desert"
+      "terrain": "salt flat"
     },
     {
       "x": 4800,
       "y": 65,
       "regionId": "djurum",
-      "terrain": "forest"
+      "terrain": "salt flat"
     },
     {
       "x": 4800,
       "y": 66,
       "regionId": "djurum",
-      "terrain": "ocean"
+      "terrain": "salt flat"
     },
     {
       "x": 4800,
       "y": 67,
       "regionId": "djurum",
-      "terrain": "ocean"
+      "terrain": "salt flat"
     },
     {
       "x": 4800,
       "y": 68,
       "regionId": "djurum",
-      "terrain": "ocean"
+      "terrain": "salt flat"
     },
     {
       "x": 4800,
       "y": 69,
       "regionId": "djurum",
-      "terrain": "ocean"
+      "terrain": "salt flat"
     },
     {
       "x": 4800,
@@ -22072,13 +22072,13 @@
       "x": 4900,
       "y": 41,
       "regionId": "kyzian",
-      "terrain": "ocean"
+      "terrain": "lake"
     },
     {
       "x": 4900,
       "y": 42,
       "regionId": "kyzian",
-      "terrain": "ocean"
+      "terrain": "lake"
     },
     {
       "x": 4900,
@@ -22174,7 +22174,7 @@
       "x": 4900,
       "y": 58,
       "regionId": "gilzai",
-      "terrain": "grassland"
+      "terrain": "canyon"
     },
     {
       "x": 4900,
@@ -22210,25 +22210,25 @@
       "x": 4900,
       "y": 64,
       "regionId": "djurum",
-      "terrain": "desert"
+      "terrain": "salt flat"
     },
     {
       "x": 4900,
       "y": 65,
       "regionId": "djurum",
-      "terrain": "ocean"
+      "terrain": "salt flat"
     },
     {
       "x": 4900,
       "y": 66,
       "regionId": "djurum",
-      "terrain": "ocean"
+      "terrain": "salt flat"
     },
     {
       "x": 4900,
       "y": 67,
       "regionId": "djurum",
-      "terrain": "ocean"
+      "terrain": "salt flat"
     },
     {
       "x": 4900,
@@ -22474,7 +22474,7 @@
       "x": 5000,
       "y": 35,
       "regionId": "myre",
-      "terrain": "forest"
+      "terrain": "swamp"
     },
     {
       "x": 5000,
@@ -22612,19 +22612,19 @@
       "x": 5000,
       "y": 58,
       "regionId": "gilzai",
-      "terrain": "grassland"
+      "terrain": "canyon"
     },
     {
       "x": 5000,
       "y": 59,
       "regionId": "gilzai",
-      "terrain": "grassland"
+      "terrain": "canyon"
     },
     {
       "x": 5000,
       "y": 60,
       "regionId": "gilzai",
-      "terrain": "desert"
+      "terrain": "mountain"
     },
     {
       "x": 5000,
@@ -22642,7 +22642,7 @@
       "x": 5000,
       "y": 63,
       "regionId": "djurum",
-      "terrain": "grassland"
+      "terrain": "desert"
     },
     {
       "x": 5000,
@@ -22792,7 +22792,7 @@
       "x": 5100,
       "y": 13,
       "regionId": "sablewood",
-      "terrain": "grassland"
+      "terrain": "forest"
     },
     {
       "x": 5100,
@@ -23062,7 +23062,7 @@
       "x": 5100,
       "y": 58,
       "regionId": "gilzai",
-      "terrain": "grassland"
+      "terrain": "canyon"
     },
     {
       "x": 5100,
@@ -23386,7 +23386,7 @@
       "x": 5200,
       "y": 39,
       "regionId": "myre",
-      "terrain": "grassland"
+      "terrain": "swamp"
     },
     {
       "x": 5200,
@@ -23506,7 +23506,7 @@
       "x": 5200,
       "y": 59,
       "regionId": "gilzai",
-      "terrain": "grassland"
+      "terrain": "canyon"
     },
     {
       "x": 5200,
@@ -23668,7 +23668,7 @@
       "x": 5300,
       "y": 11,
       "regionId": "sablewood",
-      "terrain": "grassland"
+      "terrain": "forest"
     },
     {
       "x": 5300,
@@ -23860,7 +23860,7 @@
       "x": 5300,
       "y": 43,
       "regionId": "kyzian",
-      "terrain": "forest"
+      "terrain": "grassland"
     },
     {
       "x": 5300,
@@ -23950,13 +23950,13 @@
       "x": 5300,
       "y": 58,
       "regionId": "gilzai",
-      "terrain": "grassland"
+      "terrain": "canyon"
     },
     {
       "x": 5300,
       "y": 59,
       "regionId": "gilzai",
-      "terrain": "grassland"
+      "terrain": "canyon"
     },
     {
       "x": 5300,
@@ -24040,7 +24040,7 @@
       "x": 5300,
       "y": 73,
       "regionId": "djurum",
-      "terrain": "ocean"
+      "terrain": "desert"
     },
     {
       "x": 5400,
@@ -24190,7 +24190,7 @@
       "x": 5400,
       "y": 25,
       "regionId": "sablewood",
-      "terrain": "ocean"
+      "terrain": "forest"
     },
     {
       "x": 5400,
@@ -24358,7 +24358,7 @@
       "x": 5400,
       "y": 53,
       "regionId": "gilzai",
-      "terrain": "grassland"
+      "terrain": "mountain"
     },
     {
       "x": 5400,
@@ -24382,25 +24382,25 @@
       "x": 5400,
       "y": 57,
       "regionId": "gilzai",
-      "terrain": "grassland"
+      "terrain": "canyon"
     },
     {
       "x": 5400,
       "y": 58,
       "regionId": "gilzai",
-      "terrain": "ocean"
+      "terrain": "canyon"
     },
     {
       "x": 5400,
       "y": 59,
       "regionId": "gilzai",
-      "terrain": "grassland"
+      "terrain": "canyon"
     },
     {
       "x": 5400,
       "y": 60,
       "regionId": "gilzai",
-      "terrain": "grassland"
+      "terrain": "canyon"
     },
     {
       "x": 5400,
@@ -24424,7 +24424,7 @@
       "x": 5400,
       "y": 64,
       "regionId": "djurum",
-      "terrain": "ocean"
+      "terrain": "desert"
     },
     {
       "x": 5400,
@@ -24466,7 +24466,7 @@
       "x": 5400,
       "y": 71,
       "regionId": "djurum",
-      "terrain": "grassland"
+      "terrain": "desert"
     },
     {
       "x": 5400,
@@ -24526,7 +24526,7 @@
       "x": 5500,
       "y": 6,
       "regionId": "sablewood",
-      "terrain": "ocean"
+      "terrain": "forest"
     },
     {
       "x": 5500,
@@ -24586,7 +24586,7 @@
       "x": 5500,
       "y": 16,
       "regionId": "sablewood",
-      "terrain": "grassland"
+      "terrain": "forest"
     },
     {
       "x": 5500,
@@ -24628,13 +24628,13 @@
       "x": 5500,
       "y": 23,
       "regionId": "sablewood",
-      "terrain": "ocean"
+      "terrain": "lake"
     },
     {
       "x": 5500,
       "y": 24,
       "regionId": "sablewood",
-      "terrain": "ocean"
+      "terrain": "lake"
     },
     {
       "x": 5500,
@@ -24676,7 +24676,7 @@
       "x": 5500,
       "y": 31,
       "regionId": "myre",
-      "terrain": "grassland"
+      "terrain": "swamp"
     },
     {
       "x": 5500,
@@ -24826,25 +24826,25 @@
       "x": 5500,
       "y": 56,
       "regionId": "gilzai",
-      "terrain": "ocean"
+      "terrain": "canyon"
     },
     {
       "x": 5500,
       "y": 57,
       "regionId": "gilzai",
-      "terrain": "forest"
+      "terrain": "canyon"
     },
     {
       "x": 5500,
       "y": 58,
       "regionId": "gilzai",
-      "terrain": "grassland"
+      "terrain": "canyon"
     },
     {
       "x": 5500,
       "y": 59,
       "regionId": "gilzai",
-      "terrain": "grassland"
+      "terrain": "canyon"
     },
     {
       "x": 5500,
@@ -24862,7 +24862,7 @@
       "x": 5500,
       "y": 62,
       "regionId": "djurum",
-      "terrain": "grassland"
+      "terrain": "desert"
     },
     {
       "x": 5500,
@@ -25000,7 +25000,7 @@
       "x": 5600,
       "y": 12,
       "regionId": "sablewood",
-      "terrain": "grassland"
+      "terrain": "forest"
     },
     {
       "x": 5600,
@@ -25066,19 +25066,19 @@
       "x": 5600,
       "y": 23,
       "regionId": "sablewood",
-      "terrain": "ocean"
+      "terrain": "lake"
     },
     {
       "x": 5600,
       "y": 24,
       "regionId": "sablewood",
-      "terrain": "ocean"
+      "terrain": "lake"
     },
     {
       "x": 5600,
       "y": 25,
       "regionId": "sablewood",
-      "terrain": "ocean"
+      "terrain": "lake"
     },
     {
       "x": 5600,
@@ -25102,7 +25102,7 @@
       "x": 5600,
       "y": 29,
       "regionId": "myre",
-      "terrain": "grassland"
+      "terrain": "swamp"
     },
     {
       "x": 5600,
@@ -25270,13 +25270,13 @@
       "x": 5600,
       "y": 57,
       "regionId": "gilzai",
-      "terrain": "grassland"
+      "terrain": "canyon"
     },
     {
       "x": 5600,
       "y": 58,
       "regionId": "gilzai",
-      "terrain": "ocean"
+      "terrain": "canyon"
     },
     {
       "x": 5600,
@@ -25366,7 +25366,7 @@
       "x": 5600,
       "y": 73,
       "regionId": "djurum",
-      "terrain": "ocean"
+      "terrain": "desert"
     },
     {
       "x": 5600,
@@ -25576,7 +25576,7 @@
       "x": 5700,
       "y": 33,
       "regionId": "myre",
-      "terrain": "grassland"
+      "terrain": "swamp"
     },
     {
       "x": 5700,
@@ -25708,7 +25708,7 @@
       "x": 5700,
       "y": 55,
       "regionId": "gilzai",
-      "terrain": "grassland"
+      "terrain": "mountain"
     },
     {
       "x": 5700,
@@ -25756,7 +25756,7 @@
       "x": 5700,
       "y": 63,
       "regionId": "silent",
-      "terrain": "grassland"
+      "terrain": "mountain"
     },
     {
       "x": 5700,
@@ -25780,7 +25780,7 @@
       "x": 5700,
       "y": 67,
       "regionId": "silent",
-      "terrain": "grassland"
+      "terrain": "mountain"
     },
     {
       "x": 5700,
@@ -25798,7 +25798,7 @@
       "x": 5700,
       "y": 70,
       "regionId": "djurum",
-      "terrain": "grassland"
+      "terrain": "desert"
     },
     {
       "x": 5700,
@@ -25816,7 +25816,7 @@
       "x": 5700,
       "y": 73,
       "regionId": "djurum",
-      "terrain": "grassland"
+      "terrain": "desert"
     },
     {
       "x": 5800,
@@ -25834,7 +25834,7 @@
       "x": 5800,
       "y": 3,
       "regionId": "last-sea",
-      "terrain": "grassland"
+      "terrain": "arctic sea"
     },
     {
       "x": 5800,
@@ -25882,13 +25882,13 @@
       "x": 5800,
       "y": 11,
       "regionId": "sablewood",
-      "terrain": "ocean"
+      "terrain": "lake"
     },
     {
       "x": 5800,
       "y": 12,
       "regionId": "sablewood",
-      "terrain": "ocean"
+      "terrain": "lake"
     },
     {
       "x": 5800,
@@ -25984,55 +25984,55 @@
       "x": 5800,
       "y": 28,
       "regionId": "myre",
-      "terrain": "grassland"
+      "terrain": "swamp"
     },
     {
       "x": 5800,
       "y": 29,
       "regionId": "myre",
-      "terrain": "grassland"
+      "terrain": "swamp"
     },
     {
       "x": 5800,
       "y": 30,
       "regionId": "myre",
-      "terrain": "grassland"
+      "terrain": "swamp"
     },
     {
       "x": 5800,
       "y": 31,
       "regionId": "myre",
-      "terrain": "grassland"
+      "terrain": "swamp"
     },
     {
       "x": 5800,
       "y": 32,
       "regionId": "myre",
-      "terrain": "grassland"
+      "terrain": "swamp"
     },
     {
       "x": 5800,
       "y": 33,
       "regionId": "myre",
-      "terrain": "grassland"
+      "terrain": "swamp"
     },
     {
       "x": 5800,
       "y": 34,
       "regionId": "myre",
-      "terrain": "grassland"
+      "terrain": "swamp"
     },
     {
       "x": 5800,
       "y": 35,
       "regionId": "myre",
-      "terrain": "grassland"
+      "terrain": "swamp"
     },
     {
       "x": 5800,
       "y": 36,
       "regionId": "myre",
-      "terrain": "grassland"
+      "terrain": "swamp"
     },
     {
       "x": 5800,
@@ -26104,7 +26104,7 @@
       "x": 5800,
       "y": 48,
       "regionId": "gilzai",
-      "terrain": "grassland"
+      "terrain": "mountain"
     },
     {
       "x": 5800,
@@ -26176,7 +26176,7 @@
       "x": 5800,
       "y": 60,
       "regionId": "djurum",
-      "terrain": "grassland"
+      "terrain": "desert"
     },
     {
       "x": 5800,
@@ -26194,7 +26194,7 @@
       "x": 5800,
       "y": 63,
       "regionId": "silent",
-      "terrain": "grassland"
+      "terrain": "mountain"
     },
     {
       "x": 5800,
@@ -26206,7 +26206,7 @@
       "x": 5800,
       "y": 65,
       "regionId": "silent",
-      "terrain": "grassland"
+      "terrain": "mountain"
     },
     {
       "x": 5800,
@@ -26326,19 +26326,19 @@
       "x": 5900,
       "y": 10,
       "regionId": "sablewood",
-      "terrain": "ocean"
+      "terrain": "lake"
     },
     {
       "x": 5900,
       "y": 11,
       "regionId": "sablewood",
-      "terrain": "grassland"
+      "terrain": "lake"
     },
     {
       "x": 5900,
       "y": 12,
       "regionId": "sablewood",
-      "terrain": "ocean"
+      "terrain": "lake"
     },
     {
       "x": 5900,
@@ -26398,7 +26398,7 @@
       "x": 5900,
       "y": 22,
       "regionId": "sablewood",
-      "terrain": "grassland"
+      "terrain": "forest"
     },
     {
       "x": 5900,
@@ -26434,49 +26434,49 @@
       "x": 5900,
       "y": 28,
       "regionId": "myre",
-      "terrain": "grassland"
+      "terrain": "swamp"
     },
     {
       "x": 5900,
       "y": 29,
       "regionId": "myre",
-      "terrain": "grassland"
+      "terrain": "swamp"
     },
     {
       "x": 5900,
       "y": 30,
       "regionId": "myre",
-      "terrain": "grassland"
+      "terrain": "swamp"
     },
     {
       "x": 5900,
       "y": 31,
       "regionId": "myre",
-      "terrain": "grassland"
+      "terrain": "swamp"
     },
     {
       "x": 5900,
       "y": 32,
       "regionId": "myre",
-      "terrain": "grassland"
+      "terrain": "swamp"
     },
     {
       "x": 5900,
       "y": 33,
       "regionId": "myre",
-      "terrain": "grassland"
+      "terrain": "swamp"
     },
     {
       "x": 5900,
       "y": 34,
       "regionId": "myre",
-      "terrain": "grassland"
+      "terrain": "swamp"
     },
     {
       "x": 5900,
       "y": 35,
       "regionId": "myre",
-      "terrain": "grassland"
+      "terrain": "swamp"
     },
     {
       "x": 5900,
@@ -26656,7 +26656,7 @@
       "x": 5900,
       "y": 65,
       "regionId": "silent",
-      "terrain": "grassland"
+      "terrain": "canyon"
     },
     {
       "x": 5900,
@@ -26674,7 +26674,7 @@
       "x": 5900,
       "y": 68,
       "regionId": "silent",
-      "terrain": "grassland"
+      "terrain": "mountain"
     },
     {
       "x": 5900,
@@ -26698,7 +26698,7 @@
       "x": 5900,
       "y": 72,
       "regionId": "djurum",
-      "terrain": "grassland"
+      "terrain": "desert"
     },
     {
       "x": 5900,
@@ -26722,7 +26722,7 @@
       "x": 6000,
       "y": 3,
       "regionId": "last-sea",
-      "terrain": "grassland"
+      "terrain": "arctic sea"
     },
     {
       "x": 6000,
@@ -26770,13 +26770,13 @@
       "x": 6000,
       "y": 11,
       "regionId": "sablewood",
-      "terrain": "ocean"
+      "terrain": "lake"
     },
     {
       "x": 6000,
       "y": 12,
       "regionId": "sablewood",
-      "terrain": "ocean"
+      "terrain": "lake"
     },
     {
       "x": 6000,
@@ -26800,7 +26800,7 @@
       "x": 6000,
       "y": 16,
       "regionId": "sablewood",
-      "terrain": "grassland"
+      "terrain": "forest"
     },
     {
       "x": 6000,
@@ -26872,49 +26872,49 @@
       "x": 6000,
       "y": 28,
       "regionId": "myre",
-      "terrain": "grassland"
+      "terrain": "swamp"
     },
     {
       "x": 6000,
       "y": 29,
       "regionId": "myre",
-      "terrain": "grassland"
+      "terrain": "swamp"
     },
     {
       "x": 6000,
       "y": 30,
       "regionId": "myre",
-      "terrain": "grassland"
+      "terrain": "swamp"
     },
     {
       "x": 6000,
       "y": 31,
       "regionId": "myre",
-      "terrain": "grassland"
+      "terrain": "swamp"
     },
     {
       "x": 6000,
       "y": 32,
       "regionId": "myre",
-      "terrain": "grassland"
+      "terrain": "swamp"
     },
     {
       "x": 6000,
       "y": 33,
       "regionId": "myre",
-      "terrain": "grassland"
+      "terrain": "swamp"
     },
     {
       "x": 6000,
       "y": 34,
       "regionId": "myre",
-      "terrain": "grassland"
+      "terrain": "swamp"
     },
     {
       "x": 6000,
       "y": 35,
       "regionId": "myre",
-      "terrain": "grassland"
+      "terrain": "swamp"
     },
     {
       "x": 6000,
@@ -27082,7 +27082,7 @@
       "x": 6000,
       "y": 63,
       "regionId": "silent",
-      "terrain": "grassland"
+      "terrain": "mountain"
     },
     {
       "x": 6000,
@@ -27094,7 +27094,7 @@
       "x": 6000,
       "y": 65,
       "regionId": "silent",
-      "terrain": "ocean"
+      "terrain": "canyon"
     },
     {
       "x": 6000,
@@ -27268,7 +27268,7 @@
       "x": 6100,
       "y": 19,
       "regionId": "sablewood",
-      "terrain": "grassland"
+      "terrain": "forest"
     },
     {
       "x": 6100,
@@ -27460,7 +27460,7 @@
       "x": 6100,
       "y": 51,
       "regionId": "gilzai",
-      "terrain": "grassland"
+      "terrain": "mountain"
     },
     {
       "x": 6100,
@@ -27520,7 +27520,7 @@
       "x": 6100,
       "y": 61,
       "regionId": "silent",
-      "terrain": "ocean"
+      "terrain": "mountain"
     },
     {
       "x": 6100,
@@ -27538,13 +27538,13 @@
       "x": 6100,
       "y": 64,
       "regionId": "silent",
-      "terrain": "grassland"
+      "terrain": "canyon"
     },
     {
       "x": 6100,
       "y": 65,
       "regionId": "silent",
-      "terrain": "grassland"
+      "terrain": "canyon"
     },
     {
       "x": 6100,
@@ -27556,7 +27556,7 @@
       "x": 6100,
       "y": 67,
       "regionId": "silent",
-      "terrain": "grassland"
+      "terrain": "mountain"
     },
     {
       "x": 6100,
@@ -27610,7 +27610,7 @@
       "x": 6200,
       "y": 3,
       "regionId": "last-sea",
-      "terrain": "grassland"
+      "terrain": "arctic sea"
     },
     {
       "x": 6200,
@@ -27808,7 +27808,7 @@
       "x": 6200,
       "y": 36,
       "regionId": "kyzian",
-      "terrain": "forest"
+      "terrain": "grassland"
     },
     {
       "x": 6200,
@@ -27976,7 +27976,7 @@
       "x": 6200,
       "y": 64,
       "regionId": "silent",
-      "terrain": "grassland"
+      "terrain": "canyon"
     },
     {
       "x": 6200,
@@ -27988,7 +27988,7 @@
       "x": 6200,
       "y": 66,
       "regionId": "silent",
-      "terrain": "ocean"
+      "terrain": "mountain"
     },
     {
       "x": 6200,
@@ -28000,7 +28000,7 @@
       "x": 6200,
       "y": 68,
       "regionId": "silent",
-      "terrain": "ocean"
+      "terrain": "canyon"
     },
     {
       "x": 6200,
@@ -28012,7 +28012,7 @@
       "x": 6200,
       "y": 70,
       "regionId": "silent",
-      "terrain": "ocean"
+      "terrain": "mountain"
     },
     {
       "x": 6200,
@@ -28042,25 +28042,25 @@
       "x": 6300,
       "y": 0,
       "regionId": "last-sea",
-      "terrain": "grassland"
+      "terrain": "arctic sea"
     },
     {
       "x": 6300,
       "y": 1,
       "regionId": "last-sea",
-      "terrain": "grassland"
+      "terrain": "arctic sea"
     },
     {
       "x": 6300,
       "y": 2,
       "regionId": "last-sea",
-      "terrain": "grassland"
+      "terrain": "arctic sea"
     },
     {
       "x": 6300,
       "y": 3,
       "regionId": "last-sea",
-      "terrain": "grassland"
+      "terrain": "arctic sea"
     },
     {
       "x": 6300,
@@ -28312,61 +28312,61 @@
       "x": 6300,
       "y": 45,
       "regionId": "gilzai",
-      "terrain": "forest"
+      "terrain": "mountain"
     },
     {
       "x": 6300,
       "y": 46,
       "regionId": "gilzai",
-      "terrain": "forest"
+      "terrain": "mountain"
     },
     {
       "x": 6300,
       "y": 47,
       "regionId": "gilzai",
-      "terrain": "forest"
+      "terrain": "mountain"
     },
     {
       "x": 6300,
       "y": 48,
       "regionId": "gilzai",
-      "terrain": "forest"
+      "terrain": "mountain"
     },
     {
       "x": 6300,
       "y": 49,
       "regionId": "gilzai",
-      "terrain": "forest"
+      "terrain": "mountain"
     },
     {
       "x": 6300,
       "y": 50,
       "regionId": "gilzai",
-      "terrain": "forest"
+      "terrain": "mountain"
     },
     {
       "x": 6300,
       "y": 51,
       "regionId": "gilzai",
-      "terrain": "forest"
+      "terrain": "mountain"
     },
     {
       "x": 6300,
       "y": 52,
       "regionId": "gilzai",
-      "terrain": "forest"
+      "terrain": "mountain"
     },
     {
       "x": 6300,
       "y": 53,
       "regionId": "gilzai",
-      "terrain": "forest"
+      "terrain": "mountain"
     },
     {
       "x": 6300,
       "y": 54,
       "regionId": "gilzai",
-      "terrain": "forest"
+      "terrain": "mountain"
     },
     {
       "x": 6300,
@@ -28402,67 +28402,67 @@
       "x": 6300,
       "y": 60,
       "regionId": "silent",
-      "terrain": "forest"
+      "terrain": "mountain"
     },
     {
       "x": 6300,
       "y": 61,
       "regionId": "silent",
-      "terrain": "grassland"
+      "terrain": "mountain"
     },
     {
       "x": 6300,
       "y": 62,
       "regionId": "silent",
-      "terrain": "forest"
+      "terrain": "mountain"
     },
     {
       "x": 6300,
       "y": 63,
       "regionId": "silent",
-      "terrain": "grassland"
+      "terrain": "mountain"
     },
     {
       "x": 6300,
       "y": 64,
       "regionId": "silent",
-      "terrain": "forest"
+      "terrain": "mountain"
     },
     {
       "x": 6300,
       "y": 65,
       "regionId": "silent",
-      "terrain": "forest"
+      "terrain": "mountain"
     },
     {
       "x": 6300,
       "y": 66,
       "regionId": "silent",
-      "terrain": "forest"
+      "terrain": "mountain"
     },
     {
       "x": 6300,
       "y": 67,
       "regionId": "silent",
-      "terrain": "grassland"
+      "terrain": "canyon"
     },
     {
       "x": 6300,
       "y": 68,
       "regionId": "silent",
-      "terrain": "grassland"
+      "terrain": "canyon"
     },
     {
       "x": 6300,
       "y": 69,
       "regionId": "silent",
-      "terrain": "forest"
+      "terrain": "mountain"
     },
     {
       "x": 6300,
       "y": 70,
       "regionId": "silent",
-      "terrain": "forest"
+      "terrain": "mountain"
     },
     {
       "x": 6300,
@@ -28486,12 +28486,221 @@
   "connections": [
     {
       "from": {
-        "x": 3000,
+        "x": 4000,
         "y": 29
+      },
+      "to": {
+        "x": 3900,
+        "y": 29
+      },
+      "type": "path"
+    },
+    {
+      "from": {
+        "x": 3900,
+        "y": 29
+      },
+      "to": {
+        "x": 3800,
+        "y": 30
+      },
+      "type": "path"
+    },
+    {
+      "from": {
+        "x": 3800,
+        "y": 30
+      },
+      "to": {
+        "x": 3700,
+        "y": 30
+      },
+      "type": "path"
+    },
+    {
+      "from": {
+        "x": 3700,
+        "y": 30
+      },
+      "to": {
+        "x": 3600,
+        "y": 30
+      },
+      "type": "path"
+    },
+    {
+      "from": {
+        "x": 3600,
+        "y": 30
+      },
+      "to": {
+        "x": 3500,
+        "y": 29
+      },
+      "type": "path"
+    },
+    {
+      "from": {
+        "x": 3500,
+        "y": 29
+      },
+      "to": {
+        "x": 3500,
+        "y": 28
+      },
+      "type": "path"
+    },
+    {
+      "from": {
+        "x": 3500,
+        "y": 28
+      },
+      "to": {
+        "x": 3400,
+        "y": 28
+      },
+      "type": "path"
+    },
+    {
+      "from": {
+        "x": 3400,
+        "y": 28
+      },
+      "to": {
+        "x": 3300,
+        "y": 27
+      },
+      "type": "path"
+    },
+    {
+      "from": {
+        "x": 3300,
+        "y": 27
+      },
+      "to": {
+        "x": 3100,
+        "y": 26
+      },
+      "type": "path"
+    },
+    {
+      "from": {
+        "x": 3100,
+        "y": 26
+      },
+      "to": {
+        "x": 3100,
+        "y": 27
+      },
+      "type": "path"
+    },
+    {
+      "from": {
+        "x": 3100,
+        "y": 27
       },
       "to": {
         "x": 3100,
         "y": 28
+      },
+      "type": "path"
+    },
+    {
+      "from": {
+        "x": 3100,
+        "y": 28
+      },
+      "to": {
+        "x": 3000,
+        "y": 29
+      },
+      "type": "path"
+    },
+    {
+      "from": {
+        "x": 3100,
+        "y": 26
+      },
+      "to": {
+        "x": 3200,
+        "y": 26
+      },
+      "type": "path"
+    },
+    {
+      "from": {
+        "x": 3200,
+        "y": 26
+      },
+      "to": {
+        "x": 3200,
+        "y": 25
+      },
+      "type": "path"
+    },
+    {
+      "from": {
+        "x": 3200,
+        "y": 25
+      },
+      "to": {
+        "x": 3200,
+        "y": 24
+      },
+      "type": "path"
+    },
+    {
+      "from": {
+        "x": 3200,
+        "y": 24
+      },
+      "to": {
+        "x": 3100,
+        "y": 23
+      },
+      "type": "path"
+    },
+    {
+      "from": {
+        "x": 3100,
+        "y": 23
+      },
+      "to": {
+        "x": 3100,
+        "y": 22
+      },
+      "type": "path"
+    },
+    {
+      "from": {
+        "x": 3100,
+        "y": 22
+      },
+      "to": {
+        "x": 3100,
+        "y": 21
+      },
+      "type": "path"
+    },
+    {
+      "from": {
+        "x": 3100,
+        "y": 21
+      },
+      "to": {
+        "x": 3100,
+        "y": 20
+      },
+      "type": "path"
+    },
+    {
+      "from": {
+        "x": 3100,
+        "y": 21
+      },
+      "to": {
+        "x": 3100,
+        "y": 19
       },
       "type": "path"
     },
@@ -28582,6 +28791,193 @@
         "y": 7
       },
       "type": "river"
+    },
+    {
+      "from": {
+        "x": 3700,
+        "y": 27
+      },
+      "to": {
+        "x": 3800,
+        "y": 28
+      },
+      "type": "river"
+    },
+    {
+      "from": {
+        "x": 3800,
+        "y": 28
+      },
+      "to": {
+        "x": 3800,
+        "y": 29
+      },
+      "type": "river"
+    },
+    {
+      "from": {
+        "x": 3800,
+        "y": 29
+      },
+      "to": {
+        "x": 3900,
+        "y": 29
+      },
+      "type": "river"
+    },
+    {
+      "from": {
+        "x": 3900,
+        "y": 29
+      },
+      "to": {
+        "x": 4000,
+        "y": 30
+      },
+      "type": "river"
+    },
+    {
+      "from": {
+        "x": 4000,
+        "y": 30
+      },
+      "to": {
+        "x": 4000,
+        "y": 31
+      },
+      "type": "river"
+    },
+    {
+      "from": {
+        "x": 4000,
+        "y": 31
+      },
+      "to": {
+        "x": 4000,
+        "y": 32
+      },
+      "type": "river"
+    },
+    {
+      "from": {
+        "x": 4000,
+        "y": 30
+      },
+      "to": {
+        "x": 4100,
+        "y": 30
+      },
+      "type": "river"
+    },
+    {
+      "from": {
+        "x": 4100,
+        "y": 30
+      },
+      "to": {
+        "x": 4200,
+        "y": 31
+      },
+      "type": "river"
+    },
+    {
+      "from": {
+        "x": 4200,
+        "y": 31
+      },
+      "to": {
+        "x": 4200,
+        "y": 32
+      },
+      "type": "river"
+    },
+    {
+      "from": {
+        "x": 4200,
+        "y": 32
+      },
+      "to": {
+        "x": 4300,
+        "y": 32
+      },
+      "type": "river"
+    },
+    {
+      "from": {
+        "x": 4000,
+        "y": 30
+      },
+      "to": {
+        "x": 4100,
+        "y": 29
+      },
+      "type": "river"
+    },
+    {
+      "from": {
+        "x": 4100,
+        "y": 29
+      },
+      "to": {
+        "x": 4200,
+        "y": 30
+      },
+      "type": "river"
+    },
+    {
+      "from": {
+        "x": 4200,
+        "y": 30
+      },
+      "to": {
+        "x": 4300,
+        "y": 29
+      },
+      "type": "river"
+    },
+    {
+      "from": {
+        "x": 4300,
+        "y": 29
+      },
+      "to": {
+        "x": 4400,
+        "y": 30
+      },
+      "type": "river"
+    },
+    {
+      "from": {
+        "x": 4400,
+        "y": 30
+      },
+      "to": {
+        "x": 4500,
+        "y": 29
+      },
+      "type": "river"
+    },
+    {
+      "from": {
+        "x": 4500,
+        "y": 29
+      },
+      "to": {
+        "x": 4600,
+        "y": 30
+      },
+      "type": "river"
+    },
+    {
+      "from": {
+        "x": 4600,
+        "y": 30
+      },
+      "to": {
+        "x": 4700,
+        "y": 29
+      },
+      "type": "river"
     }
   ],
   "locations": [
@@ -28606,7 +29002,7 @@
         "x": 4200,
         "y": 29
       },
-      "visibleTo": "ANONYMOUS"
+      "visibleTo": "GM"
     }
   ]
 }

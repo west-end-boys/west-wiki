@@ -41,8 +41,9 @@ export interface CreateCharacterEventInput {
 
 export interface EditCharacterEventInput {
   characterId: CharacterId;
+  expectedVersion: number;
   name?: string;
-  gameData?: Record<string, unknown>;
+  gameDataPatch?: Record<string, unknown>;
 }
 
 export interface LifecycleOverrideEventInput {

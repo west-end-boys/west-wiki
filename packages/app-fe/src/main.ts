@@ -1,0 +1,707 @@
+import {
+  ApiError,
+  api,
+  type CampaignView,
+  type CharacterDetail,
+  type CharacterSummary,
+} from "./api.js";
+
+const SESSION_KEY = "west-wiki.session-id";
+
+function requireAppRoot(): HTMLElement {
+  const element = document.querySelector<HTMLElement>("#app");
+  if (!element) {
+    throw new Error("West Wiki root element was not found.");
+  }
+  return element;
+}
+
+const app = requireAppRoot();
+
+function escapeHtml(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
+
+function errorMessage(error: unknown): string {
+  if (error instanceof ApiError) {
+    if (error.code === "INVALID_CREDENTIALS") {
+      return "That email and password did not match a campaign account.";
+    }
+    return error.message;
+  }
+  return "West Wiki could not reach the campaign server.";
+}
+
+function parseGameData(value: string): Record<string, unknown> {
+  const parsed: unknown = JSON.parse(value);
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    throw new TypeError("Character game data must be a JSON object.");
+  }
+  return parsed as Record<string, unknown>;
+}
+
+function renderLanding(message?: string): void {
+  app.innerHTML = `
+    <header class="site-header">
+      <div>
+        <p class="eyebrow">A living West Marches campaign</p>
+        <h1>West Wiki</h1>
+      </div>
+    </header>
+
+    <main class="landing-shell">
+      <section class="hero">
+        <div class="hero-art">
+          <img
+            src="/assets/western_reaches_ks.jpg"
+            alt="Fantasy landscape art for the Western Reaches campaign"
+          />
+        </div>
+        <div class="hero-copy-wrap">
+          <p class="eyebrow">The Western Reaches</p>
+          <p class="hero-copy">
+            Explore dangerous places. Organize expeditions. Leave your mark on a
+            world that remembers what happened.
+          </p>
+        </div>
+      </section>
+
+      <section class="panel login-panel" aria-labelledby="login-heading">
+        <p class="eyebrow">Returning adventurer</p>
+        <h2 id="login-heading">Log in</h2>
+        ${message ? `<p class="notice error">${escapeHtml(message)}</p>` : ""}
+        <form id="login-form">
+          <label>
+            Email
+            <input id="email" name="email" type="email" autocomplete="username" required />
+          </label>
+          <label>
+            Password
+            <input
+              id="password"
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              required
+            />
+          </label>
+          <button type="submit">Enter the campaign</button>
+        </form>
+      </section>
+
+      <section class="panel guest-panel" aria-labelledby="guest-heading">
+        <p class="eyebrow">Passing through?</p>
+        <h2 id="guest-heading">Browse a campaign</h2>
+        <p>
+          Anonymous campaign browsing will live here. For the MVP, we are
+          proving the authenticated journey first.
+        </p>
+        <button type="button" disabled>Browse public campaigns — coming soon</button>
+      </section>
+    </main>
+  `;
+
+  const form = document.querySelector<HTMLFormElement>("#login-form");
+  form?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    void handleLogin(form);
+  });
+}
+
+async function handleLogin(form: HTMLFormElement): Promise<void> {
+  const emailInput = form.elements.namedItem("email");
+  const passwordInput = form.elements.namedItem("password");
+  const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+
+  if (!(emailInput instanceof HTMLInputElement) || !(passwordInput instanceof HTMLInputElement)) {
+    return;
+  }
+
+  submit?.setAttribute("disabled", "true");
+  if (submit) submit.textContent = "Opening the gate…";
+
+  try {
+    const result = await api.login(emailInput.value, passwordInput.value);
+    sessionStorage.setItem(SESSION_KEY, result.sessionId);
+    await loadDashboard(result.sessionId);
+  } catch (error) {
+    renderLanding(errorMessage(error));
+  }
+}
+
+async function loadDashboard(sessionId: string): Promise<void> {
+  app.innerHTML = `
+    <main class="loading-shell" aria-live="polite">
+      <p class="eyebrow">West Wiki</p>
+      <h1>Opening the campaign ledger…</h1>
+    </main>
+  `;
+
+  try {
+    const [campaign, characters] = await Promise.all([
+      api.getCampaign(sessionId),
+      api.getCharacters(sessionId),
+    ]);
+    renderDashboard(sessionId, campaign, characters);
+  } catch (error) {
+    if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
+      sessionStorage.removeItem(SESSION_KEY);
+      renderLanding("Your campaign session has ended. Please log in again.");
+      return;
+    }
+
+    app.innerHTML = `
+      <main class="loading-shell">
+        <p class="eyebrow">West Wiki</p>
+        <h1>We could not open the campaign.</h1>
+        <p class="notice error">${escapeHtml(errorMessage(error))}</p>
+        <button id="return-to-login" type="button">Return to login</button>
+      </main>
+    `;
+    document.querySelector("#return-to-login")?.addEventListener("click", () => {
+      sessionStorage.removeItem(SESSION_KEY);
+      renderLanding();
+    });
+  }
+}
+
+function renderDashboard(
+  sessionId: string,
+  campaign: CampaignView,
+  characters: CharacterSummary[],
+): void {
+  const characterCards =
+    characters.length === 0
+      ? `<p class="empty-state">You do not have any characters yet.</p>`
+      : characters
+          .map((character) => {
+            const location = character.currentLocation?.name ?? "Not yet in the campaign";
+            return `
+              <button
+                class="character-card"
+                type="button"
+                data-character-id="${escapeHtml(character.id)}"
+              >
+                <div>
+                  <p class="status">${escapeHtml(character.lifecycleStatus)}</p>
+                  <h3>${escapeHtml(character.name)}</h3>
+                  <p>${escapeHtml(location)}</p>
+                </div>
+                <span class="character-action">Open →</span>
+              </button>
+            `;
+          })
+          .join("");
+
+  app.innerHTML = `
+    <header class="site-header dashboard-header">
+      <div>
+        <p class="eyebrow">Current campaign</p>
+        <h1>${escapeHtml(campaign.name)}</h1>
+      </div>
+      <button id="logout" class="secondary" type="button">Log out</button>
+    </header>
+
+    <main class="dashboard-shell">
+      <section>
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">${escapeHtml(campaign.gameSystem)}</p>
+            <h2>My characters</h2>
+          </div>
+          <button id="create-character" type="button">+ Create character</button>
+        </div>
+        <div class="character-grid">
+          ${characterCards}
+        </div>
+      </section>
+    </main>
+  `;
+
+  document.querySelector("#logout")?.addEventListener("click", () => {
+    sessionStorage.removeItem(SESSION_KEY);
+    renderLanding();
+  });
+
+  document.querySelector("#create-character")?.addEventListener("click", () => {
+    renderCreateDraft(sessionId);
+  });
+
+  document.querySelectorAll<HTMLElement>("[data-character-id]").forEach((element) => {
+    element.addEventListener("click", () => {
+      const characterId = element.dataset.characterId;
+      if (characterId) {
+        void loadCharacter(sessionId, characterId);
+      }
+    });
+  });
+}
+
+function renderCreateDraft(sessionId: string, message?: string): void {
+  app.innerHTML = `
+    <header class="site-header">
+      <div>
+        <p class="eyebrow">Character workshop</p>
+        <h1>Create a draft</h1>
+      </div>
+      <button id="back-to-dashboard" class="secondary" type="button">← My characters</button>
+    </header>
+
+    <main class="editor-shell">
+      <section class="panel editor-panel">
+        <p>
+          Drafts are intentionally permissive. Give the character a name and optionally
+          seed their Shadowdark data as JSON; strict validation happens when the character
+          is activated.
+        </p>
+        ${message ? `<p class="notice error">${escapeHtml(message)}</p>` : ""}
+        <form id="create-character-form">
+          <label>
+            Character name
+            <input name="name" type="text" required autofocus />
+          </label>
+          <label>
+            Game data
+            <textarea name="gameData" rows="18" spellcheck="false">{}</textarea>
+          </label>
+          <div class="form-actions">
+            <button type="submit">Create draft</button>
+            <button id="cancel-create" class="secondary" type="button">Cancel</button>
+          </div>
+        </form>
+      </section>
+    </main>
+  `;
+
+  const back = (): void => {
+    void loadDashboard(sessionId);
+  };
+  document.querySelector("#back-to-dashboard")?.addEventListener("click", back);
+  document.querySelector("#cancel-create")?.addEventListener("click", back);
+
+  const form = document.querySelector<HTMLFormElement>("#create-character-form");
+  form?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    void handleCreateDraft(sessionId, form);
+  });
+}
+
+async function handleCreateDraft(sessionId: string, form: HTMLFormElement): Promise<void> {
+  const nameInput = form.elements.namedItem("name");
+  const gameDataInput = form.elements.namedItem("gameData");
+  const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+
+  if (!(nameInput instanceof HTMLInputElement) || !(gameDataInput instanceof HTMLTextAreaElement)) {
+    return;
+  }
+
+  try {
+    const gameData = parseGameData(gameDataInput.value);
+    submit?.setAttribute("disabled", "true");
+    if (submit) submit.textContent = "Creating draft…";
+
+    const result = await api.createCharacter(sessionId, nameInput.value, gameData);
+    renderCharacterEditor(sessionId, result.character, "Draft created.");
+  } catch (error) {
+    const message =
+      error instanceof SyntaxError
+        ? "Game data is not valid JSON."
+        : error instanceof TypeError
+          ? error.message
+          : errorMessage(error);
+    renderCreateDraft(sessionId, message);
+  }
+}
+
+async function loadCharacter(sessionId: string, characterId: string): Promise<void> {
+  app.innerHTML = `
+    <main class="loading-shell" aria-live="polite">
+      <p class="eyebrow">Character ledger</p>
+      <h1>Opening character…</h1>
+    </main>
+  `;
+
+  try {
+    const character = await api.getCharacter(sessionId, characterId);
+    renderCharacterEditor(sessionId, character);
+  } catch (error) {
+    app.innerHTML = `
+      <main class="loading-shell">
+        <p class="eyebrow">Character ledger</p>
+        <h1>We could not open that character.</h1>
+        <p class="notice error">${escapeHtml(errorMessage(error))}</p>
+        <button id="back-to-dashboard" type="button">Return to my characters</button>
+      </main>
+    `;
+    document.querySelector("#back-to-dashboard")?.addEventListener("click", () => {
+      void loadDashboard(sessionId);
+    });
+  }
+}
+
+
+function getString(data: Record<string, unknown>, key: string): string {
+  const value = data[key];
+  return typeof value === "string" ? value : "";
+}
+
+function getNumber(data: Record<string, unknown>, key: string, fallback = 0): number {
+  const value = data[key];
+  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
+}
+
+function getRecord(data: Record<string, unknown>, key: string): Record<string, unknown> {
+  const value = data[key];
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : {};
+}
+
+function getStringArray(data: Record<string, unknown>, key: string): string[] {
+  const value = data[key];
+  return Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === "string") : [];
+}
+
+function splitLines(value: string): string[] {
+  return value
+    .split("\n")
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.length > 0);
+}
+
+function shadowdarkModifier(score: number): string {
+  const modifier = Math.floor((score - 10) / 2);
+  return modifier >= 0 ? `+${modifier}` : String(modifier);
+}
+
+function renderStatInput(
+  key: string,
+  label: string,
+  score: number,
+  editable: boolean,
+): string {
+  return `
+    <label class="stat-card">
+      <span class="stat-label">${label}</span>
+      <input
+        name="${key}"
+        type="number"
+        min="1"
+        max="20"
+        value="${score}"
+        ${editable ? "" : "disabled"}
+      />
+      <span class="stat-mod">${shadowdarkModifier(score)}</span>
+    </label>
+  `;
+}
+
+function renderCharacterEditor(
+  sessionId: string,
+  character: CharacterDetail,
+  message?: string,
+  messageKind: "success" | "error" = "success",
+): void {
+  const editable = character.lifecycleStatus === "DRAFT";
+  const data = character.gameData;
+  const stats = getRecord(data, "stats");
+  const hp = getRecord(data, "hp");
+  const coins = getRecord(data, "coins");
+
+  app.innerHTML = `
+    <header class="site-header">
+      <div>
+        <p class="eyebrow">${escapeHtml(character.lifecycleStatus)} character</p>
+        <h1>${escapeHtml(character.name)}</h1>
+      </div>
+      <button id="back-to-dashboard" class="secondary" type="button">← My characters</button>
+    </header>
+
+    <main class="editor-shell character-sheet">
+      ${message ? `<p class="notice ${messageKind}">${escapeHtml(message)}</p>` : ""}
+
+      <form id="edit-character-form">
+        <section class="sheet-section panel">
+          <div class="section-heading compact">
+            <div>
+              <p class="eyebrow">Identity</p>
+              <h2>Character</h2>
+            </div>
+            <span class="status-pill">${escapeHtml(character.lifecycleStatus)}</span>
+          </div>
+
+          <div class="identity-grid">
+            <label class="field-wide">
+              Character name
+              <input name="name" type="text" value="${escapeHtml(character.name)}" ${editable ? "" : "disabled"} required />
+            </label>
+            <label>
+              Ancestry
+              <input name="ancestry" type="text" value="${escapeHtml(getString(data, "ancestry"))}" ${editable ? "" : "disabled"} />
+            </label>
+            <label>
+              Class
+              <input name="class" type="text" value="${escapeHtml(getString(data, "class"))}" ${editable ? "" : "disabled"} />
+            </label>
+            <label>
+              Level
+              <input name="level" type="number" min="1" value="${getNumber(data, "level", 1)}" ${editable ? "" : "disabled"} />
+            </label>
+            <label>
+              XP
+              <input name="xp" type="number" min="0" value="${getNumber(data, "xp", 0)}" ${editable ? "" : "disabled"} />
+            </label>
+            <label>
+              Title
+              <input name="title" type="text" value="${escapeHtml(getString(data, "title"))}" ${editable ? "" : "disabled"} />
+            </label>
+            <label>
+              Alignment
+              <input name="alignment" type="text" value="${escapeHtml(getString(data, "alignment"))}" ${editable ? "" : "disabled"} />
+            </label>
+            <label>
+              Background
+              <input name="background" type="text" value="${escapeHtml(getString(data, "background"))}" ${editable ? "" : "disabled"} />
+            </label>
+            <label>
+              Deity
+              <input name="deity" type="text" value="${escapeHtml(getString(data, "deity"))}" ${editable ? "" : "disabled"} />
+            </label>
+          </div>
+        </section>
+
+        <section class="sheet-section panel">
+          <p class="eyebrow">Core mechanics</p>
+          <div class="stats-grid">
+            ${renderStatInput("str", "STR", getNumber(stats, "str", 10), editable)}
+            ${renderStatInput("dex", "DEX", getNumber(stats, "dex", 10), editable)}
+            ${renderStatInput("con", "CON", getNumber(stats, "con", 10), editable)}
+            ${renderStatInput("int", "INT", getNumber(stats, "int", 10), editable)}
+            ${renderStatInput("wis", "WIS", getNumber(stats, "wis", 10), editable)}
+            ${renderStatInput("cha", "CHA", getNumber(stats, "cha", 10), editable)}
+          </div>
+
+          <div class="combat-grid">
+            <label>
+              Current HP
+              <input name="hpCurrent" type="number" min="0" value="${getNumber(hp, "current", 0)}" ${editable ? "" : "disabled"} />
+            </label>
+            <label>
+              Max HP
+              <input name="hpMax" type="number" min="0" value="${getNumber(hp, "max", 0)}" ${editable ? "" : "disabled"} />
+            </label>
+            <label>
+              AC
+              <input name="ac" type="number" min="0" value="${getNumber(data, "ac", 10)}" ${editable ? "" : "disabled"} />
+            </label>
+          </div>
+        </section>
+
+        <section class="sheet-section panel">
+          <div class="two-column">
+            <label>
+              Attacks
+              <textarea name="attacks" rows="7" ${editable ? "" : "disabled"}>${escapeHtml(getStringArray(data, "attacks").join("\n"))}</textarea>
+              <small>One attack per line.</small>
+            </label>
+            <label>
+              Talents
+              <textarea name="talents" rows="7" ${editable ? "" : "disabled"}>${escapeHtml(getStringArray(data, "talents").join("\n"))}</textarea>
+              <small>One talent per line.</small>
+            </label>
+          </div>
+          <label>
+            Spells
+            <textarea name="spells" rows="7" ${editable ? "" : "disabled"}>${escapeHtml(getStringArray(data, "spells").join("\n"))}</textarea>
+            <small>One spell per line.</small>
+          </label>
+        </section>
+
+        <section class="sheet-section panel">
+          <p class="eyebrow">Possessions</p>
+          <div class="coin-grid">
+            <label>GP<input name="gp" type="number" min="0" value="${getNumber(coins, "gp", 0)}" ${editable ? "" : "disabled"} /></label>
+            <label>SP<input name="sp" type="number" min="0" value="${getNumber(coins, "sp", 0)}" ${editable ? "" : "disabled"} /></label>
+            <label>CP<input name="cp" type="number" min="0" value="${getNumber(coins, "cp", 0)}" ${editable ? "" : "disabled"} /></label>
+          </div>
+
+          <div class="two-column">
+            <label>
+              Gear
+              <textarea name="gear" rows="10" ${editable ? "" : "disabled"}>${escapeHtml(getStringArray(data, "gear").join("\n"))}</textarea>
+              <small>One carried item per line.</small>
+            </label>
+            <label>
+              Free to carry
+              <textarea name="freeToCarry" rows="10" ${editable ? "" : "disabled"}>${escapeHtml(getStringArray(data, "freeToCarry").join("\n"))}</textarea>
+              <small>Backpack, holy symbol, coin bag, and similar items.</small>
+            </label>
+          </div>
+        </section>
+
+        <details class="panel advanced-panel">
+          <summary>Advanced: raw gameData</summary>
+          <p>Useful for unusual data the structured form does not support yet.</p>
+          <textarea name="rawGameData" rows="18" spellcheck="false" ${editable ? "" : "disabled"}>${escapeHtml(JSON.stringify(character.gameData, null, 2))}</textarea>
+        </details>
+
+        <div class="character-meta">
+          <span>ID: ${escapeHtml(character.id)}</span>
+          <span>System: ${escapeHtml(character.gameSystem)}</span>
+        </div>
+
+        <div class="form-actions sticky-actions">
+          ${editable ? '<button type="submit">Save draft</button>' : ""}
+          <button id="cancel-edit" class="secondary" type="button">Back</button>
+        </div>
+      </form>
+    </main>
+  `;
+
+  const back = (): void => {
+    void loadDashboard(sessionId);
+  };
+  document.querySelector("#back-to-dashboard")?.addEventListener("click", back);
+  document.querySelector("#cancel-edit")?.addEventListener("click", back);
+
+  if (!editable) return;
+
+  const form = document.querySelector<HTMLFormElement>("#edit-character-form");
+  form?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    void handleEditDraft(sessionId, character, form);
+  });
+}
+
+function formString(form: FormData, key: string): string {
+  const value = form.get(key);
+  return typeof value === "string" ? value : "";
+}
+
+function formNumber(form: FormData, key: string): number {
+  const value = Number(formString(form, key));
+  return Number.isFinite(value) ? value : 0;
+}
+
+function createMergePatch(
+  current: Record<string, unknown>,
+  next: Record<string, unknown>,
+): Record<string, unknown> {
+  const patch: Record<string, unknown> = {};
+  const keys = new Set([...Object.keys(current), ...Object.keys(next)]);
+
+  for (const key of keys) {
+    if (!(key in next)) {
+      patch[key] = null;
+      continue;
+    }
+
+    const currentValue = current[key];
+    const nextValue = next[key];
+
+    if (
+      isRecord(currentValue) &&
+      isRecord(nextValue)
+    ) {
+      const nested = createMergePatch(currentValue, nextValue);
+      if (Object.keys(nested).length > 0) {
+        patch[key] = nested;
+      }
+      continue;
+    }
+
+    if (JSON.stringify(currentValue) !== JSON.stringify(nextValue)) {
+      patch[key] = nextValue;
+    }
+  }
+
+  return patch;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+async function handleEditDraft(
+  sessionId: string,
+  character: CharacterDetail,
+  form: HTMLFormElement,
+): Promise<void> {
+  const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+
+  try {
+    const values = new FormData(form);
+    const raw = parseGameData(formString(values, "rawGameData"));
+
+    const gameData: Record<string, unknown> = {
+      ...raw,
+      ancestry: formString(values, "ancestry"),
+      class: formString(values, "class"),
+      level: formNumber(values, "level"),
+      xp: formNumber(values, "xp"),
+      title: formString(values, "title"),
+      alignment: formString(values, "alignment"),
+      background: formString(values, "background"),
+      deity: formString(values, "deity"),
+      stats: {
+        ...getRecord(raw, "stats"),
+        str: formNumber(values, "str"),
+        dex: formNumber(values, "dex"),
+        con: formNumber(values, "con"),
+        int: formNumber(values, "int"),
+        wis: formNumber(values, "wis"),
+        cha: formNumber(values, "cha"),
+      },
+      hp: {
+        ...getRecord(raw, "hp"),
+        current: formNumber(values, "hpCurrent"),
+        max: formNumber(values, "hpMax"),
+      },
+      ac: formNumber(values, "ac"),
+      attacks: splitLines(formString(values, "attacks")),
+      talents: splitLines(formString(values, "talents")),
+      spells: splitLines(formString(values, "spells")),
+      coins: {
+        ...getRecord(raw, "coins"),
+        gp: formNumber(values, "gp"),
+        sp: formNumber(values, "sp"),
+        cp: formNumber(values, "cp"),
+      },
+      gear: splitLines(formString(values, "gear")),
+      freeToCarry: splitLines(formString(values, "freeToCarry")),
+    };
+
+    submit?.setAttribute("disabled", "true");
+    if (submit) submit.textContent = "Saving…";
+
+    const gameDataPatch = createMergePatch(character.gameData, gameData);
+    const result = await api.editCharacter(
+      sessionId,
+      character.id,
+      character.version,
+      formString(values, "name"),
+      gameDataPatch,
+    );
+    renderCharacterEditor(sessionId, result.character, "Draft saved.");
+  } catch (error) {
+    const message =
+      error instanceof SyntaxError
+        ? "Raw game data is not valid JSON."
+        : error instanceof TypeError
+          ? error.message
+          : errorMessage(error);
+    renderCharacterEditor(sessionId, character, message, "error");
+  }
+}
+
+const existingSession = sessionStorage.getItem(SESSION_KEY);
+if (existingSession) {
+  void loadDashboard(existingSession);
+} else {
+  renderLanding();
+}

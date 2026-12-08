@@ -10,6 +10,33 @@ The system should help players discover opportunities, share knowledge, form adv
 
 Natural language should be a primary interface, allowing players and GMs to search, contribute, organize, and update the campaign without needing to understand the underlying data model.
 
+## Running the first browser UI
+
+The initial frontend is intentionally small: log in, load the current campaign, and list the authenticated user's characters.
+
+Run the backend in one terminal:
+
+```bash
+npm run dev -w @west-wiki/app-be
+```
+
+Run the frontend in another:
+
+```bash
+npm run dev -w @west-wiki/app-fe
+```
+
+Then open `http://localhost:5173`.
+
+The development seed currently provides:
+
+- Email: `gm@example.com`
+- Password: `gm-password`
+
+The frontend development server proxies `/api/*` to the backend at `http://localhost:3000`, so the browser does not need a separate CORS setup. Set `APP_BE_URL` when running the frontend to point at a different backend.
+
+This first browser slice is dependency-free TypeScript rather than React/Vite. It proves the login/session/API workflow without changing the repository's locked dependency graph. React/Vite can be introduced deliberately once the interaction model has been exercised.
+
 ## Documentation
 
 See [`doc/REPO-STRUCTURE.md`](doc/REPO-STRUCTURE.md) for the repository layout, the KB/application
