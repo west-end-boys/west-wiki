@@ -36,6 +36,27 @@ const marinsHold: LocationSummary = {
   allowsCharacterActivation: true,
 };
 
+const validShadowdarkGameData = {
+  level: 1,
+  xp: 0,
+  ancestry: "dwarf",
+  class: "fighter",
+  stats: {
+    strength: 14,
+    dexterity: 10,
+    constitution: 13,
+    intelligence: 9,
+    wisdom: 11,
+    charisma: 8,
+  },
+  hp: 8,
+  background: "soldier",
+  alignment: "lawful",
+  talents: ["weapon mastery"],
+  title: "squire",
+  gear: ["longsword", "shield"],
+};
+
 function character(
   id: string,
   ownerUserId: UserId,
@@ -47,7 +68,7 @@ function character(
     ownerUserId,
     name: id,
     gameSystem: "shadowdark",
-    gameData: { class: "fighter" },
+    gameData: validShadowdarkGameData,
     lifecycleStatus,
     currentLocation: lifecycleStatus === "DRAFT" ? undefined : marinsHold,
     countsAgainstRosterLimit:
