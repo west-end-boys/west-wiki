@@ -376,7 +376,7 @@ function splitLines(value: string): string[] {
 
 function shadowdarkModifier(score: number): string {
   const modifier = Math.floor((score - 10) / 2);
-  return modifier >= 0 ? \`+\${modifier}\` : String(modifier);
+  return modifier >= 0 ? `+${modifier}` : String(modifier);
 }
 
 function renderStatInput(
@@ -385,20 +385,20 @@ function renderStatInput(
   score: number,
   editable: boolean,
 ): string {
-  return \`
+  return `
     <label class="stat-card">
-      <span class="stat-label">\${label}</span>
+      <span class="stat-label">${label}</span>
       <input
-        name="\${key}"
+        name="${key}"
         type="number"
         min="1"
         max="20"
-        value="\${score}"
-        \${editable ? "" : "disabled"}
+        value="${score}"
+        ${editable ? "" : "disabled"}
       />
-      <span class="stat-mod">\${shadowdarkModifier(score)}</span>
+      <span class="stat-mod">${shadowdarkModifier(score)}</span>
     </label>
-  \`;
+  `;
 }
 
 function renderCharacterEditor(
@@ -413,17 +413,17 @@ function renderCharacterEditor(
   const hp = getRecord(data, "hp");
   const coins = getRecord(data, "coins");
 
-  app.innerHTML = \`
+  app.innerHTML = `
     <header class="site-header">
       <div>
-        <p class="eyebrow">\${escapeHtml(character.lifecycleStatus)} character</p>
-        <h1>\${escapeHtml(character.name)}</h1>
+        <p class="eyebrow">${escapeHtml(character.lifecycleStatus)} character</p>
+        <h1>${escapeHtml(character.name)}</h1>
       </div>
       <button id="back-to-dashboard" class="secondary" type="button">← My characters</button>
     </header>
 
     <main class="editor-shell character-sheet">
-      \${message ? \`<p class="notice \${messageKind}">\${escapeHtml(message)}</p>\` : ""}
+      ${message ? `<p class="notice ${messageKind}">${escapeHtml(message)}</p>` : ""}
 
       <form id="edit-character-form">
         <section class="sheet-section panel">
@@ -432,45 +432,45 @@ function renderCharacterEditor(
               <p class="eyebrow">Identity</p>
               <h2>Character</h2>
             </div>
-            <span class="status-pill">\${escapeHtml(character.lifecycleStatus)}</span>
+            <span class="status-pill">${escapeHtml(character.lifecycleStatus)}</span>
           </div>
 
           <div class="identity-grid">
             <label class="field-wide">
               Character name
-              <input name="name" type="text" value="\${escapeHtml(character.name)}" \${editable ? "" : "disabled"} required />
+              <input name="name" type="text" value="${escapeHtml(character.name)}" ${editable ? "" : "disabled"} required />
             </label>
             <label>
               Ancestry
-              <input name="ancestry" type="text" value="\${escapeHtml(getString(data, "ancestry"))}" \${editable ? "" : "disabled"} />
+              <input name="ancestry" type="text" value="${escapeHtml(getString(data, "ancestry"))}" ${editable ? "" : "disabled"} />
             </label>
             <label>
               Class
-              <input name="class" type="text" value="\${escapeHtml(getString(data, "class"))}" \${editable ? "" : "disabled"} />
+              <input name="class" type="text" value="${escapeHtml(getString(data, "class"))}" ${editable ? "" : "disabled"} />
             </label>
             <label>
               Level
-              <input name="level" type="number" min="1" value="\${getNumber(data, "level", 1)}" \${editable ? "" : "disabled"} />
+              <input name="level" type="number" min="1" value="${getNumber(data, "level", 1)}" ${editable ? "" : "disabled"} />
             </label>
             <label>
               XP
-              <input name="xp" type="number" min="0" value="\${getNumber(data, "xp", 0)}" \${editable ? "" : "disabled"} />
+              <input name="xp" type="number" min="0" value="${getNumber(data, "xp", 0)}" ${editable ? "" : "disabled"} />
             </label>
             <label>
               Title
-              <input name="title" type="text" value="\${escapeHtml(getString(data, "title"))}" \${editable ? "" : "disabled"} />
+              <input name="title" type="text" value="${escapeHtml(getString(data, "title"))}" ${editable ? "" : "disabled"} />
             </label>
             <label>
               Alignment
-              <input name="alignment" type="text" value="\${escapeHtml(getString(data, "alignment"))}" \${editable ? "" : "disabled"} />
+              <input name="alignment" type="text" value="${escapeHtml(getString(data, "alignment"))}" ${editable ? "" : "disabled"} />
             </label>
             <label>
               Background
-              <input name="background" type="text" value="\${escapeHtml(getString(data, "background"))}" \${editable ? "" : "disabled"} />
+              <input name="background" type="text" value="${escapeHtml(getString(data, "background"))}" ${editable ? "" : "disabled"} />
             </label>
             <label>
               Deity
-              <input name="deity" type="text" value="\${escapeHtml(getString(data, "deity"))}" \${editable ? "" : "disabled"} />
+              <input name="deity" type="text" value="${escapeHtml(getString(data, "deity"))}" ${editable ? "" : "disabled"} />
             </label>
           </div>
         </section>
@@ -478,26 +478,26 @@ function renderCharacterEditor(
         <section class="sheet-section panel">
           <p class="eyebrow">Core mechanics</p>
           <div class="stats-grid">
-            \${renderStatInput("str", "STR", getNumber(stats, "str", 10), editable)}
-            \${renderStatInput("dex", "DEX", getNumber(stats, "dex", 10), editable)}
-            \${renderStatInput("con", "CON", getNumber(stats, "con", 10), editable)}
-            \${renderStatInput("int", "INT", getNumber(stats, "int", 10), editable)}
-            \${renderStatInput("wis", "WIS", getNumber(stats, "wis", 10), editable)}
-            \${renderStatInput("cha", "CHA", getNumber(stats, "cha", 10), editable)}
+            ${renderStatInput("str", "STR", getNumber(stats, "str", 10), editable)}
+            ${renderStatInput("dex", "DEX", getNumber(stats, "dex", 10), editable)}
+            ${renderStatInput("con", "CON", getNumber(stats, "con", 10), editable)}
+            ${renderStatInput("int", "INT", getNumber(stats, "int", 10), editable)}
+            ${renderStatInput("wis", "WIS", getNumber(stats, "wis", 10), editable)}
+            ${renderStatInput("cha", "CHA", getNumber(stats, "cha", 10), editable)}
           </div>
 
           <div class="combat-grid">
             <label>
               Current HP
-              <input name="hpCurrent" type="number" min="0" value="\${getNumber(hp, "current", 0)}" \${editable ? "" : "disabled"} />
+              <input name="hpCurrent" type="number" min="0" value="${getNumber(hp, "current", 0)}" ${editable ? "" : "disabled"} />
             </label>
             <label>
               Max HP
-              <input name="hpMax" type="number" min="0" value="\${getNumber(hp, "max", 0)}" \${editable ? "" : "disabled"} />
+              <input name="hpMax" type="number" min="0" value="${getNumber(hp, "max", 0)}" ${editable ? "" : "disabled"} />
             </label>
             <label>
               AC
-              <input name="ac" type="number" min="0" value="\${getNumber(data, "ac", 10)}" \${editable ? "" : "disabled"} />
+              <input name="ac" type="number" min="0" value="${getNumber(data, "ac", 10)}" ${editable ? "" : "disabled"} />
             </label>
           </div>
         </section>
@@ -506,18 +506,18 @@ function renderCharacterEditor(
           <div class="two-column">
             <label>
               Attacks
-              <textarea name="attacks" rows="7" \${editable ? "" : "disabled"}>\${escapeHtml(getStringArray(data, "attacks").join("\n"))}</textarea>
+              <textarea name="attacks" rows="7" ${editable ? "" : "disabled"}>${escapeHtml(getStringArray(data, "attacks").join("\n"))}</textarea>
               <small>One attack per line.</small>
             </label>
             <label>
               Talents
-              <textarea name="talents" rows="7" \${editable ? "" : "disabled"}>\${escapeHtml(getStringArray(data, "talents").join("\n"))}</textarea>
+              <textarea name="talents" rows="7" ${editable ? "" : "disabled"}>${escapeHtml(getStringArray(data, "talents").join("\n"))}</textarea>
               <small>One talent per line.</small>
             </label>
           </div>
           <label>
             Spells
-            <textarea name="spells" rows="7" \${editable ? "" : "disabled"}>\${escapeHtml(getStringArray(data, "spells").join("\n"))}</textarea>
+            <textarea name="spells" rows="7" ${editable ? "" : "disabled"}>${escapeHtml(getStringArray(data, "spells").join("\n"))}</textarea>
             <small>One spell per line.</small>
           </label>
         </section>
@@ -525,20 +525,20 @@ function renderCharacterEditor(
         <section class="sheet-section panel">
           <p class="eyebrow">Possessions</p>
           <div class="coin-grid">
-            <label>GP<input name="gp" type="number" min="0" value="\${getNumber(coins, "gp", 0)}" \${editable ? "" : "disabled"} /></label>
-            <label>SP<input name="sp" type="number" min="0" value="\${getNumber(coins, "sp", 0)}" \${editable ? "" : "disabled"} /></label>
-            <label>CP<input name="cp" type="number" min="0" value="\${getNumber(coins, "cp", 0)}" \${editable ? "" : "disabled"} /></label>
+            <label>GP<input name="gp" type="number" min="0" value="${getNumber(coins, "gp", 0)}" ${editable ? "" : "disabled"} /></label>
+            <label>SP<input name="sp" type="number" min="0" value="${getNumber(coins, "sp", 0)}" ${editable ? "" : "disabled"} /></label>
+            <label>CP<input name="cp" type="number" min="0" value="${getNumber(coins, "cp", 0)}" ${editable ? "" : "disabled"} /></label>
           </div>
 
           <div class="two-column">
             <label>
               Gear
-              <textarea name="gear" rows="10" \${editable ? "" : "disabled"}>\${escapeHtml(getStringArray(data, "gear").join("\n"))}</textarea>
+              <textarea name="gear" rows="10" ${editable ? "" : "disabled"}>${escapeHtml(getStringArray(data, "gear").join("\n"))}</textarea>
               <small>One carried item per line.</small>
             </label>
             <label>
               Free to carry
-              <textarea name="freeToCarry" rows="10" \${editable ? "" : "disabled"}>\${escapeHtml(getStringArray(data, "freeToCarry").join("\n"))}</textarea>
+              <textarea name="freeToCarry" rows="10" ${editable ? "" : "disabled"}>${escapeHtml(getStringArray(data, "freeToCarry").join("\n"))}</textarea>
               <small>Backpack, holy symbol, coin bag, and similar items.</small>
             </label>
           </div>
@@ -547,21 +547,21 @@ function renderCharacterEditor(
         <details class="panel advanced-panel">
           <summary>Advanced: raw gameData</summary>
           <p>Useful for unusual data the structured form does not support yet.</p>
-          <textarea name="rawGameData" rows="18" spellcheck="false" \${editable ? "" : "disabled"}>\${escapeHtml(JSON.stringify(character.gameData, null, 2))}</textarea>
+          <textarea name="rawGameData" rows="18" spellcheck="false" ${editable ? "" : "disabled"}>${escapeHtml(JSON.stringify(character.gameData, null, 2))}</textarea>
         </details>
 
         <div class="character-meta">
-          <span>ID: \${escapeHtml(character.id)}</span>
-          <span>System: \${escapeHtml(character.gameSystem)}</span>
+          <span>ID: ${escapeHtml(character.id)}</span>
+          <span>System: ${escapeHtml(character.gameSystem)}</span>
         </div>
 
         <div class="form-actions sticky-actions">
-          \${editable ? '<button type="submit">Save draft</button>' : ""}
+          ${editable ? '<button type="submit">Save draft</button>' : ""}
           <button id="cancel-edit" class="secondary" type="button">Back</button>
         </div>
       </form>
     </main>
-  \`;
+  `;
 
   const back = (): void => {
     void loadDashboard(sessionId);
