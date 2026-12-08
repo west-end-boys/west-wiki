@@ -37,6 +37,12 @@ export interface CreateCharacterEventInput {
   ownerUserId: UserId;
 }
 
+export interface EditCharacterEventInput {
+  characterId: CharacterId;
+  name?: string;
+  gameData?: Record<string, unknown>;
+}
+
 export interface RetireCharacterEventInput {
   characterId: CharacterId;
   locationId: LocationId;
@@ -71,6 +77,11 @@ export interface KnowledgeBaseGateway {
 
   recordCharacterCreated(
     input: CreateCharacterEventInput,
+    context: ActorContext,
+  ): Promise<CharacterCommandResult>;
+
+  recordCharacterEdited(
+    input: EditCharacterEventInput,
     context: ActorContext,
   ): Promise<CharacterCommandResult>;
 
