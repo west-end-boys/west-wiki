@@ -118,7 +118,8 @@ export class InMemoryKnowledgeBaseGateway implements KnowledgeBaseGateway {
     };
     this.characters.set(updated.id, updated);
 
-    const eventId = `event-${++this.eventSequence}` as EventId;
+    this.eventSequence = Math.max(this.eventSequence + 1, updated.version);
+    const eventId = `event-${this.eventSequence}` as EventId;
     return {
       character: structuredClone(updated),
       eventIds: [eventId],
@@ -134,6 +135,7 @@ export class InMemoryKnowledgeBaseGateway implements KnowledgeBaseGateway {
     const id = `character-${++this.characterSequence}` as CharacterId;
     const character: CharacterDetail = {
       id,
+      version: ++this.eventSequence,
       campaignId: this.campaign.id,
       ownerUserId: input.ownerUserId,
       name: input.name,
@@ -145,7 +147,7 @@ export class InMemoryKnowledgeBaseGateway implements KnowledgeBaseGateway {
     };
     this.characters.set(id, character);
 
-    const eventId = `event-${++this.eventSequence}` as EventId;
+    const eventId = `event-${this.eventSequence}` as EventId;
     return {
       character: structuredClone(character),
       eventIds: [eventId],
@@ -163,11 +165,18 @@ export class InMemoryKnowledgeBaseGateway implements KnowledgeBaseGateway {
 
     this.editWrites.push(structuredClone(input));
 
+    if (character.version !== input.expectedVersion) {
+      throw new Error(
+        `Version conflict for ${input.characterId}: expected ${input.expectedVersion}, got ${character.version}`,
+      );
+    }
+
     const updated: CharacterDetail = {
       ...character,
+      version: character.version + 1,
       name: input.name ?? character.name,
-      gameData: input.gameData
-        ? structuredClone(input.gameData)
+      gameData: input.gameDataPatch
+        ? applyMergePatch(character.gameData, input.gameDataPatch)
         : structuredClone(character.gameData),
     };
     this.characters.set(updated.id, updated);
@@ -249,6 +258,7 @@ export class InMemoryKnowledgeBaseGateway implements KnowledgeBaseGateway {
   private toSummary(character: CharacterDetail): CharacterSummary {
     return {
       id: character.id,
+      version: character.version,
       name: character.name,
       lifecycleStatus: character.lifecycleStatus,
       currentLocation: character.currentLocation
@@ -257,4 +267,34 @@ export class InMemoryKnowledgeBaseGateway implements KnowledgeBaseGateway {
       countsAgainstRosterLimit: character.countsAgainstRosterLimit,
     };
   }
+}
+
+
+function applyMergePatch(
+  target: Record<string, unknown>,
+  patch: Record<string, unknown>,
+): Record<string, unknown> {
+  const result = structuredClone(target);
+
+  for (const [key, value] of Object.entries(patch)) {
+    if (value === null) {
+      delete result[key];
+    } else if (
+      typeof value === "object" &&
+      value !== null &&
+      !Array.isArray(value)
+    ) {
+      const current =
+        typeof result[key] === "object" &&
+        result[key] !== null &&
+        !Array.isArray(result[key])
+          ? result[key] as Record<string, unknown>
+          : {};
+      result[key] = applyMergePatch(current, value as Record<string, unknown>);
+    } else {
+      result[key] = structuredClone(value);
+    }
+  }
+
+  return result;
 }
