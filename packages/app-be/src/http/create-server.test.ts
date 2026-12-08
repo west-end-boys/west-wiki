@@ -64,6 +64,7 @@ function character(
 ): CharacterDetail {
   return {
     id,
+    version: 1,
     campaignId: campaign.id,
     ownerUserId,
     name: id,
@@ -760,13 +761,17 @@ describe("createServer", () => {
       .post("/characters/tordek/edit")
       .set("Authorization", authHeader)
       .send({
+        expectedVersion: 1,
         name: "Tordek Ironhand",
         gameData: { ancestry: "dwarf" },
       });
 
     expect(response.status).toBe(200);
     expect(response.body.character.name).toBe("Tordek Ironhand");
-    expect(response.body.character.gameData).toEqual({ ancestry: "dwarf" });
+    expect(response.body.character.gameData).toEqual({
+      ...validShadowdarkGameData,
+      ancestry: "dwarf",
+    });
     expect(kb.editWrites).toHaveLength(1);
   });
 
@@ -794,7 +799,7 @@ describe("createServer", () => {
     const response = await request(app)
       .post("/characters/tordek/edit")
       .set("Authorization", authHeader)
-      .send({ name: "Stolen Name" });
+      .send({ expectedVersion: 1, name: "Stolen Name" });
 
     expect(response.status).toBe(403);
     expect(response.body.code).toBe("FORBIDDEN");
