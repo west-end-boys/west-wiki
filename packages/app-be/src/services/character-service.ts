@@ -5,6 +5,7 @@ import type {
   CharacterLifecycleStatus,
   CreateCharacterRequest,
   EditCharacterRequest,
+  LifecycleOverrideRequest,
   RetireCharacterRequest,
 } from "../index.js";
 import { DomainError } from "../domain/domain-error.js";
@@ -194,6 +195,54 @@ export class CharacterService {
         characterId,
         name,
         gameData: request.gameData,
+      },
+      context,
+    );
+  }
+
+  async overrideCharacterLifecycle(
+    characterId: CharacterId,
+    request: LifecycleOverrideRequest,
+    context: ActorContext,
+  ): Promise<CharacterCommandResult> {
+    const character = await this.kb.getCharacter(characterId, context);
+
+    if (!character) {
+      throw new DomainError("NOT_FOUND", "Character was not found.");
+    }
+
+    const allowedTargets = new Set(["MISSING", "DEAD", "ARCHIVED"]);
+    if (!allowedTargets.has(request.lifecycleStatus)) {
+      throw new DomainError(
+        "INVALID_REQUEST",
+        "Lifecycle override must target MISSING, DEAD, or ARCHIVED.",
+        { lifecycleStatus: request.lifecycleStatus },
+      );
+    }
+
+    if (character.lifecycleStatus === request.lifecycleStatus) {
+      throw new DomainError(
+        "DOMAIN_VALIDATION_FAILED",
+        "Character is already in the requested lifecycle state.",
+        { lifecycleStatus: request.lifecycleStatus },
+      );
+    }
+
+    if (request.lifecycleStatus === "MISSING" && !character.currentLocation) {
+      throw new DomainError(
+        "DOMAIN_VALIDATION_FAILED",
+        "A missing character must retain a valid campaign location.",
+        { lifecycleStatus: character.lifecycleStatus },
+      );
+    }
+
+    const reason = request.reason?.trim();
+
+    return this.kb.recordCharacterLifecycleOverridden(
+      {
+        characterId,
+        lifecycleStatus: request.lifecycleStatus,
+        reason: reason || undefined,
       },
       context,
     );
