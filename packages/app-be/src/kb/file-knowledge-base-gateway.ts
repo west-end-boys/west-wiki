@@ -519,11 +519,23 @@ export class FileKnowledgeBaseGateway implements KnowledgeBaseGateway {
       (context.viewerRole !== "ANONYMOUS" &&
         context.userId === character.ownerUserId);
 
-    const { discoverability: _discoverability, ...detail } = character;
-    return structuredClone({
-      ...detail,
+    const detail: CharacterDetail = {
+      id: character.id,
+      version: character.version,
+      campaignId: character.campaignId,
+      ownerUserId: character.ownerUserId,
+      name: character.name,
+      lifecycleStatus: character.lifecycleStatus,
+      currentLocation: character.currentLocation
+        ? structuredClone(character.currentLocation)
+        : undefined,
+      countsAgainstRosterLimit: character.countsAgainstRosterLimit,
+      gameSystem: character.gameSystem,
       gameData: canSeeOwnerData ? character.gameData : {},
-    });
+      createdAt: character.createdAt,
+      retiredAt: character.retiredAt,
+    };
+    return structuredClone(detail);
   }
 
   private toSummary(character: InternalCharacterProjection): CharacterSummary {
