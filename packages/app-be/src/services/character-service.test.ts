@@ -38,6 +38,27 @@ const context: ActorContext = {
 
 const campaignStore = new InMemoryCampaignStore({ campaign });
 
+const validShadowdarkGameData = {
+  level: 1,
+  xp: 0,
+  ancestry: "dwarf",
+  class: "fighter",
+  stats: {
+    strength: 14,
+    dexterity: 10,
+    constitution: 13,
+    intelligence: 9,
+    wisdom: 11,
+    charisma: 8,
+  },
+  hp: 8,
+  background: "soldier",
+  alignment: "lawful",
+  talents: ["weapon mastery"],
+  title: "squire",
+  gear: ["longsword", "shield"],
+};
+
 function character(
   id: string,
   lifecycleStatus: CharacterDetail["lifecycleStatus"],
@@ -48,7 +69,7 @@ function character(
     ownerUserId: context.userId,
     name: id,
     gameSystem: "shadowdark",
-    gameData: { class: "fighter" },
+    gameData: validShadowdarkGameData,
     lifecycleStatus,
     currentLocation: lifecycleStatus === "DRAFT" ? undefined : marinsHold,
     countsAgainstRosterLimit:
@@ -102,7 +123,94 @@ describe("CharacterService", () => {
     await expect(result).rejects.toBeInstanceOf(DomainError);
     await expect(result).rejects.toMatchObject({
       code: "INVALID_GAME_DATA",
-      details: { gameSystem: "shadowdark" },
+      details: {
+        gameSystem: "shadowdark",
+        missingFields: expect.arrayContaining([
+          "level",
+          "xp",
+          "ancestry",
+          "stats",
+          "hp",
+          "background",
+          "alignment",
+          "gear",
+        ]),
+      },
+    });
+    expect(kb.activationWrites).toHaveLength(0);
+  });
+
+  it("accepts a complete 0-level Shadowdark character without class-only fields", async () => {
+    const zeroLevel = {
+      ...character("tordek", "DRAFT"),
+      gameData: {
+        level: 0,
+        xp: 0,
+        ancestry: "human",
+        stats: {
+          strength: 10,
+          dexterity: 10,
+          constitution: 10,
+          intelligence: 10,
+          wisdom: 10,
+          charisma: 10,
+        },
+        hp: 1,
+        background: "urchin",
+        alignment: "neutral",
+        gear: ["torch"],
+      },
+    };
+    const kb = new InMemoryKnowledgeBaseGateway({
+      campaign,
+      characters: [zeroLevel],
+      startingLocations: [marinsHold],
+    });
+    const service = new CharacterService(kb, campaignStore);
+
+    const result = await service.activateCharacter(
+      "tordek",
+      { startingLocationId: marinsHold.id },
+      context,
+    );
+
+    expect(result.character.lifecycleStatus).toBe("ACTIVE");
+    expect(kb.activationWrites).toHaveLength(1);
+  });
+
+  it("rejects a 1st-level Shadowdark character missing class readiness fields", async () => {
+    const incomplete = {
+      ...character("tordek", "DRAFT"),
+      gameData: {
+        level: 1,
+        xp: 0,
+        ancestry: "dwarf",
+        stats: {},
+        hp: 8,
+        background: "soldier",
+        alignment: "lawful",
+        gear: [],
+      },
+    };
+    const kb = new InMemoryKnowledgeBaseGateway({
+      campaign,
+      characters: [incomplete],
+      startingLocations: [marinsHold],
+    });
+    const service = new CharacterService(kb, campaignStore);
+
+    const result = service.activateCharacter(
+      "tordek",
+      { startingLocationId: marinsHold.id },
+      context,
+    );
+
+    await expect(result).rejects.toMatchObject({
+      code: "INVALID_GAME_DATA",
+      details: {
+        gameSystem: "shadowdark",
+        missingFields: ["class", "talents", "title"],
+      },
     });
     expect(kb.activationWrites).toHaveLength(0);
   });
