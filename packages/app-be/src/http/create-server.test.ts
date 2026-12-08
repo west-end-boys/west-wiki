@@ -47,7 +47,7 @@ function character(
     ownerUserId,
     name: id,
     gameSystem: "shadowdark",
-    gameData: {},
+    gameData: { class: "fighter" },
     lifecycleStatus,
     currentLocation: lifecycleStatus === "DRAFT" ? undefined : marinsHold,
     countsAgainstRosterLimit:
