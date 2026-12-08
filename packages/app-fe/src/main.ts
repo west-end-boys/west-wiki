@@ -1,4 +1,10 @@
-import { ApiError, api, type CampaignView, type CharacterSummary } from "./api.js";
+import {
+  ApiError,
+  api,
+  type CampaignView,
+  type CharacterDetail,
+  type CharacterSummary,
+} from "./api.js";
 
 const SESSION_KEY = "west-wiki.session-id";
 
@@ -19,6 +25,24 @@ function escapeHtml(value: string): string {
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#039;");
+}
+
+function errorMessage(error: unknown): string {
+  if (error instanceof ApiError) {
+    if (error.code === "INVALID_CREDENTIALS") {
+      return "That email and password did not match a campaign account.";
+    }
+    return error.message;
+  }
+  return "West Wiki could not reach the campaign server.";
+}
+
+function parseGameData(value: string): Record<string, unknown> {
+  const parsed: unknown = JSON.parse(value);
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    throw new Error("Character game data must be a JSON object.");
+  }
+  return parsed as Record<string, unknown>;
 }
 
 function renderLanding(message?: string): void {
@@ -110,16 +134,6 @@ async function handleLogin(form: HTMLFormElement): Promise<void> {
   }
 }
 
-function errorMessage(error: unknown): string {
-  if (error instanceof ApiError) {
-    if (error.code === "INVALID_CREDENTIALS") {
-      return "That email and password did not match a campaign account.";
-    }
-    return error.message;
-  }
-  return "West Wiki could not reach the campaign server.";
-}
-
 async function loadDashboard(sessionId: string): Promise<void> {
   app.innerHTML = `
     <main class="loading-shell" aria-live="polite">
@@ -133,7 +147,7 @@ async function loadDashboard(sessionId: string): Promise<void> {
       api.getCampaign(sessionId),
       api.getCharacters(sessionId),
     ]);
-    renderDashboard(campaign, characters);
+    renderDashboard(sessionId, campaign, characters);
   } catch (error) {
     if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
       sessionStorage.removeItem(SESSION_KEY);
@@ -157,6 +171,7 @@ async function loadDashboard(sessionId: string): Promise<void> {
 }
 
 function renderDashboard(
+  sessionId: string,
   campaign: CampaignView,
   characters: CharacterSummary[],
 ): void {
@@ -167,14 +182,18 @@ function renderDashboard(
           .map((character) => {
             const location = character.currentLocation?.name ?? "Not yet in the campaign";
             return `
-              <article class="character-card">
+              <button
+                class="character-card"
+                type="button"
+                data-character-id="${escapeHtml(character.id)}"
+              >
                 <div>
                   <p class="status">${escapeHtml(character.lifecycleStatus)}</p>
                   <h3>${escapeHtml(character.name)}</h3>
                   <p>${escapeHtml(location)}</p>
                 </div>
-                <span class="character-id">${escapeHtml(character.id)}</span>
-              </article>
+                <span class="character-action">Open →</span>
+              </button>
             `;
           })
           .join("");
@@ -195,7 +214,7 @@ function renderDashboard(
             <p class="eyebrow">${escapeHtml(campaign.gameSystem)}</p>
             <h2>My characters</h2>
           </div>
-          <button type="button" disabled>+ Create character — next</button>
+          <button id="create-character" type="button">+ Create character</button>
         </div>
         <div class="character-grid">
           ${characterCards}
@@ -208,6 +227,239 @@ function renderDashboard(
     sessionStorage.removeItem(SESSION_KEY);
     renderLanding();
   });
+
+  document.querySelector("#create-character")?.addEventListener("click", () => {
+    renderCreateDraft(sessionId);
+  });
+
+  document.querySelectorAll<HTMLElement>("[data-character-id]").forEach((element) => {
+    element.addEventListener("click", () => {
+      const characterId = element.dataset.characterId;
+      if (characterId) {
+        void loadCharacter(sessionId, characterId);
+      }
+    });
+  });
+}
+
+function renderCreateDraft(sessionId: string, message?: string): void {
+  app.innerHTML = `
+    <header class="site-header">
+      <div>
+        <p class="eyebrow">Character workshop</p>
+        <h1>Create a draft</h1>
+      </div>
+      <button id="back-to-dashboard" class="secondary" type="button">← My characters</button>
+    </header>
+
+    <main class="editor-shell">
+      <section class="panel editor-panel">
+        <p>
+          Drafts are intentionally permissive. Give the character a name and optionally
+          seed their Shadowdark data as JSON; strict validation happens when the character
+          is activated.
+        </p>
+        ${message ? `<p class="notice error">${escapeHtml(message)}</p>` : ""}
+        <form id="create-character-form">
+          <label>
+            Character name
+            <input name="name" type="text" required autofocus />
+          </label>
+          <label>
+            Game data
+            <textarea name="gameData" rows="18" spellcheck="false">{}</textarea>
+          </label>
+          <div class="form-actions">
+            <button type="submit">Create draft</button>
+            <button id="cancel-create" class="secondary" type="button">Cancel</button>
+          </div>
+        </form>
+      </section>
+    </main>
+  `;
+
+  const back = (): void => {
+    void loadDashboard(sessionId);
+  };
+  document.querySelector("#back-to-dashboard")?.addEventListener("click", back);
+  document.querySelector("#cancel-create")?.addEventListener("click", back);
+
+  const form = document.querySelector<HTMLFormElement>("#create-character-form");
+  form?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    void handleCreateDraft(sessionId, form);
+  });
+}
+
+async function handleCreateDraft(sessionId: string, form: HTMLFormElement): Promise<void> {
+  const nameInput = form.elements.namedItem("name");
+  const gameDataInput = form.elements.namedItem("gameData");
+  const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+
+  if (!(nameInput instanceof HTMLInputElement) || !(gameDataInput instanceof HTMLTextAreaElement)) {
+    return;
+  }
+
+  try {
+    const gameData = parseGameData(gameDataInput.value);
+    submit?.setAttribute("disabled", "true");
+    if (submit) submit.textContent = "Creating draft…";
+
+    const result = await api.createCharacter(sessionId, nameInput.value, gameData);
+    renderCharacterEditor(sessionId, result.character, "Draft created.");
+  } catch (error) {
+    const message = error instanceof SyntaxError
+      ? "Game data is not valid JSON."
+      : errorMessage(error);
+    renderCreateDraft(sessionId, message);
+  }
+}
+
+async function loadCharacter(sessionId: string, characterId: string): Promise<void> {
+  app.innerHTML = `
+    <main class="loading-shell" aria-live="polite">
+      <p class="eyebrow">Character ledger</p>
+      <h1>Opening character…</h1>
+    </main>
+  `;
+
+  try {
+    const character = await api.getCharacter(sessionId, characterId);
+    renderCharacterEditor(sessionId, character);
+  } catch (error) {
+    app.innerHTML = `
+      <main class="loading-shell">
+        <p class="eyebrow">Character ledger</p>
+        <h1>We could not open that character.</h1>
+        <p class="notice error">${escapeHtml(errorMessage(error))}</p>
+        <button id="back-to-dashboard" type="button">Return to my characters</button>
+      </main>
+    `;
+    document.querySelector("#back-to-dashboard")?.addEventListener("click", () => {
+      void loadDashboard(sessionId);
+    });
+  }
+}
+
+function renderCharacterEditor(
+  sessionId: string,
+  character: CharacterDetail,
+  message?: string,
+): void {
+  const editable = character.lifecycleStatus === "DRAFT";
+  const gameData = escapeHtml(JSON.stringify(character.gameData, null, 2));
+
+  app.innerHTML = `
+    <header class="site-header">
+      <div>
+        <p class="eyebrow">${escapeHtml(character.lifecycleStatus)} character</p>
+        <h1>${escapeHtml(character.name)}</h1>
+      </div>
+      <button id="back-to-dashboard" class="secondary" type="button">← My characters</button>
+    </header>
+
+    <main class="editor-shell">
+      <section class="panel editor-panel">
+        ${message ? `<p class="notice success">${escapeHtml(message)}</p>` : ""}
+        ${
+          editable
+            ? `<p>
+                 This character is still a draft, so you can freely revise player-managed
+                 character data before activation.
+               </p>`
+            : `<p class="notice">
+                 This character is <strong>${escapeHtml(character.lifecycleStatus)}</strong>.
+                 Ordinary editing stops after activation; campaign-state changes use explicit
+                 character actions.
+               </p>`
+        }
+
+        <form id="edit-character-form">
+          <label>
+            Character name
+            <input
+              name="name"
+              type="text"
+              value="${escapeHtml(character.name)}"
+              ${editable ? "" : "disabled"}
+              required
+            />
+          </label>
+
+          <label>
+            Game data
+            <textarea
+              name="gameData"
+              rows="24"
+              spellcheck="false"
+              ${editable ? "" : "disabled"}
+            >${gameData}</textarea>
+          </label>
+
+          <div class="character-meta">
+            <span>ID: ${escapeHtml(character.id)}</span>
+            <span>System: ${escapeHtml(character.gameSystem)}</span>
+          </div>
+
+          <div class="form-actions">
+            ${
+              editable
+                ? '<button type="submit">Save draft</button>'
+                : ""
+            }
+            <button id="cancel-edit" class="secondary" type="button">Back</button>
+          </div>
+        </form>
+      </section>
+    </main>
+  `;
+
+  const back = (): void => {
+    void loadDashboard(sessionId);
+  };
+  document.querySelector("#back-to-dashboard")?.addEventListener("click", back);
+  document.querySelector("#cancel-edit")?.addEventListener("click", back);
+
+  if (!editable) return;
+
+  const form = document.querySelector<HTMLFormElement>("#edit-character-form");
+  form?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    void handleEditDraft(sessionId, character, form);
+  });
+}
+
+async function handleEditDraft(
+  sessionId: string,
+  character: CharacterDetail,
+  form: HTMLFormElement,
+): Promise<void> {
+  const nameInput = form.elements.namedItem("name");
+  const gameDataInput = form.elements.namedItem("gameData");
+  const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+
+  if (!(nameInput instanceof HTMLInputElement) || !(gameDataInput instanceof HTMLTextAreaElement)) {
+    return;
+  }
+
+  try {
+    const gameData = parseGameData(gameDataInput.value);
+    submit?.setAttribute("disabled", "true");
+    if (submit) submit.textContent = "Saving…";
+
+    const result = await api.editCharacter(
+      sessionId,
+      character.id,
+      nameInput.value,
+      gameData,
+    );
+    renderCharacterEditor(sessionId, result.character, "Draft saved.");
+  } catch (error) {
+    const message = error instanceof SyntaxError
+      ? "Game data is not valid JSON."
+      : errorMessage(error);
+    renderCharacterEditor(sessionId, character, message);
+  }
 }
 
 const existingSession = sessionStorage.getItem(SESSION_KEY);
