@@ -48,7 +48,7 @@ function character(
     ownerUserId: context.userId,
     name: id,
     gameSystem: "shadowdark",
-    gameData: {},
+    gameData: { class: "fighter" },
     lifecycleStatus,
     currentLocation: lifecycleStatus === "DRAFT" ? undefined : marinsHold,
     countsAgainstRosterLimit:
@@ -79,6 +79,32 @@ describe("CharacterService", () => {
     expect(kb.activationWrites).toEqual([
       { characterId: "tordek", startingLocationId: marinsHold.id },
     ]);
+  });
+
+  it("rejects activation when required game-system data is missing without writing to the KB", async () => {
+    const draft = {
+      ...character("tordek", "DRAFT"),
+      gameData: {},
+    };
+    const kb = new InMemoryKnowledgeBaseGateway({
+      campaign,
+      characters: [draft],
+      startingLocations: [marinsHold],
+    });
+    const service = new CharacterService(kb, campaignStore);
+
+    const result = service.activateCharacter(
+      "tordek",
+      { startingLocationId: marinsHold.id },
+      context,
+    );
+
+    await expect(result).rejects.toBeInstanceOf(DomainError);
+    await expect(result).rejects.toMatchObject({
+      code: "INVALID_GAME_DATA",
+      details: { gameSystem: "shadowdark" },
+    });
+    expect(kb.activationWrites).toHaveLength(0);
   });
 
   it("rejects activation when the roster is full without writing to the KB", async () => {
