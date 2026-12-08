@@ -1,0 +1,57 @@
+import { describe, expect, it, vi } from "vitest";
+import type { NextFunction, Request, Response } from "express";
+
+import { requireRole } from "./require-role.js";
+
+function responseStub(): Response {
+  const res = {
+    status: vi.fn(),
+    json: vi.fn(),
+  } as unknown as Response;
+  vi.mocked(res.status).mockReturnValue(res);
+  return res;
+}
+
+describe("requireRole", () => {
+  it("allows a role at the required rank", () => {
+    const req = {
+      viewerContext: { userId: "gm-1", viewerRole: "GM" },
+    } as Request;
+    const res = responseStub();
+    const next = vi.fn() as NextFunction;
+
+    requireRole("GM")(req, res, next);
+
+    expect(next).toHaveBeenCalledOnce();
+    expect(res.status).not.toHaveBeenCalled();
+  });
+
+  it("allows a higher role than the required rank", () => {
+    const req = {
+      viewerContext: { userId: "admin-1", viewerRole: "ADMINISTRATOR" },
+    } as Request;
+    const res = responseStub();
+    const next = vi.fn() as NextFunction;
+
+    requireRole("GM")(req, res, next);
+
+    expect(next).toHaveBeenCalledOnce();
+    expect(res.status).not.toHaveBeenCalled();
+  });
+
+  it("rejects a lower role", () => {
+    const req = {
+      viewerContext: { userId: "player-1", viewerRole: "PLAYER" },
+    } as Request;
+    const res = responseStub();
+    const next = vi.fn() as NextFunction;
+
+    requireRole("GM")(req, res, next);
+
+    expect(next).not.toHaveBeenCalled();
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(res.json).toHaveBeenCalledWith(
+      expect.objectContaining({ code: "FORBIDDEN" }),
+    );
+  });
+});
