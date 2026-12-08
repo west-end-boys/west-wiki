@@ -282,7 +282,7 @@ Exactly when a provisional call should create the blocking expedition commitment
 
 Steps 5 and 6 reflect a trust-but-verify posture: contributions are recorded rather than queued, and the tracked history is what makes that safe. See [ADR 004 (system)](../adr/004-fact-model-veracity-and-visibility.md).
 
-Players asserting facts about their own characters, and recording world claims as rumors, do not pass through this workflow at all. Whether the GM's promotion queue is a KB `ProposedChange` entity or a view over rumor-tagged facts is still open.
+Players asserting facts about their own characters, and recording world claims as rumors, do not pass through this workflow at all. The GM's queue of unverified claims is a view over rumors; there is no separate `ProposedChange` entity.
 
 ## Natural-Language Intents
 

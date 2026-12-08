@@ -217,6 +217,7 @@ Initial campaign-knowledge visibility levels are:
 
 - `PUBLIC` - visible to anonymous visitors;
 - `CAMPAIGN` - visible to authenticated campaign members;
+- `OWNER` - visible to the player who owns the subject, such as their own character, and to GMs. The UI does not offer `OWNER` for a subject with no owner; if it occurs, it is treated as `GM_ONLY`;
 - `GM_ONLY` - visible only to authorized GMs.
 
 The application must never rely on client-side filtering to protect GM-only content.

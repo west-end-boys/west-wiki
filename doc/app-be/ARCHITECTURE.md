@@ -81,6 +81,8 @@ HTTP GET
   -> app-be maps projection to response DTO
 ```
 
+Command validation reads the KB in the system context, which includes entries hidden from the caller; only viewer-context projections are mapped to responses or used to build anything a person sees. See [ADR 006 (system)](../adr/006-kb-app-wire-contract.md).
+
 Projected read models include Character and Location. Campaign, adventure opportunities, calls to adventure, commitments, and GM availability are application-owned and are read from the application's own store; availability is derived by the application from its commitments plus the projected character state.
 
 The application should not reconstruct domain state by reading raw KB events unless a dedicated history/provenance use case explicitly requires event-level data.
@@ -231,7 +233,7 @@ Client-side filtering is not a security boundary in either case.
 
 Application records reference KB entity identifiers, and KB entities may reference application identifiers -- `Character.ownerUserId`, an expedition report's links to its expedition and participants.
 
-The application guarantees that identifiers it issues are persistent and stable: once issued, never reused and never changed. The KB stores identifiers, not foreign keys. Neither store enforces referential integrity against the other, and a cross-boundary operation spans two stores with no shared transaction; failure semantics are an open question in [ADR 002 (system)](../adr/002-application-owned-identity-and-scheduling-state.md).
+The application guarantees that identifiers it issues are persistent and stable: once issued, never reused and never changed. The KB stores identifiers, not foreign keys. Neither store enforces referential integrity against the other, and a cross-boundary operation spans two stores with no shared transaction; the application waits for the KB's success response and undoes its own write if the KB assertion fails -- see [ADR 002 (system)](../adr/002-application-owned-identity-and-scheduling-state.md) Amendments.
 
 ## Character State Authority
 

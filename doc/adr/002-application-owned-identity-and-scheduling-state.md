@@ -169,6 +169,21 @@ this decision was drafted. Both were settled on 2026-09-15 and are recorded unde
 
 ---
 
+## Amendments
+
+**2026-12-08. Open question 1, cross-boundary failure semantics, resolved: compensate.** The
+application waits for the KB's success response to each assertion that accompanies an application
+write. If the KB rejects the assertion or is unavailable, the application undoes its own write, so
+neither store holds half an operation.
+
+**Timeouts: KB writes are idempotent.** A KB call that times out is neither a success nor a failure,
+and undoing the application write then could discard a change the KB did record. Every KB write
+therefore carries an idempotency key the application supplies. Repeating a write with the same key
+records nothing new and returns the original outcome. On a timeout the application retries with the
+same key, and undoes its own write only when the KB reports a definite failure.
+
+---
+
 ## Guiding Principle
 
 **The KB is the system of record for the campaign world; the application is the system of record

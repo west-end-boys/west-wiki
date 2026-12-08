@@ -50,6 +50,7 @@ doc/
   contract/
     API.md               HTTP API conventions app-be exposes to its clients.
     KB-PROJECTIONS.md    KB/app boundary: entity ownership and KB projection shapes. Points at packages/contract.
+    KB-API.md            KB/app boundary: operations -- appending entries, read contexts, reads.
   kb/
     REQUIREMENTS.md
     PRIOR-ART.md         Comparison axes and evaluations of existing products and projects.
@@ -157,8 +158,8 @@ assuming one application per repo. Three resolutions apply here:
 
 **1. Per-layer documents resolve by the task's area.** A task labelled `area:kb` reads `doc/kb/*`; a
 task labelled `area:app` reads `doc/app-be/*`, or `doc/app-fe/*` for front-end work.
-A task labelled `area:contract` reads `doc/contract/API.md`, `doc/contract/KB-PROJECTIONS.md`, and
-both layers' `SPECS.md`. When
+A task labelled `area:contract` reads `doc/contract/API.md`, `doc/contract/KB-PROJECTIONS.md`,
+`doc/contract/KB-API.md`, and both layers' `SPECS.md`. When
 area is ambiguous, ask rather than guess.
 
 **2. The phase plan is retired; GitHub milestones are authoritative.** autocode's planning workflow

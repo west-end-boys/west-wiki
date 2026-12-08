@@ -1,15 +1,14 @@
 # ADR 005: Map Data Ownership and the Location Taxonomy
 
 **Scope:** System-wide (entity ownership; contract surface; map presentation)
-**Status:** Proposed
+**Status:** Accepted (2026-12-08)
 **Authors:** @deastland0423
 **Reviewers:** @benjaminbradley
 **Date:** 2026-11-15
 
-> **Draft.** This records a design direction reached while transcribing the surface map, not a
-> settled boundary. Ownership of the baseline grid is provisional and turns on an unanswered
-> question about fog of war (Open Question 1); its physical storage is undecided; and the taxonomy
-> below is expected to move as locations are actually populated.
+> **Accepted 2026-12-08.** Both owners agreed that hexes, including the baseline board, are
+> KB-owned (Open Question 1). The location taxonomy below is still expected to move as locations
+> are actually populated.
 
 ---
 
@@ -45,7 +44,7 @@ redaction?* -- splits it three ways:
 
 | Data | Owner | Why |
 |---|---|---|
-| **The baseline board** -- the grid as transcribed from the poster | **app** (provisional -- see Open Question 1) | One-time bulk import. Total: every hex has terrain, always. Uniform provenance, no historical interest. |
+| **The baseline board** -- the grid as transcribed from the poster | **KB**, as a seed | One-time bulk import that seeds the KB. Total: every hex has terrain, always. Hexes are part of the description of the world, and their coordinates never change. |
 | **Changes to the board** -- terrain, connections or borders altered by play | **KB** | Singular, attributed, datable. May be rumoured before confirmed, and known to some viewers and not others. |
 | **The contents** -- that a location exists, where it sits, what is known about it | **KB** | Changes through play. Attributed, retractable, redacted per viewer. |
 | **The affordances** -- what the rules let a character do there | **app**, as campaign configuration | Campaign rules, not world facts. Nobody retracts them or asks who asserted them. |
@@ -71,8 +70,8 @@ state.
 
 **This part is decided, not sketched.** Whatever holds the board must have a write path from the
 day it ships. A map baked into a front-end asset that no back-end write can reach is the one
-genuinely irreversible mistake available here; where the baseline lives and who composes it with
-its changes are both movable later.
+genuinely irreversible mistake available here. The KB holds both the baseline and its changes,
+and composes them.
 
 **The affordances are already misfiled, and the code shows it.** `allowsCharacterActivation` is
 consumed by `CharacterService.activateCharacter` (`packages/app-be/src/services/character-service.ts:83`)
@@ -87,13 +86,9 @@ here is what the rules let you do there*.
 
 ### A location carries its position
 
-The `Location` projection gains a hex reference. The location entity stays KB-owned; the hex it
-names belongs to the app-owned board, so the reference crosses the boundary.
-
-[ADR 002](002-application-owned-identity-and-scheduling-state.md) §Cross-layer references already permits this, and in
-the direction already in use -- `Character.ownerUserId` is a KB entity referencing an app
-identifier. The requirement it imposes is that board coordinates are stable and never reused,
-which holds trivially: they are grid positions on a painted poster.
+The `Location` projection gains a hex reference. Both the location and the hex it names are
+KB-owned, so the reference stays inside the KB. Hex coordinates are permanent: they are grid
+positions on a painted poster.
 
 ### Location kind and settlement scale are two axes
 
@@ -144,16 +139,16 @@ only `enum` among roughly ten closed vocabularies in `index.ts`; every other one
 
 - **`KB-PROJECTIONS.md`'s `Location` shape changes.** It gains a hex reference, loses
   `allowsCharacterActivation` (and possibly `isSafe` -- see Open Questions) to the app side, and
-  its `type` becomes the two-armed union. This is the table's own territory, so it needs
-  @benjaminbradley's agreement before the contract is edited.
+  its `type` becomes the two-armed union. Applied to the contract on acceptance.
 - **`LocationType` is replaced** in `packages/app-be/src/index.ts`, and `LocationSummary` stops
   carrying an affordance the KB supplies. The starting-location filtering in
   `in-memory-knowledge-base-gateway.ts` moves app-side, which overlaps the work already filed as
   issue #36.
-- **The board needs a home.** Declaring it app-owned static reference data does not say whether it
-  lives in a file, a table, or a served asset. The JSON stays the source of truth meanwhile.
-- **`data/maps/README.md` needs correcting.** Its "Locations" section currently says `Location` is
-  KB-owned per ADR 002 full stop, which this ADR refines into a three-way split.
+- **The transcription seeds the KB.** `data/maps/western-reaches-surface.json` is the seed source
+  until the KB exists to load it. After seeding, terrain, connections, and region extents are KB
+  facts.
+- **`data/maps/README.md` is corrected** to describe the transcription as the KB's seed and to
+  separate world facts from app-owned affordances.
 - **The `locations` array in the map JSON is a staging format**, not a canonical record -- the
   README already says so, and this ADR is the reason why.
 - **Reading a hex is a composition, not a lookup.** Every consumer of terrain, connections or
@@ -167,24 +162,12 @@ only `enum` among roughly ten closed vocabularies in `index.ts`; every other one
 
 ## Open Questions
 
-1. **Who owns the baseline, and therefore who composes it with its changes.** This is the live
-   question and the ownership table above is provisional on it. Two coherent answers:
-
-   - **App baseline, KB changes.** The app holds the transcription and layers KB-recorded changes
-     over it. Keeps 4,736 provenance-free hexes out of the fact store, and lets an anonymous
-     viewer be served a map without a KB projection.
-   - **KB seed.** The transcription seeds the KB and terrain is projected like any other fact.
-     One owner for "what is the terrain at 4029", no join, and viewer resolution comes free.
-
-   **It turns on whether fog of war covers terrain or only contents.** If players see the whole
-   landform up front -- the painted poster is on the wall -- terrain is common knowledge and the
-   first answer is clean. If players fill in terrain as they travel, the map *is* viewer-resolved
-   world knowledge, which is the KB's job description, and the second is right. Decide the table
-   question first; this follows from it.
-
-2. **Where the baseline physically lives.** File, database table, or served asset; and whether the
-   app serves it through the API or the front end fetches it directly. Independent of ownership,
-   and the current JSON is explicitly a stopgap.
+1. **Who owns the baseline, and therefore who composes it with its changes.** Answered
+   2026-12-08: the KB, seeded from the transcription. Hexes are part of the description of the
+   world state, and the coordinate system will not change. Whether fog of war covers terrain is now
+   a visibility question within the KB rather than an ownership question.
+2. **Where the baseline physically lives.** Answered by 1: in the KB, with the JSON as its seed
+   source. The front end receives map data through the same projection path as other world state.
 3. **Hex identity in the contract.** The map JSON stores `x` as the column multiplied by 100, a
    transcription convenience. A contract-level hex reference should probably be a single opaque id
    or a plain `{column, row}` pair rather than inheriting that artifact.

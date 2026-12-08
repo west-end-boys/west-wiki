@@ -1,13 +1,13 @@
 # KB Projection Contract
 
 Status: Draft  
-Last updated: November 17, 2026
+Last updated: December 8, 2026
 
 ## Purpose
 
 This document defines the campaign-world entities the Knowledge Base owns and the shape of the projections it provides to the application backend.
 
-It is normative prose for the KB/app boundary. Executable types live under `packages/`; this document describes what they mean and who owns them. [`doc/contract/API.md`](API.md) covers the HTTP conventions `app-be` exposes to its own clients, which is a separate concern.
+It is normative prose for the KB/app boundary. Executable types live under `packages/`; this document describes what they mean and who owns them. The operations that append entries and read these projections are in [`KB-API.md`](KB-API.md). [`doc/contract/API.md`](API.md) covers the HTTP conventions `app-be` exposes to its own clients, which is a separate concern.
 
 The KB is an event-sourced fact store. Nothing described here is a mutable record. Each shape below is a current-state projection derived from the event log and resolved for a specific viewer role. See [ADR 001](../adr/001-event-sourced-fact-store.md), [ADR 002](../adr/002-application-owned-identity-and-scheduling-state.md), [ADR 004](../adr/004-fact-model-veracity-and-visibility.md), and [`doc/kb/REQUIREMENTS.md`](../kb/REQUIREMENTS.md).
 
@@ -20,9 +20,9 @@ The KB is an event-sourced fact store. Nothing described here is a mutable recor
 | Character | KB | Projection; lifecycle and location asserted by app workflows |
 | Region | KB | Parent of Location |
 | Location | KB | Child of Region; adventure geography |
+| Hex | KB | Cell of the world map; coordinates are permanent |
 | GMRegionAuthorization | KB | Write-authority policy: which regions a GM may assert facts about |
 | ExpeditionReport | KB | Original human submission, retained unchanged |
-| ProposedChange | KB | Under review -- may be removed entirely; see Open Items |
 | User | app | Identity and authentication |
 | CampaignMembership | app | Role assignment; see [ADR 004 (app)](../app-be/adr/004-role-based-permission-tiers.md) |
 | Campaign | app | Configuration and campaign rules, not world state |
@@ -46,7 +46,7 @@ Both directions are permitted. The application guarantees that identifiers it is
 
 These apply to every shape below.
 
-**Viewer role is a parameter of every read.** Roles are the tiers defined in [ADR 004 (app)](../app-be/adr/004-role-based-permission-tiers.md): `ANONYMOUS` < `PLAYER` < `GM` < `ADMINISTRATOR`, each including everything below it. The KB accepts the actor context `app-be` supplies rather than re-establishing identity; both layers are inside one trust boundary.
+**Every read takes a read context.** Either a viewer -- one of the tiers defined in [ADR 004 (app)](../app-be/adr/004-role-based-permission-tiers.md), `ANONYMOUS` < `PLAYER` < `GM` < `ADMINISTRATOR`, each including everything below it, plus a member's identity, which `OWNER` visibility depends on -- or the system context, which sees every entry and is used only to validate application workflows. See [`KB-API.md`](KB-API.md). The KB accepts the actor context `app-be` supplies rather than re-establishing identity; both layers are inside one trust boundary.
 
 **Every projected value carries provenance.** A projected attribute is not a bare value. It is a value plus the entry that produced it:
 
@@ -55,11 +55,17 @@ These apply to every shape below.
 - the author, and whether an LLM was involved in producing the content;
 - the timestamp;
 - the veracity qualifier -- `CANON` or `RUMOR`;
-- the source -- direct GM action, player submission, expedition report, or application workflow.
+- the source -- direct GM action, player submission, expedition report, application workflow, or import.
+
+Where an entry's effect is visible to the viewer but its detail is not, the envelope carries only the entry id, the timestamp, and the veracity; the author, source, and detail are withheld.
 
 Provenance is required by [ADR 001](../adr/001-event-sourced-fact-store.md) and `doc/kb/REQUIREMENTS.md`. The attribute lists below name the *values* a projection carries; each arrives wrapped in this envelope. The executable types under `packages/` define the envelope once rather than repeating it per field.
 
 **Visibility has three states.** Under [ADR 004](../adr/004-fact-model-veracity-and-visibility.md) as amended, each entry has an effect visibility and a detail visibility. A projection therefore distinguishes three states for an entry: fully visible; effect visible with detail and provenance redacted; and hidden. The middle state is a shape the contract must express, not an omission. A hidden entry is omitted entirely -- the viewer receives no trace of it, in current state or in history.
+
+**Entities have discoverability.** A viewer sees an entry only if they can also discover its entity; an entity they cannot discover reads as not found. Draft characters are discoverable only to their owner and GMs until activation. See [ADR 006](../adr/006-kb-app-wire-contract.md).
+
+**Every projection carries its entity's version** -- the log position of the latest entry about it -- so a client can send it back as an expected version when writing.
 
 ## Projections
 
@@ -77,7 +83,7 @@ Values:
 - `currentLocation` -- embedded location projection, undefined for drafts
 - `countsAgainstRosterLimit` -- derived from `lifecycleStatus`
 - `gameSystem`
-- `gameData`
+- `gameData` -- folded from JSON Merge Patches ([ADR 006](../adr/006-kb-app-wire-contract.md)); the provenance of each value is the patch that last set it
 - `createdAt`
 - `retiredAt`
 
@@ -114,15 +120,22 @@ Values:
 
 - `id`
 - `regionId`
+- `hex` -- the hex the location sits on; the identifier's format is [ADR 005](../adr/005-map-data-ownership-and-location-taxonomy.md) Open Question 3
 - `name`
-- `type`
-- `isSafe`
-- `allowsCharacterActivation`
-- `visibility`
+- `kind` -- `settlement` or `point-of-interest`
+- `scale` -- settlements only: `city-state`, `city`, `town`, or `village`
+- `isSafe` -- may move to the application with the other affordances; ADR 005 Open Question 4
+- `discoverability`
 
-Possible types include settlement, dungeon, landmark, route, and wilderness site.
+The kind is decided by affordance, not appearance. A settlement is somewhere a character can perform downtime, shop, and travel from or to; a point of interest is somewhere to explore, investigate, or raise a call to adventure about. A hostile orc town is a point of interest that happens to have residents.
 
-A location carries both public and GM-only knowledge. `visibility` on the projection reflects the entity's own discoverability; individual facts about a location carry their own visibility and veracity and are resolved per viewer, so two viewers may receive different descriptions of the same location.
+What the rules let a character do at a location -- such as activating a new character there -- is campaign configuration owned by the application, not a projected value. See [ADR 005](../adr/005-map-data-ownership-and-location-taxonomy.md).
+
+A location carries both public and GM-only knowledge. `discoverability` is the entity's own, as under Projection Conventions; individual facts about a location carry their own visibility and veracity and are resolved per viewer, so two viewers may receive different descriptions of the same location.
+
+### Hex
+
+A cell of the world map. Its terrain, connections, and region membership are world state that changes through play, and facts about them carry veracity and visibility like any other. The transcription under `data/maps/` seeds it. Coordinates never change, so a hex's identity is permanent. The projection shape is not yet defined; see [ADR 005](../adr/005-map-data-ownership-and-location-taxonomy.md).
 
 ### GMRegionAuthorization
 
@@ -136,30 +149,22 @@ The KB is checking domain authority, not identity: it accepts `app-be`'s stateme
 
 Stores the original human-submitted account unchanged and links it to the relevant expedition, authors, participants, and locations. The expedition and participant links are application identifiers.
 
-The report is the source document from which proposed changes are extracted. It is never rewritten; corrections to what it claimed are recorded as new facts that supersede the ones it produced.
-
-### ProposedChange
-
-Under [ADR 004](../adr/004-fact-model-veracity-and-visibility.md), player claims about the world are no longer held outside the record awaiting approval -- they enter the log immediately with a `RUMOR` veracity qualifier, and a GM promotes them by asserting canon.
-
-LLM extractions from expedition reports also enter directly as `RUMOR` rather than waiting for approval. Nothing is held pending review any more.
-
-What remains is a GM's *view* of unverified claims awaiting promotion to canon, which looks like a query over rumor-tagged facts rather than a stored entity. Whether `ProposedChange` survives at all is Open Item 1.
+The report is the source document from which rumors are extracted. It is never rewritten; corrections to what it claimed are recorded as new facts that supersede the ones it produced.
 
 ## Open Items
 
-1. **Is `ProposedChange` still an entity at all?** Nothing is held pending approval any more -- see above and [ADR 004](../adr/004-fact-model-veracity-and-visibility.md) Open Question 2. Listed as KB-owned in the table pending that decision; leaning toward removing it.
+1. **Attribute lists above are inherited as drafts.** They were written as "possible attributes" before the ownership split and have not been re-validated against the KB's fact-type model. Expect them to change as fact types are registered.
 
-2. **Attribute lists above are inherited as drafts.** They were written as "possible attributes" before the ownership split and have not been re-validated against the KB's fact-type model. Expect them to change as fact types are registered.
-
-3. **The redacted-detail projection shape is described but not designed.** The three-state value described under Projection Conventions needs a concrete type in `packages/contract` before the first viewer-differentiated projection is built.
-
-4. **Cross-boundary failure semantics.** Carried from [ADR 002](../adr/002-application-owned-identity-and-scheduling-state.md) Open Question 1: an app write plus a KB assertion is two stores and no shared transaction.
+2. **The redacted-detail projection shape is described but not designed.** The three-state value described under Projection Conventions needs a concrete type in `packages/contract` before the first viewer-differentiated projection is built.
 
 ## Resolved
 
-Recorded so they are not re-litigated. All settled 2026-09-15.
+Recorded so they are not re-litigated. Settled 2026-09-15 unless dated otherwise.
 
+- **Hex ownership** -- KB, settled 2026-12-08. Hexes are part of the description of the world, and the coordinate system will not change. This answers [ADR 005](../adr/005-map-data-ownership-and-location-taxonomy.md) Open Question 1 as "KB seed".
+
+- **`ProposedChange`** -- removed 2026-12-08. Rumors are facts attached to the entities they concern; a GM's view of unverified claims is a query over them. See [ADR 004](../adr/004-fact-model-veracity-and-visibility.md) Amendments.
+- **Cross-boundary failure semantics** -- settled 2026-12-08: the application undoes its own write if the KB assertion fails. See [ADR 002](../adr/002-application-owned-identity-and-scheduling-state.md) Amendments.
 - **Region ownership** -- KB, as the parent of Location. Previously inferred; now stated.
 - **Campaign ownership** -- app. Campaign is configuration, not world state. `API.md` corrected.
 - **Expedition ownership** -- app. `CallToAdventure` is the coordination record; its outcome reaches the KB as an `ExpeditionReport`.

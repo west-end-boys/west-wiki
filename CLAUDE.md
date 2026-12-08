@@ -43,7 +43,7 @@ Tasks carry an `area:*` label. Route documentation reads accordingly:
 |---|---|
 | `area:kb` | `doc/kb/REQUIREMENTS.md`, `doc/kb/ARCHITECTURE.md`, `doc/kb/SPECS.md` |
 | `area:app` | `doc/app-be/REQUIREMENTS.md`, `doc/app-be/ARCHITECTURE.md`, `doc/app-be/SPECS.md`; plus `doc/app-fe/*` for front-end work |
-| `area:contract` | `doc/contract/API.md`, `doc/contract/KB-PROJECTIONS.md`, both apps' `SPECS.md` |
+| `area:contract` | `doc/contract/API.md`, `doc/contract/KB-PROJECTIONS.md`, `doc/contract/KB-API.md`, both apps' `SPECS.md` |
 
 `area:app` covers both back end and front end for now; read the `app-be` documents unless the task
 is front-end work. Split it into `area:app-be` / `area:app-fe` when `doc/app-fe/` and
@@ -126,7 +126,7 @@ ANONYMOUS (0) < PLAYER (1) < GM (2) < ADMINISTRATOR (3)
 
 - **Anonymous** — no membership record; public read-only access to non-private content
 - **Player** — manages own characters, browses opportunities, joins expeditions, records rumors
-- **GM** — everything a Player can do, plus: controls canon, approves proposals, publishes
+- **GM** — everything a Player can do, plus: controls canon, curates rumors, publishes
   availability, runs authorized regions
 - **Administrator** — everything a GM can do, plus: campaign settings, roster limits, regions,
   role assignment
