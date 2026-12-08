@@ -186,7 +186,14 @@ export class FileKnowledgeBaseGateway implements KnowledgeBaseGateway {
       ],
     });
 
-    return this.commandResult(characterId, context, batch.entries);
+    const created = batch.entries.find(
+      (entry): entry is EntityCreatedEntry => entry.kind === "EntityCreated",
+    );
+    if (!created) {
+      throw new Error("Character creation batch did not create an entity.");
+    }
+
+    return this.commandResult(created.entityId, context, batch.entries);
   }
 
   async recordCharacterEdited(
