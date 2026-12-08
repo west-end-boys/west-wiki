@@ -1,3 +1,4 @@
+import { DomainError } from "../domain/domain-error.js";
 import type {
   CampaignView,
   CharacterCommandResult,
@@ -112,6 +113,7 @@ export class InMemoryKnowledgeBaseGateway implements KnowledgeBaseGateway {
 
     const updated: CharacterDetail = {
       ...character,
+      version: character.version + 1,
       lifecycleStatus: "ACTIVE",
       currentLocation: structuredClone(location),
       countsAgainstRosterLimit: true,
@@ -166,8 +168,14 @@ export class InMemoryKnowledgeBaseGateway implements KnowledgeBaseGateway {
     this.editWrites.push(structuredClone(input));
 
     if (character.version !== input.expectedVersion) {
-      throw new Error(
-        `Version conflict for ${input.characterId}: expected ${input.expectedVersion}, got ${character.version}`,
+      throw new DomainError(
+        "KB_CONFLICT",
+        "The character changed after it was loaded.",
+        {
+          characterId: input.characterId,
+          expectedVersion: input.expectedVersion,
+          actualVersion: character.version,
+        },
       );
     }
 
@@ -200,6 +208,7 @@ export class InMemoryKnowledgeBaseGateway implements KnowledgeBaseGateway {
     const previousStatus = character.lifecycleStatus;
     const updated: CharacterDetail = {
       ...character,
+      version: character.version + 1,
       lifecycleStatus: input.lifecycleStatus,
       countsAgainstRosterLimit: input.lifecycleStatus === "MISSING",
     };
@@ -241,6 +250,7 @@ export class InMemoryKnowledgeBaseGateway implements KnowledgeBaseGateway {
 
     const updated: CharacterDetail = {
       ...character,
+      version: character.version + 1,
       lifecycleStatus: "RETIRED",
       currentLocation: structuredClone(location),
       countsAgainstRosterLimit: false,
