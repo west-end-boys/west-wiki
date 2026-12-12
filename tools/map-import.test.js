@@ -15,7 +15,6 @@ import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
-const TSX = join(ROOT, "node_modules/.bin/tsx");
 
 let dir;
 let mapPath;
@@ -46,7 +45,7 @@ afterAll(() => rmSync(dir, { recursive: true, force: true }));
 const run = (body) => {
   const file = join(dir, "corrections.txt");
   writeFileSync(file, body);
-  const r = spawnSync(TSX, ["tools/map-import.ts", file, "--map", mapPath], {
+  const r = spawnSync(process.execPath, ["tools/map-import.ts", file, "--map", mapPath], {
     cwd: ROOT,
     encoding: "utf8",
   });
@@ -90,7 +89,7 @@ describe("map-import terrain validation", () => {
 
   it("should leave the map untouched on a dry run", () => {
     run("[terrain]\ncanyon: 323\n");
-    const after = spawnSync(TSX, ["tools/map-import.ts", "--dump-regions", "--map", mapPath], {
+    const after = spawnSync(process.execPath, ["tools/map-import.ts", "--dump-regions", "--map", mapPath], {
       cwd: ROOT,
       encoding: "utf8",
     });

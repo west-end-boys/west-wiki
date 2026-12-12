@@ -16234,7 +16234,7 @@
       "x": 3600,
       "y": 31,
       "regionId": "gloaming",
-      "terrain": "forest"
+      "terrain": "swamp"
     },
     {
       "x": 3600,
@@ -17122,7 +17122,7 @@
       "x": 3800,
       "y": 31,
       "regionId": "gloaming",
-      "terrain": "forest"
+      "terrain": "swamp"
     },
     {
       "x": 3800,
@@ -17998,7 +17998,7 @@
       "x": 4000,
       "y": 29,
       "regionId": "gloaming",
-      "terrain": "forest"
+      "terrain": "swamp"
     },
     {
       "x": 4000,
@@ -19306,7 +19306,7 @@
       "x": 4300,
       "y": 24,
       "regionId": "gloaming",
-      "terrain": "forest"
+      "terrain": "swamp"
     },
     {
       "x": 4300,
@@ -20218,7 +20218,7 @@
       "x": 4500,
       "y": 28,
       "regionId": "gloaming",
-      "terrain": "forest"
+      "terrain": "swamp"
     },
     {
       "x": 4500,
@@ -28982,6 +28982,149 @@
   ],
   "locations": [
     {
+      "id": "shattered-tower",
+      "name": "Shattered Tower",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 3000,
+        "y": 23
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "drusillas-hut",
+      "name": "Drusilla's Hut",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 3000,
+        "y": 27
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "mossy-menhirs",
+      "name": "Mossy Menhirs",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 3000,
+        "y": 29
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "marker-stone",
+      "name": "Marker Stone",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 3100,
+        "y": 24
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "troll-cave",
+      "name": "Troll Cave",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 3100,
+        "y": 30
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "wardenwood",
+      "name": "Wardenwood",
+      "kind": "settlement",
+      "scale": "village",
+      "hex": {
+        "x": 3200,
+        "y": 28
+      },
+      "visibleTo": "ANONYMOUS",
+      "isSafe": true,
+      "allowsCharacterActivation": false
+    },
+    {
+      "id": "outlaw-camp",
+      "name": "Outlaw Camp",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 3400,
+        "y": 30
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "bittermold-keep",
+      "name": "Bittermold Keep",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 3600,
+        "y": 23
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "uncle-grigor",
+      "name": "Uncle Grigor",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 3600,
+        "y": 31
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "stone-circle",
+      "name": "Stone Circle",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 3700,
+        "y": 28
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "haldrins-tower",
+      "name": "Haldrin's Tower",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 3800,
+        "y": 26
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "barrow-mounds",
+      "name": "Barrow Mounds",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 3800,
+        "y": 31
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "mushroom-grove",
+      "name": "Mushroom Grove",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 3900,
+        "y": 23
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "bone-cave",
+      "name": "Bone Cave",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 3900,
+        "y": 24
+      },
+      "visibleTo": "GM"
+    },
+    {
       "id": "marins-hold",
       "name": "Marin's Hold",
       "kind": "settlement",
@@ -28995,12 +29138,102 @@
       "allowsCharacterActivation": true
     },
     {
+      "id": "boot-hill",
+      "name": "Boot Hill",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 4100,
+        "y": 26
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "stilt-orc-village",
+      "name": "Stilt Orc Village",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 4100,
+        "y": 31
+      },
+      "visibleTo": "GM"
+    },
+    {
       "id": "myre-castle-ruins",
       "name": "Myre Castle Ruins",
       "kind": "point-of-interest",
       "hex": {
         "x": 4200,
         "y": 29
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "ancient-cairn",
+      "name": "Ancient Cairn",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 4300,
+        "y": 22
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "the-mud-pit",
+      "name": "The Mud Pit",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 4300,
+        "y": 24
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "greywall-priory",
+      "name": "Greywall Priory",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 4300,
+        "y": 27
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "the-wolf-cave",
+      "name": "The Wolf Cave",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 4300,
+        "y": 30
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "cultist-camp",
+      "name": "Cultist Camp",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 4400,
+        "y": 25
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "corrupted-henge",
+      "name": "Corrupted Henge",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 4400,
+        "y": 31
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "the-vile-well",
+      "name": "The Vile Well",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 4500,
+        "y": 28
       },
       "visibleTo": "GM"
     }

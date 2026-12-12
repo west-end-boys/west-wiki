@@ -74,7 +74,9 @@ function runImport(text, apply) {
       const file = join(dir, "corrections.txt");
       await writeFile(file, text, "utf8");
       const args = ["tools/map-import.ts", file, ...(apply ? ["--apply"] : []), "--map", MAP_REL];
-      const child = spawn(resolve(ROOT, "node_modules/.bin/tsx"), args, { cwd: ROOT });
+      // The running node, not node_modules/.bin/tsx: Node strips TypeScript types
+      // itself, and the .bin shim is a shell script Windows cannot spawn.
+      const child = spawn(process.execPath, args, { cwd: ROOT });
       let out = "", err = "";
       child.stdout.on("data", (c) => (out += c));
       child.stderr.on("data", (c) => (err += c));

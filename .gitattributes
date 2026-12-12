@@ -1,0 +1,8 @@
+# LF everywhere, on every platform. The repo is developed on macOS and Windows;
+# without this, a Windows checkout with core.autocrlf=true gets CRLF while
+# tools such as map-import write LF, and the working tree ends up mixed.
+* text=auto eol=lf
+
+*.jpg binary
+*.pdf binary
+*.png binary
