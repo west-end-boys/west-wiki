@@ -16234,7 +16234,7 @@
       "x": 3600,
       "y": 31,
       "regionId": "gloaming",
-      "terrain": "forest"
+      "terrain": "swamp"
     },
     {
       "x": 3600,
@@ -17122,7 +17122,7 @@
       "x": 3800,
       "y": 31,
       "regionId": "gloaming",
-      "terrain": "forest"
+      "terrain": "swamp"
     },
     {
       "x": 3800,
@@ -17998,7 +17998,7 @@
       "x": 4000,
       "y": 29,
       "regionId": "gloaming",
-      "terrain": "forest"
+      "terrain": "swamp"
     },
     {
       "x": 4000,
@@ -19306,7 +19306,7 @@
       "x": 4300,
       "y": 24,
       "regionId": "gloaming",
-      "terrain": "forest"
+      "terrain": "swamp"
     },
     {
       "x": 4300,
@@ -20218,7 +20218,7 @@
       "x": 4500,
       "y": 28,
       "regionId": "gloaming",
-      "terrain": "forest"
+      "terrain": "swamp"
     },
     {
       "x": 4500,
