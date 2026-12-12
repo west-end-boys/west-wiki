@@ -309,9 +309,9 @@ makes a mistake in the middle of a column effectively invisible. It is a dry
 run unless passed `--apply`.
 
 ```bash
-npx tsx tools/map-import.ts --dump-regions 0-8   # current state, as runs
-npx tsx tools/map-import.ts corrections.txt      # preview
-npx tsx tools/map-import.ts corrections.txt --apply
+node tools/map-import.ts --dump-regions 0-8   # current state, as runs
+node tools/map-import.ts corrections.txt      # preview
+node tools/map-import.ts corrections.txt --apply
 ```
 
 Region data compresses heavily - one line per column rather than one entry per

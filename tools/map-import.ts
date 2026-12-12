@@ -3,8 +3,8 @@
  * list.
  *
  * Usage:
- *   npx tsx tools/map-import.ts <corrections-file> [--apply] [--map <path>]
- *   npx tsx tools/map-import.ts --dump-regions [cols] [--map <path>]
+ *   node tools/map-import.ts <corrections-file> [--apply] [--map <path>]
+ *   node tools/map-import.ts --dump-regions [cols] [--map <path>]
  *
  * Without --apply it reports what would change and exits (dry run).
  * --map overrides the surface map; it defaults to DEFAULT_MAP_PATH below.
@@ -208,8 +208,8 @@ function main(): void {
   const correctionsPath = args[0];
   if (!correctionsPath) {
     console.error(
-      "usage: npx tsx tools/map-import.ts <corrections-file> [--apply] [--map <path>]\n" +
-        "       npx tsx tools/map-import.ts --dump-regions [lo-hi] [--map <path>]",
+      "usage: node tools/map-import.ts <corrections-file> [--apply] [--map <path>]\n" +
+        "       node tools/map-import.ts --dump-regions [lo-hi] [--map <path>]",
     );
     process.exit(2);
   }
