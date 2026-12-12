@@ -9,6 +9,13 @@ if [ -n "$staged_files" ] && ! echo "$staged_files" | grep -qvE '\.(md|markdown)
     exit 0
 fi
 
+# Windows (Git Bash): a /d/... working directory reaches node as a lowercase
+# drive letter, and vitest then loads itself twice and fails every test file.
+# `pwd -W` gives the Windows form (D:/...). It does not exist on macOS/Linux.
+if windows_dir=$(pwd -W 2>/dev/null); then
+    cd "$windows_dir"
+fi
+
 npm run lint
 npm run typecheck
 npm test

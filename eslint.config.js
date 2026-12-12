@@ -8,6 +8,9 @@ export default tseslint.config(
       "**/node_modules/**",
       "**/coverage/**",
       ".autocode/**",
+      // Runtime files a VS Code extension writes into the working tree.
+      // Git-ignored, but ESLint does not read .gitignore.
+      ".github/modernize/**",
     ],
   },
   js.configs.recommended,
