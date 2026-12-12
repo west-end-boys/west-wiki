@@ -20,8 +20,11 @@ export default tseslint.config(
     languageOptions: {
       globals: {
         URL: "readonly",
+        clearTimeout: "readonly",
         console: "readonly",
+        fetch: "readonly",
         process: "readonly",
+        setTimeout: "readonly",
       },
     },
   },
