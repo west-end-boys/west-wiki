@@ -338,3 +338,29 @@ carefully checked data to the west and crude first-pass data to the east.
 First-pass data is recognisable: impoverished terrain vocabulary, missing
 islands, and large water areas that later turn out to be land. Current
 progress is tracked in the GitHub issues, not here.
+
+### Adding locations from the GM Guide
+
+`tools/hex-key-import.mjs` adds one region's locations from the *Game
+Master's Guide to the Western Reaches* Master Hex Key. It needs `pdftotext`
+(poppler) on PATH and is a dry run unless passed `--apply`:
+
+```bash
+node tools/hex-key-import.mjs --region myre       # list the region's rows
+node tools/hex-key-import.mjs --region gloaming \
+  --settlement marins-hold --settlement wardenwood \
+  --public marins-hold --public wardenwood --apply
+```
+
+**Every row is a GM-only point of interest unless you say otherwise.** Name the
+settlements with `--settlement` and the places players know from the start
+with `--public`. The book's size marker does not decide the kind; read the
+place's entry in the regional chapter, since a marked village may be hostile
+(see [Locations](#locations)). A new settlement gets `isSafe: true` and
+`allowsCharacterActivation: false`; edit the JSON for a starting location.
+
+The dry run also lists rows the map disagrees with on terrain. In The Gloaming
+every one was a hex hidden under a location symbol on the poster, and the
+guide's Local Hexes section was right. Fix those with `tools/map-import.ts`.
+Locations already on the map are never changed, so re-running a region is safe.
+Progress, region by region, is tracked in #65.
