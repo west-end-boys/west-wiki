@@ -5,7 +5,8 @@ Hex data transcribed from the painted campaign posters. One JSON file per map;
 
 The full-resolution poster art is deliberately not tracked here - see the
 `.gitignore` entry for why. The JSON is the authoritative machine-readable
-form, and is what the application reads.
+form of the transcription, and the seed the knowledge base is loaded from -
+see [Where this is going](#where-this-is-going).
 
 ---
 
@@ -274,16 +275,18 @@ decides who sees it **yet**.
 
 ### Where this is going
 
-[ADR 005](../../doc/adr/005-map-data-ownership-and-location-taxonomy.md) splits
-the map three ways: the baseline board is app-owned (provisionally), while **a
-location's existence, position and what is known about it are KB-owned**, and
-the affordances above are app-owned campaign configuration. So **this array is a
-staging format, not a canonical record** - it is where the transcription lives
-while it is being verified against the poster.
+[ADR 005](../../doc/adr/005-map-data-ownership-and-location-taxonomy.md)
+(accepted 2026-12-08) splits the map three ways. **The baseline board, its
+changes through play, and a location's existence, position and what is known
+about it are all KB-owned**; the affordances above are app-owned campaign
+configuration. So **this file is the KB's seed, not a canonical record** - it is
+where the transcription lives while it is being verified against the poster.
+Once seeded, terrain, connections, region extents and locations are KB facts,
+and edits to this file no longer change the world.
 
 The kinds here are ADR 005's two arms, and the ADR writes them as a
-discriminated union destined for `packages/contract`. It is still `Proposed` and
-awaiting review (#41), so `packages/app-be`'s `LocationType` enum and
+discriminated union destined for `packages/contract`. Applying it is tracked in
+#62; until that lands, `packages/app-be`'s `LocationType` enum and
 [`doc/contract/KB-PROJECTIONS.md`](../../doc/contract/KB-PROJECTIONS.md) still
 carry the two older vocabularies it supersedes. Do not treat either as
 authoritative for this file.
