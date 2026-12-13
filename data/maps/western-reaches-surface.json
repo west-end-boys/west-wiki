@@ -28982,6 +28982,26 @@
   ],
   "locations": [
     {
+      "id": "volcanic-island",
+      "name": "Volcanic Island",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 100,
+        "y": 67
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "wise-puffins",
+      "name": "Wise Puffins",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 200,
+        "y": 16
+      },
+      "visibleTo": "GM"
+    },
+    {
       "id": "grove-of-the-gods",
       "name": "Grove of the Gods",
       "kind": "point-of-interest",
@@ -28992,12 +29012,62 @@
       "visibleTo": "GM"
     },
     {
+      "id": "mad-boar-island",
+      "name": "Mad Boar Island",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 300,
+        "y": 24
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "the-trio",
+      "name": "The Trio",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 300,
+        "y": 37
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "crokanis",
+      "name": "Crokanis",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 300,
+        "y": 62
+      },
+      "visibleTo": "GM"
+    },
+    {
       "id": "dvergheim",
       "name": "Dvergheim",
       "kind": "point-of-interest",
       "hex": {
         "x": 400,
         "y": 7
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "sunken-ship",
+      "name": "Sunken Ship",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 400,
+        "y": 44
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "krraktanamak",
+      "name": "Krraktanamak",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 400,
+        "y": 70
       },
       "visibleTo": "GM"
     },
@@ -29019,6 +29089,19 @@
       "hex": {
         "x": 500,
         "y": 7
+      },
+      "visibleTo": "ANONYMOUS",
+      "isSafe": true,
+      "allowsCharacterActivation": false
+    },
+    {
+      "id": "huran",
+      "name": "Huran",
+      "kind": "settlement",
+      "scale": "village",
+      "hex": {
+        "x": 500,
+        "y": 27
       },
       "visibleTo": "ANONYMOUS",
       "isSafe": true,
@@ -29078,6 +29161,26 @@
       "visibleTo": "GM"
     },
     {
+      "id": "chapel-of-st-ignus",
+      "name": "Chapel of St. Ignus",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 900,
+        "y": 18
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "old-lighthouse",
+      "name": "Old Lighthouse",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 900,
+        "y": 33
+      },
+      "visibleTo": "GM"
+    },
+    {
       "id": "whirlpool",
       "name": "Whirlpool",
       "kind": "point-of-interest",
@@ -29111,6 +29214,16 @@
       "allowsCharacterActivation": false
     },
     {
+      "id": "iceberg",
+      "name": "Iceberg",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 1200,
+        "y": 13
+      },
+      "visibleTo": "GM"
+    },
+    {
       "id": "gandrunne",
       "name": "Gandrunne",
       "kind": "settlement",
@@ -29142,6 +29255,26 @@
         "y": 8
       },
       "visibleTo": "GM"
+    },
+    {
+      "id": "iron-island",
+      "name": "Iron Island",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 2800,
+        "y": 11
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "dur-aster",
+      "name": "Dur-Aster",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 2900,
+        "y": 6
+      },
+      "visibleTo": "ANONYMOUS"
     },
     {
       "id": "shattered-tower",
@@ -29527,6 +29660,16 @@
       "visibleTo": "ANONYMOUS",
       "isSafe": true,
       "allowsCharacterActivation": false
+    },
+    {
+      "id": "dead-whale",
+      "name": "Dead Whale",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 5100,
+        "y": 1
+      },
+      "visibleTo": "GM"
     },
     {
       "id": "dragon-battle",
