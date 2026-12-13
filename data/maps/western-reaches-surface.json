@@ -4096,7 +4096,7 @@
       "x": 900,
       "y": 5,
       "regionId": "andrik",
-      "terrain": "forest"
+      "terrain": "mountain"
     },
     {
       "x": 900,
@@ -5878,7 +5878,7 @@
       "x": 1300,
       "y": 6,
       "regionId": "andrik",
-      "terrain": "forest"
+      "terrain": "grassland"
     },
     {
       "x": 1300,
