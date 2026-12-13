@@ -29045,6 +29045,16 @@
       "allowsCharacterActivation": false
     },
     {
+      "id": "porcelain-dolls",
+      "name": "Porcelain Dolls",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 3300,
+        "y": 34
+      },
+      "visibleTo": "GM"
+    },
+    {
       "id": "outlaw-camp",
       "name": "Outlaw Camp",
       "kind": "point-of-interest",
@@ -29053,6 +29063,19 @@
         "y": 30
       },
       "visibleTo": "GM"
+    },
+    {
+      "id": "hestershire",
+      "name": "Hestershire",
+      "kind": "settlement",
+      "scale": "village",
+      "hex": {
+        "x": 3400,
+        "y": 37
+      },
+      "visibleTo": "ANONYMOUS",
+      "isSafe": true,
+      "allowsCharacterActivation": false
     },
     {
       "id": "bittermold-keep",
@@ -29075,12 +29098,32 @@
       "visibleTo": "GM"
     },
     {
+      "id": "katria",
+      "name": "Katria",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 3600,
+        "y": 34
+      },
+      "visibleTo": "GM"
+    },
+    {
       "id": "stone-circle",
       "name": "Stone Circle",
       "kind": "point-of-interest",
       "hex": {
         "x": 3700,
         "y": 28
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "fishing-hole",
+      "name": "Fishing Hole",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 3700,
+        "y": 37
       },
       "visibleTo": "GM"
     },
@@ -29138,6 +29181,29 @@
       "allowsCharacterActivation": true
     },
     {
+      "id": "swamp-siren",
+      "name": "Swamp Siren",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 4000,
+        "y": 33
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "nettlebrook",
+      "name": "Nettlebrook",
+      "kind": "settlement",
+      "scale": "village",
+      "hex": {
+        "x": 4000,
+        "y": 39
+      },
+      "visibleTo": "ANONYMOUS",
+      "isSafe": true,
+      "allowsCharacterActivation": false
+    },
+    {
       "id": "boot-hill",
       "name": "Boot Hill",
       "kind": "point-of-interest",
@@ -29154,6 +29220,16 @@
       "hex": {
         "x": 4100,
         "y": 31
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "lord-of-rot",
+      "name": "Lord of Rot",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 4100,
+        "y": 35
       },
       "visibleTo": "GM"
     },
@@ -29228,12 +29304,145 @@
       "visibleTo": "GM"
     },
     {
+      "id": "drowning-pool",
+      "name": "Drowning Pool",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 4400,
+        "y": 37
+      },
+      "visibleTo": "GM"
+    },
+    {
       "id": "the-vile-well",
       "name": "The Vile Well",
       "kind": "point-of-interest",
       "hex": {
         "x": 4500,
         "y": 28
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "caverns-of-ruin",
+      "name": "Caverns of Ruin",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 4600,
+        "y": 35
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "contract-tree",
+      "name": "Contract Tree",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 4700,
+        "y": 37
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "barrister-imp",
+      "name": "Barrister Imp",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 5000,
+        "y": 32
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "bazag-bal",
+      "name": "Bazag-Bal",
+      "kind": "settlement",
+      "scale": "town",
+      "hex": {
+        "x": 5000,
+        "y": 35
+      },
+      "visibleTo": "ANONYMOUS",
+      "isSafe": true,
+      "allowsCharacterActivation": false
+    },
+    {
+      "id": "dragon-battle",
+      "name": "Dragon Battle",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 5200,
+        "y": 28
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "the-swamp-ape",
+      "name": "The Swamp Ape",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 5200,
+        "y": 38
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "rognolt",
+      "name": "Rognolt",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 5300,
+        "y": 34
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "burning-bog",
+      "name": "Burning Bog",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 5500,
+        "y": 31
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "grizelda",
+      "name": "Grizelda",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 5600,
+        "y": 29
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "corvin-clan",
+      "name": "Corvin Clan",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 5700,
+        "y": 33
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "moldavia-manor",
+      "name": "Moldavia Manor",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 5900,
+        "y": 29
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "headless-knight",
+      "name": "Headless Knight",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 5900,
+        "y": 35
       },
       "visibleTo": "GM"
     }
