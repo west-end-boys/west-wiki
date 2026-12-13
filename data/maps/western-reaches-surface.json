@@ -29118,6 +29118,16 @@
       "visibleTo": "GM"
     },
     {
+      "id": "rock-eaters",
+      "name": "Rock Eaters",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 600,
+        "y": 43
+      },
+      "visibleTo": "GM"
+    },
+    {
       "id": "sea-caves",
       "name": "Sea Caves",
       "kind": "point-of-interest",
@@ -29191,6 +29201,16 @@
       "visibleTo": "GM"
     },
     {
+      "id": "wyvern-roost",
+      "name": "Wyvern Roost",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 1000,
+        "y": 41
+      },
+      "visibleTo": "GM"
+    },
+    {
       "id": "the-norn",
       "name": "The Norn",
       "kind": "point-of-interest",
@@ -29237,6 +29257,19 @@
       "allowsCharacterActivation": false
     },
     {
+      "id": "galdurin",
+      "name": "Galdurin",
+      "kind": "settlement",
+      "scale": "city",
+      "hex": {
+        "x": 1300,
+        "y": 41
+      },
+      "visibleTo": "ANONYMOUS",
+      "isSafe": true,
+      "allowsCharacterActivation": false
+    },
+    {
       "id": "runestones",
       "name": "Runestones",
       "kind": "point-of-interest",
@@ -29253,6 +29286,76 @@
       "hex": {
         "x": 1500,
         "y": 8
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "wrecked-craft",
+      "name": "Wrecked Craft",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 1500,
+        "y": 39
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "gray-worms",
+      "name": "Gray Worms",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 1900,
+        "y": 40
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "the-slumberer",
+      "name": "The Slumberer",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 2100,
+        "y": 42
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "clay-jars",
+      "name": "Clay Jars",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 2300,
+        "y": 36
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "elusive-goat",
+      "name": "Elusive Goat",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 2400,
+        "y": 40
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "yodeler",
+      "name": "Yodeler",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 2600,
+        "y": 34
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "woolly-peak",
+      "name": "Woolly Peak",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 2600,
+        "y": 38
       },
       "visibleTo": "GM"
     },
@@ -29275,6 +29378,16 @@
         "y": 6
       },
       "visibleTo": "ANONYMOUS"
+    },
+    {
+      "id": "klagesang",
+      "name": "Klagesang",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 2900,
+        "y": 41
+      },
+      "visibleTo": "GM"
     },
     {
       "id": "shattered-tower",
