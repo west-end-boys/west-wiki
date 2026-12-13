@@ -28982,6 +28982,168 @@
   ],
   "locations": [
     {
+      "id": "grove-of-the-gods",
+      "name": "Grove of the Gods",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 300,
+        "y": 2
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "dvergheim",
+      "name": "Dvergheim",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 400,
+        "y": 7
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "sea-nymphs",
+      "name": "Sea Nymphs",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 500,
+        "y": 3
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "valthis",
+      "name": "Valthis",
+      "kind": "settlement",
+      "scale": "village",
+      "hex": {
+        "x": 500,
+        "y": 7
+      },
+      "visibleTo": "ANONYMOUS",
+      "isSafe": true,
+      "allowsCharacterActivation": false
+    },
+    {
+      "id": "drakenfjell",
+      "name": "Drakenfjell",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 600,
+        "y": 2
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "sea-caves",
+      "name": "Sea Caves",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 700,
+        "y": 6
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "skargat",
+      "name": "Skargat",
+      "kind": "settlement",
+      "scale": "village",
+      "hex": {
+        "x": 800,
+        "y": 4
+      },
+      "visibleTo": "ANONYMOUS",
+      "isSafe": true,
+      "allowsCharacterActivation": false
+    },
+    {
+      "id": "bear-man",
+      "name": "Bear-Man",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 900,
+        "y": 5
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "sea-dragon",
+      "name": "Sea Dragon",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 900,
+        "y": 9
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "whirlpool",
+      "name": "Whirlpool",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 1000,
+        "y": 3
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "the-norn",
+      "name": "The Norn",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 1100,
+        "y": 8
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "rolug",
+      "name": "Rolug",
+      "kind": "settlement",
+      "scale": "village",
+      "hex": {
+        "x": 1200,
+        "y": 5
+      },
+      "visibleTo": "ANONYMOUS",
+      "isSafe": true,
+      "allowsCharacterActivation": false
+    },
+    {
+      "id": "gandrunne",
+      "name": "Gandrunne",
+      "kind": "settlement",
+      "scale": "town",
+      "hex": {
+        "x": 1300,
+        "y": 6
+      },
+      "visibleTo": "ANONYMOUS",
+      "isSafe": true,
+      "allowsCharacterActivation": false
+    },
+    {
+      "id": "runestones",
+      "name": "Runestones",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 1400,
+        "y": 4
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "door-to-alfheim",
+      "name": "Door to Alfheim",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 1500,
+        "y": 8
+      },
+      "visibleTo": "GM"
+    },
+    {
       "id": "shattered-tower",
       "name": "Shattered Tower",
       "kind": "point-of-interest",
