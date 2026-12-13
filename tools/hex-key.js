@@ -25,7 +25,7 @@ const SCALE_BY_DIGIT = { 1: "village", 2: "town", 3: "city", 4: "city-state" };
  * map records as connections or neighbouring hexes rather than hex terrain.
  */
 const BOOK_TERRAINS = [
-  "salt flat", "grassland", "mountain", "volcano", "forest", "jungle", "swamp",
+  "arctic sea", "salt flat", "grassland", "mountain", "volcano", "forest", "jungle", "swamp",
   "desert", "canyon", "ocean", "coast", "river", "lava", "lake", "path",
 ];
 

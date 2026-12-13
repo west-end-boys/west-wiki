@@ -7,6 +7,7 @@ const REGIONS = [
   { id: "kyzian", name: "Kyzian Steppes" },
   { id: "tal-yool", name: "Tal Yool Jungle" },
   { id: "rimespire", name: "Rimespire Mountains" },
+  { id: "andrik", name: "Isles of Andrik" },
 ];
 
 /** Rows as `pdftotext -raw` prints them, with the page furniture around them. */
@@ -21,6 +22,7 @@ const KEY_TEXT = [
   "3826 Gloaming, The Forest, lake Haldrin's Tower",
   "2662 Tal-Yool Jungle Jungle, river Giant Ants",
   "4705 Rimespire Mtns Mountain Lastwatch Keep",
+  "503 Isles of Andrik Arctic sea Sea Nymphs",
   "M810 Morzomotha Deep tunnels Oracle Lair",
   "MASTER HEX KEY",
   "1Village 2Town 3City 4City-State Access to Morzomotha *Special NPC",
@@ -58,13 +60,17 @@ describe("parseHexKey", () => {
     expect(rowNamed("Shar Oasis")).toMatchObject({ specialNpc: true, scale: "village" });
   });
 
+  it("should read arctic sea as terrain, not as part of the name", () => {
+    expect(rowNamed("Sea Nymphs")).toMatchObject({ ref: "503", col: 5, row: 3, terrains: ["arctic sea"] });
+  });
+
   it("should read multi-word and comma-separated terrains", () => {
     expect(rowNamed("Scrag Flats").terrains).toEqual(["salt flat", "path"]);
     expect(rowNamed("Haldrin's Tower").terrains).toEqual(["forest", "lake"]);
   });
 
   it("should skip page furniture and underground rows", () => {
-    expect(parseHexKey(KEY_TEXT, REGIONS).rows).toHaveLength(8);
+    expect(parseHexKey(KEY_TEXT, REGIONS).rows).toHaveLength(9);
   });
 
   it("should report a row whose region it cannot match rather than drop it", () => {
