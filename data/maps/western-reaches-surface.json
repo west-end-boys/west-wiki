@@ -29187,6 +29187,16 @@
       "allowsCharacterActivation": false
     },
     {
+      "id": "old-sea-keep",
+      "name": "Old Sea Keep",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 800,
+        "y": 39
+      },
+      "visibleTo": "GM"
+    },
+    {
       "id": "bear-man",
       "name": "Bear-Man",
       "kind": "point-of-interest",
@@ -29233,6 +29243,16 @@
       "hex": {
         "x": 1000,
         "y": 3
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "fallen-castle",
+      "name": "Fallen Castle",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 1000,
+        "y": 38
       },
       "visibleTo": "GM"
     },
@@ -29406,6 +29426,29 @@
       "allowsCharacterActivation": false
     },
     {
+      "id": "city-of-masks",
+      "name": "City of Masks",
+      "kind": "settlement",
+      "scale": "city-state",
+      "hex": {
+        "x": 1300,
+        "y": 34
+      },
+      "visibleTo": "ANONYMOUS",
+      "isSafe": true,
+      "allowsCharacterActivation": false
+    },
+    {
+      "id": "goat-giants",
+      "name": "Goat Giants",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 1300,
+        "y": 37
+      },
+      "visibleTo": "GM"
+    },
+    {
       "id": "galdurin",
       "name": "Galdurin",
       "kind": "settlement",
@@ -29435,6 +29478,16 @@
       "hex": {
         "x": 1400,
         "y": 4
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "farmstead",
+      "name": "Farmstead",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 1400,
+        "y": 36
       },
       "visibleTo": "GM"
     },
@@ -29489,6 +29542,16 @@
       "visibleTo": "GM"
     },
     {
+      "id": "cursed-caves",
+      "name": "Cursed Caves",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 1600,
+        "y": 37
+      },
+      "visibleTo": "GM"
+    },
+    {
       "id": "gorilla-statue",
       "name": "Gorilla Statue",
       "kind": "point-of-interest",
@@ -29517,6 +29580,16 @@
         "y": 66
       },
       "visibleTo": "GM"
+    },
+    {
+      "id": "horse-traders",
+      "name": "Horse Traders",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 1700,
+        "y": 33
+      },
+      "visibleTo": "ANONYMOUS"
     },
     {
       "id": "basilisk-cult-1750",
@@ -29615,12 +29688,55 @@
       "visibleTo": "GM"
     },
     {
+      "id": "the-heath-witch",
+      "name": "The Heath Witch",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 2000,
+        "y": 29
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "meadow-downs",
+      "name": "Meadow Downs",
+      "kind": "settlement",
+      "scale": "village",
+      "hex": {
+        "x": 2000,
+        "y": 32
+      },
+      "visibleTo": "ANONYMOUS",
+      "isSafe": true,
+      "allowsCharacterActivation": false
+    },
+    {
       "id": "flooded-ruins",
       "name": "Flooded Ruins",
       "kind": "point-of-interest",
       "hex": {
         "x": 2000,
         "y": 60
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "haunted-cabin",
+      "name": "Haunted Cabin",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 2100,
+        "y": 26
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "toll-bandits",
+      "name": "Toll Bandits",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 2100,
+        "y": 34
       },
       "visibleTo": "GM"
     },
@@ -29663,6 +29779,29 @@
         "y": 65
       },
       "visibleTo": "GM"
+    },
+    {
+      "id": "dukes-glade",
+      "name": "Duke's Glade",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 2300,
+        "y": 27
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "thornhurst",
+      "name": "Thornhurst",
+      "kind": "settlement",
+      "scale": "town",
+      "hex": {
+        "x": 2300,
+        "y": 29
+      },
+      "visibleTo": "ANONYMOUS",
+      "isSafe": true,
+      "allowsCharacterActivation": false
     },
     {
       "id": "clay-jars",
@@ -29738,6 +29877,16 @@
       "visibleTo": "GM"
     },
     {
+      "id": "ranger-outpost",
+      "name": "Ranger Outpost",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 2500,
+        "y": 25
+      },
+      "visibleTo": "ANONYMOUS"
+    },
+    {
       "id": "pirate-treasure",
       "name": "Pirate Treasure",
       "kind": "point-of-interest",
@@ -29804,6 +29953,16 @@
       "hex": {
         "x": 2600,
         "y": 62
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "marrow-tree",
+      "name": "Marrow Tree",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 2700,
+        "y": 29
       },
       "visibleTo": "GM"
     },
