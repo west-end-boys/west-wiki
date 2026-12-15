@@ -7324,7 +7324,7 @@
       "x": 1600,
       "y": 26,
       "regionId": "lowland",
-      "terrain": "forest"
+      "terrain": "swamp"
     },
     {
       "x": 1600,
@@ -29307,6 +29307,26 @@
       "visibleTo": "GM"
     },
     {
+      "id": "runaway-pirate",
+      "name": "Runaway Pirate",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 1100,
+        "y": 26
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "slag-trolls",
+      "name": "Slag Trolls",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 1100,
+        "y": 30
+      },
+      "visibleTo": "GM"
+    },
+    {
       "id": "dig-site-a",
       "name": "Dig Site A",
       "kind": "point-of-interest",
@@ -29426,6 +29446,26 @@
       "allowsCharacterActivation": false
     },
     {
+      "id": "ancient-battle",
+      "name": "Ancient Battle",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 1300,
+        "y": 29
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "worm-fields",
+      "name": "Worm Fields",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 1300,
+        "y": 31
+      },
+      "visibleTo": "GM"
+    },
+    {
       "id": "city-of-masks",
       "name": "City of Masks",
       "kind": "settlement",
@@ -29502,6 +29542,26 @@
       "visibleTo": "GM"
     },
     {
+      "id": "warriors-cairn",
+      "name": "Warrior's Cairn",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 1500,
+        "y": 28
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "moor-hound",
+      "name": "Moor Hound",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 1500,
+        "y": 32
+      },
+      "visibleTo": "GM"
+    },
+    {
       "id": "wrecked-craft",
       "name": "Wrecked Craft",
       "kind": "point-of-interest",
@@ -29542,6 +29602,26 @@
       "visibleTo": "GM"
     },
     {
+      "id": "buried-ruins",
+      "name": "Buried Ruins",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 1600,
+        "y": 26
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "hidden-hollows",
+      "name": "Hidden Hollows",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 1600,
+        "y": 31
+      },
+      "visibleTo": "GM"
+    },
+    {
       "id": "cursed-caves",
       "name": "Cursed Caves",
       "kind": "point-of-interest",
@@ -29578,6 +29658,16 @@
       "hex": {
         "x": 1600,
         "y": 66
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "swamp-dragon",
+      "name": "Swamp Dragon",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 1700,
+        "y": 27
       },
       "visibleTo": "GM"
     },
@@ -29635,6 +29725,26 @@
       "visibleTo": "GM"
     },
     {
+      "id": "garleys-hut",
+      "name": "Garley's Hut",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 1800,
+        "y": 23
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "boars-run",
+      "name": "Boars' Run",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 1800,
+        "y": 30
+      },
+      "visibleTo": "GM"
+    },
+    {
       "id": "mivvins-rest",
       "name": "Mivvin's Rest",
       "kind": "settlement",
@@ -29684,6 +29794,16 @@
       "hex": {
         "x": 1900,
         "y": 65
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "the-forks",
+      "name": "The Forks",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 2000,
+        "y": 25
       },
       "visibleTo": "GM"
     },
