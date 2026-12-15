@@ -29032,6 +29032,19 @@
       "visibleTo": "GM"
     },
     {
+      "id": "low-town",
+      "name": "Low Town",
+      "kind": "settlement",
+      "scale": "town",
+      "hex": {
+        "x": 300,
+        "y": 53
+      },
+      "visibleTo": "ANONYMOUS",
+      "isSafe": true,
+      "allowsCharacterActivation": false
+    },
+    {
       "id": "crokanis",
       "name": "Crokanis",
       "kind": "point-of-interest",
@@ -29128,6 +29141,16 @@
       "visibleTo": "GM"
     },
     {
+      "id": "extinct-volcano",
+      "name": "Extinct Volcano",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 600,
+        "y": 57
+      },
+      "visibleTo": "GM"
+    },
+    {
       "id": "sea-caves",
       "name": "Sea Caves",
       "kind": "point-of-interest",
@@ -29136,6 +29159,19 @@
         "y": 6
       },
       "visibleTo": "GM"
+    },
+    {
+      "id": "reme",
+      "name": "Reme",
+      "kind": "settlement",
+      "scale": "city",
+      "hex": {
+        "x": 700,
+        "y": 66
+      },
+      "visibleTo": "ANONYMOUS",
+      "isSafe": true,
+      "allowsCharacterActivation": false
     },
     {
       "id": "skargat",
@@ -29211,12 +29247,82 @@
       "visibleTo": "GM"
     },
     {
+      "id": "tecuhan",
+      "name": "Tecuhan",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 1000,
+        "y": 47
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "giant-fruit-bat",
+      "name": "Giant Fruit Bat",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 1000,
+        "y": 50
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "azarummians",
+      "name": "Azarummians",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 1000,
+        "y": 51
+      },
+      "visibleTo": "GM"
+    },
+    {
       "id": "the-norn",
       "name": "The Norn",
       "kind": "point-of-interest",
       "hex": {
         "x": 1100,
         "y": 8
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "dig-site-a",
+      "name": "Dig Site A",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 1100,
+        "y": 48
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "lava-tubes",
+      "name": "Lava Tubes",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 1100,
+        "y": 64
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "tsibalba",
+      "name": "Tsibalba",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 1100,
+        "y": 66
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "skeleton-ring",
+      "name": "Skeleton Ring",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 1100,
+        "y": 72
       },
       "visibleTo": "GM"
     },
@@ -29244,6 +29350,49 @@
       "visibleTo": "GM"
     },
     {
+      "id": "basilisk-cult-1246",
+      "name": "Basilisk Cult",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 1200,
+        "y": 46
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "cursed-pillars",
+      "name": "Cursed Pillars",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 1200,
+        "y": 54
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "the-black-seed",
+      "name": "The Black Seed",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 1200,
+        "y": 58
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "utzimatu",
+      "name": "Utzimatu",
+      "kind": "settlement",
+      "scale": "village",
+      "hex": {
+        "x": 1200,
+        "y": 60
+      },
+      "visibleTo": "ANONYMOUS",
+      "isSafe": true,
+      "allowsCharacterActivation": false
+    },
+    {
       "id": "gandrunne",
       "name": "Gandrunne",
       "kind": "settlement",
@@ -29268,6 +29417,16 @@
       "visibleTo": "ANONYMOUS",
       "isSafe": true,
       "allowsCharacterActivation": false
+    },
+    {
+      "id": "dig-site-b",
+      "name": "Dig Site B",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 1300,
+        "y": 55
+      },
+      "visibleTo": "GM"
     },
     {
       "id": "runestones",
@@ -29300,12 +29459,168 @@
       "visibleTo": "GM"
     },
     {
+      "id": "kurimbu",
+      "name": "Kurimbu",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 1500,
+        "y": 52
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "the-black-ziggurat",
+      "name": "The Black Ziggurat",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 1500,
+        "y": 58
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "dig-site-c",
+      "name": "Dig Site C",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 1500,
+        "y": 64
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "gorilla-statue",
+      "name": "Gorilla Statue",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 1600,
+        "y": 48
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "frog-tree",
+      "name": "Frog Tree",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 1600,
+        "y": 61
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "viperian-citadel",
+      "name": "Viperian Citadel",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 1600,
+        "y": 66
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "basilisk-cult-1750",
+      "name": "Basilisk Cult",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 1700,
+        "y": 50
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "diseased-javelinas",
+      "name": "Diseased Javelinas",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 1700,
+        "y": 55
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "tiwara",
+      "name": "Tiwara",
+      "kind": "settlement",
+      "scale": "village",
+      "hex": {
+        "x": 1700,
+        "y": 60
+      },
+      "visibleTo": "ANONYMOUS",
+      "isSafe": true,
+      "allowsCharacterActivation": false
+    },
+    {
+      "id": "lair-of-obe-ixx",
+      "name": "Lair of Obe-Ixx",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 1700,
+        "y": 72
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "mivvins-rest",
+      "name": "Mivvin's Rest",
+      "kind": "settlement",
+      "scale": "village",
+      "hex": {
+        "x": 1800,
+        "y": 48
+      },
+      "visibleTo": "ANONYMOUS",
+      "isSafe": true,
+      "allowsCharacterActivation": false
+    },
+    {
+      "id": "abandoned-camp",
+      "name": "Abandoned Camp",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 1800,
+        "y": 57
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "cultist-holy-site",
+      "name": "Cultist Holy Site",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 1800,
+        "y": 63
+      },
+      "visibleTo": "GM"
+    },
+    {
       "id": "gray-worms",
       "name": "Gray Worms",
       "kind": "point-of-interest",
       "hex": {
         "x": 1900,
         "y": 40
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "zuchotl",
+      "name": "Zuchotl",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 1900,
+        "y": 65
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "flooded-ruins",
+      "name": "Flooded Ruins",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 2000,
+        "y": 60
       },
       "visibleTo": "GM"
     },
@@ -29320,6 +29635,36 @@
       "visibleTo": "GM"
     },
     {
+      "id": "star-map-temple",
+      "name": "Star Map Temple",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 2100,
+        "y": 50
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "destroyed-village",
+      "name": "Destroyed Village",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 2100,
+        "y": 53
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "bloodspears",
+      "name": "Bloodspears",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 2200,
+        "y": 65
+      },
+      "visibleTo": "GM"
+    },
+    {
       "id": "clay-jars",
       "name": "Clay Jars",
       "kind": "point-of-interest",
@@ -29330,12 +29675,85 @@
       "visibleTo": "GM"
     },
     {
+      "id": "bibolga",
+      "name": "Bibolga",
+      "kind": "settlement",
+      "scale": "village",
+      "hex": {
+        "x": 2300,
+        "y": 46
+      },
+      "visibleTo": "ANONYMOUS",
+      "isSafe": true,
+      "allowsCharacterActivation": false
+    },
+    {
+      "id": "lord-hedron",
+      "name": "Lord Hedron",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 2300,
+        "y": 48
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "the-confluence",
+      "name": "The Confluence",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 2300,
+        "y": 54
+      },
+      "visibleTo": "GM"
+    },
+    {
       "id": "elusive-goat",
       "name": "Elusive Goat",
       "kind": "point-of-interest",
       "hex": {
         "x": 2400,
         "y": 40
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "chanichu",
+      "name": "Chanichu",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 2400,
+        "y": 50
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "old-istril",
+      "name": "Old Istril",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 2400,
+        "y": 58
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "pirate-treasure",
+      "name": "Pirate Treasure",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 2500,
+        "y": 55
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "oatalis-shrine",
+      "name": "Oatali's Shrine",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 2500,
+        "y": 60
       },
       "visibleTo": "GM"
     },
@@ -29360,12 +29778,62 @@
       "visibleTo": "GM"
     },
     {
+      "id": "lost-knight",
+      "name": "Lost Knight",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 2600,
+        "y": 44
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "eclipse-dial",
+      "name": "Eclipse Dial",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 2600,
+        "y": 48
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "giant-ants",
+      "name": "Giant Ants",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 2600,
+        "y": 62
+      },
+      "visibleTo": "GM"
+    },
+    {
       "id": "iron-island",
       "name": "Iron Island",
       "kind": "point-of-interest",
       "hex": {
         "x": 2800,
         "y": 11
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "explorer-camp",
+      "name": "Explorer Camp",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 2800,
+        "y": 65
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "viperian-temple",
+      "name": "Viperian Temple",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 2800,
+        "y": 69
       },
       "visibleTo": "GM"
     },
