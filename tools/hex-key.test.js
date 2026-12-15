@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addLocations, parseHexKey, terrainMismatches, toLocation } from "./hex-key.js";
+import { addLocations, parseHexKey, repeatedIds, terrainMismatches, toLocation } from "./hex-key.js";
 
 const REGIONS = [
   { id: "gloaming", name: "The Gloaming" },
@@ -87,8 +87,24 @@ describe("terrainMismatches", () => {
       { x: 4500, y: 28, regionId: "gloaming", terrain: "forest" },
       { x: 3800, y: 26, regionId: "gloaming", terrain: "lake" },
       { x: 4700, y: 68, regionId: "djurum", terrain: "salt flat" },
+      { x: 1100, y: 66, regionId: "tal-yool", terrain: "volcano" },
+      { x: 2300, y: 54, regionId: "tal-yool", terrain: "river" },
     ],
   };
+
+  it("should accept the map's volcano for the book's lava and mountain", () => {
+    const peak = row({ ref: "1166", col: 11, row: 66, regionId: "tal-yool", terrains: ["lava", "mountain"] });
+
+    expect(terrainMismatches([peak], map)).toEqual([]);
+  });
+
+  it("should accept a river hex for a row that names river", () => {
+    // River is usually an edge feature in the key, but a major river fills
+    // the hex on the map, and then it is the hex's terrain.
+    const confluence = row({ ref: "2354", col: 23, row: 54, regionId: "tal-yool", terrains: ["river", "lava"] });
+
+    expect(terrainMismatches([confluence], map)).toEqual([]);
+  });
 
   it("should flag a row whose terrain the map hex does not have", () => {
     expect(terrainMismatches([row()], map)).toEqual([
@@ -125,8 +141,28 @@ describe("terrainMismatches", () => {
   });
 });
 
+describe("repeatedIds", () => {
+  it("should name the ids that more than one row would get", () => {
+    const rows = [
+      row({ ref: "1246", name: "Basilisk Cult" }),
+      row({ ref: "1750", name: "Basilisk Cult" }),
+      row(),
+    ];
+
+    expect(repeatedIds(rows)).toEqual(new Set(["basilisk-cult"]));
+  });
+});
+
 describe("toLocation", () => {
   const NONE = { settlements: [], public: [] };
+
+  it("should add the hex to the id of a name the key repeats", () => {
+    const cult = row({ ref: "1246", col: 12, row: 46, name: "Basilisk Cult" });
+
+    const location = toLocation(cult, { ...NONE, repeated: new Set(["basilisk-cult"]) });
+
+    expect(location).toMatchObject({ id: "basilisk-cult-1246", name: "Basilisk Cult" });
+  });
 
   it("should make a GM-only point of interest by default", () => {
     expect(toLocation(row(), NONE)).toEqual({

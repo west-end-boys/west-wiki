@@ -29,8 +29,14 @@ const BOOK_TERRAINS = [
   "desert", "canyon", "ocean", "coast", "river", "lava", "lake", "path",
 ];
 
-/** Book terrains that describe a hex's edges or surroundings, not the hex itself. */
+/** Book terrains that usually describe a hex's edges or surroundings, not the hex itself. */
 const EDGE_TERRAINS = new Set(["path", "coast", "river"]);
+
+/**
+ * The book has no volcano terrain; it writes "Lava, mountain". The map's
+ * `volcano` type is that combination, so either word describes a volcano hex.
+ */
+const BOOK_TERMS_FOR_VOLCANO = new Set(["lava", "mountain"]);
 
 /** A Master Hex Key row: four digits, a space, then region, terrain and name. */
 const ROW = /^(\d{3,4}) (.+)$/;
@@ -120,10 +126,21 @@ export function parseHexKey(text, regions) {
   return { rows, unparsed };
 }
 
+/** Does a book terrain word describe this map terrain? */
+function describes(bookTerrain, mapTerrain) {
+  return (
+    bookTerrain === mapTerrain ||
+    (mapTerrain === "volcano" && BOOK_TERMS_FOR_VOLCANO.has(bookTerrain))
+  );
+}
+
 /**
  * Rows the map disagrees with: a different region, a hex terrain the row does
- * not name, or a hex the map does not have. Edge terrains are ignored, so a row
- * naming only "path" is never flagged for terrain.
+ * not name, or a hex the map does not have.
+ *
+ * Any terrain the row names may match the hex, edge terrains included: a major
+ * river fills its hex. But a row naming only edge terrains ("path") is never
+ * flagged, since it says nothing about the hex itself.
  *
  * A terrain mismatch is a question, not a verdict. In The Gloaming every one
  * was a hex hidden under a location symbol on the poster, and the book was
@@ -133,8 +150,8 @@ export function terrainMismatches(rows, map) {
   const hexAt = new Map(map.hexes.map((h) => [`${h.x}/${h.y}`, h]));
   return rows.flatMap((row) => {
     const hex = hexAt.get(`${row.col * 100}/${row.row}`);
-    const hexTerrains = row.terrains.filter((t) => !EDGE_TERRAINS.has(t));
-    const terrainAgrees = hexTerrains.length === 0 || hexTerrains.includes(hex?.terrain);
+    const saysNothingAboutHex = row.terrains.every((t) => EDGE_TERRAINS.has(t));
+    const terrainAgrees = saysNothingAboutHex || row.terrains.some((t) => describes(t, hex?.terrain));
     if (hex && hex.regionId === row.regionId && terrainAgrees) return [];
     return [{ row, mapTerrain: hex?.terrain, mapRegionId: hex?.regionId }];
   });
@@ -146,14 +163,39 @@ export function slugOf(name) {
 }
 
 /**
+ * Ids that more than one row would get from its name alone. The key repeats a
+ * few names (two Basilisk Cult temples in Tal Yool), and a location id must be
+ * unique. Pass every row in the key, not one region's, so an id does not change
+ * depending on which region was imported first.
+ */
+export function repeatedIds(rows) {
+  const seen = new Set();
+  const repeated = new Set();
+  for (const row of rows) {
+    const id = slugOf(row.name);
+    if (seen.has(id)) repeated.add(id);
+    seen.add(id);
+  }
+  return repeated;
+}
+
+/** A row's location id: its name's slug, plus its hex when the key repeats the name. */
+export function locationId(row, repeated = new Set()) {
+  const id = slugOf(row.name);
+  return repeated.has(id) ? `${id}-${row.ref}` : id;
+}
+
+/**
  * A map location for one row.
  *
  * @param decisions.settlements - ids of rows that are settlements. Everything
  *   else is a point of interest, whatever size the book gives it.
  * @param decisions.public - ids visible to everyone. Everything else is GM-only.
+ * @param decisions.repeated - ids the key repeats, from repeatedIds(); those
+ *   rows get their hex appended to the id.
  */
 export function toLocation(row, decisions) {
-  const id = slugOf(row.name);
+  const id = locationId(row, decisions.repeated);
   const hex = { x: row.col * 100, y: row.row };
   const visibleTo = decisions.public.includes(id) ? PUBLIC_VISIBLE_TO : DEFAULT_VISIBLE_TO;
 

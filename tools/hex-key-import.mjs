@@ -24,7 +24,14 @@ import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { addLocations, parseHexKey, slugOf, terrainMismatches, toLocation } from "./hex-key.js";
+import {
+  addLocations,
+  locationId,
+  parseHexKey,
+  repeatedIds,
+  terrainMismatches,
+  toLocation,
+} from "./hex-key.js";
 import { locationProblems } from "./map-viewer/locations.js";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -72,11 +79,14 @@ const { rows, unparsed } = parseHexKey(extractHexKey(), map.regions);
 for (const line of unparsed) console.log(`UNPARSED (region not recognised): ${line}`);
 
 const regionRows = rows.filter((r) => r.regionId === regionId);
-const regionIds = new Set(regionRows.map((r) => slugOf(r.name)));
+// Repeated names are found across the whole key, so an id never depends on
+// which region is imported first.
+const repeated = repeatedIds(rows);
+const regionIds = new Set(regionRows.map((r) => locationId(r, repeated)));
 const unknown = [...settlements, ...publicIds].filter((id) => !regionIds.has(id));
 if (unknown.length > 0) fail(`not in ${regionId}'s hex key rows: ${unknown.join(", ")}`);
 
-const decisions = { settlements, public: publicIds };
+const decisions = { settlements, public: publicIds, repeated };
 const locations = regionRows.map((row) => toLocation(row, decisions));
 
 console.log(`\n${regionId}: ${regionRows.length} rows in the hex key\n`);
