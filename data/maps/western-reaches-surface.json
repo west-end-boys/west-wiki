@@ -29967,6 +29967,16 @@
       "visibleTo": "GM"
     },
     {
+      "id": "devils-peak",
+      "name": "Devil's Peak",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 2400,
+        "y": 21
+      },
+      "visibleTo": "GM"
+    },
+    {
       "id": "elusive-goat",
       "name": "Elusive Goat",
       "kind": "point-of-interest",
@@ -29997,6 +30007,19 @@
       "visibleTo": "GM"
     },
     {
+      "id": "verhold",
+      "name": "Verhold",
+      "kind": "settlement",
+      "scale": "town",
+      "hex": {
+        "x": 2500,
+        "y": 21
+      },
+      "visibleTo": "ANONYMOUS",
+      "isSafe": true,
+      "allowsCharacterActivation": false
+    },
+    {
       "id": "ranger-outpost",
       "name": "Ranger Outpost",
       "kind": "point-of-interest",
@@ -30023,6 +30046,16 @@
       "hex": {
         "x": 2500,
         "y": 60
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "the-armor",
+      "name": "The Armor",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 2600,
+        "y": 18
       },
       "visibleTo": "GM"
     },
@@ -30200,6 +30233,19 @@
       "allowsCharacterActivation": false
     },
     {
+      "id": "stonehall",
+      "name": "Stonehall",
+      "kind": "settlement",
+      "scale": "city-state",
+      "hex": {
+        "x": 3300,
+        "y": 13
+      },
+      "visibleTo": "ANONYMOUS",
+      "isSafe": true,
+      "allowsCharacterActivation": false
+    },
+    {
       "id": "porcelain-dolls",
       "name": "Porcelain Dolls",
       "kind": "point-of-interest",
@@ -30233,6 +30279,29 @@
       "allowsCharacterActivation": false
     },
     {
+      "id": "rolgenrun",
+      "name": "Rolgenrun",
+      "kind": "settlement",
+      "scale": "village",
+      "hex": {
+        "x": 3500,
+        "y": 4
+      },
+      "visibleTo": "ANONYMOUS",
+      "isSafe": true,
+      "allowsCharacterActivation": false
+    },
+    {
+      "id": "frostfall-pass",
+      "name": "Frostfall Pass",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 3500,
+        "y": 8
+      },
+      "visibleTo": "ANONYMOUS"
+    },
+    {
       "id": "bittermold-keep",
       "name": "Bittermold Keep",
       "kind": "point-of-interest",
@@ -30263,6 +30332,16 @@
       "visibleTo": "GM"
     },
     {
+      "id": "thorgols-thugs",
+      "name": "Thorgol's Thugs",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 3700,
+        "y": 5
+      },
+      "visibleTo": "GM"
+    },
+    {
       "id": "stone-circle",
       "name": "Stone Circle",
       "kind": "point-of-interest",
@@ -30279,6 +30358,16 @@
       "hex": {
         "x": 3700,
         "y": 37
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "rosethorn-priory",
+      "name": "Rosethorn Priory",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 3800,
+        "y": 11
       },
       "visibleTo": "GM"
     },
@@ -30359,6 +30448,16 @@
       "allowsCharacterActivation": false
     },
     {
+      "id": "frost-dragon",
+      "name": "Frost Dragon",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 4100,
+        "y": 5
+      },
+      "visibleTo": "GM"
+    },
+    {
       "id": "boot-hill",
       "name": "Boot Hill",
       "kind": "point-of-interest",
@@ -30385,6 +30484,16 @@
       "hex": {
         "x": 4100,
         "y": 35
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "cursed-statue",
+      "name": "Cursed Statue",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 4200,
+        "y": 9
       },
       "visibleTo": "GM"
     },
@@ -30439,6 +30548,16 @@
       "visibleTo": "GM"
     },
     {
+      "id": "morgrims-tomb",
+      "name": "Morgrim's Tomb",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 4400,
+        "y": 4
+      },
+      "visibleTo": "GM"
+    },
+    {
       "id": "cultist-camp",
       "name": "Cultist Camp",
       "kind": "point-of-interest",
@@ -30485,6 +30604,16 @@
       "hex": {
         "x": 4600,
         "y": 35
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "lastwatch-keep",
+      "name": "Lastwatch Keep",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 4700,
+        "y": 5
       },
       "visibleTo": "GM"
     },
