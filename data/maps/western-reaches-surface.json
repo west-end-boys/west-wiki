@@ -30302,6 +30302,19 @@
       "visibleTo": "ANONYMOUS"
     },
     {
+      "id": "wodenshire",
+      "name": "Wodenshire",
+      "kind": "settlement",
+      "scale": "village",
+      "hex": {
+        "x": 3500,
+        "y": 18
+      },
+      "visibleTo": "ANONYMOUS",
+      "isSafe": true,
+      "allowsCharacterActivation": false
+    },
+    {
       "id": "bittermold-keep",
       "name": "Bittermold Keep",
       "kind": "point-of-interest",
@@ -30372,6 +30385,16 @@
       "visibleTo": "GM"
     },
     {
+      "id": "court-of-morgu",
+      "name": "Court of Morgu",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 3800,
+        "y": 19
+      },
+      "visibleTo": "GM"
+    },
+    {
       "id": "haldrins-tower",
       "name": "Haldrin's Tower",
       "kind": "point-of-interest",
@@ -30408,6 +30431,16 @@
       "hex": {
         "x": 3900,
         "y": 24
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "spider-nest",
+      "name": "Spider Nest",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 4000,
+        "y": 16
       },
       "visibleTo": "GM"
     },
@@ -30508,6 +30541,16 @@
       "visibleTo": "GM"
     },
     {
+      "id": "fairy-hunter",
+      "name": "Fairy Hunter",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 4300,
+        "y": 13
+      },
+      "visibleTo": "GM"
+    },
+    {
       "id": "ancient-cairn",
       "name": "Ancient Cairn",
       "kind": "point-of-interest",
@@ -30558,6 +30601,16 @@
       "visibleTo": "GM"
     },
     {
+      "id": "robber-camp",
+      "name": "Robber Camp",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 4400,
+        "y": 18
+      },
+      "visibleTo": "GM"
+    },
+    {
       "id": "cultist-camp",
       "name": "Cultist Camp",
       "kind": "point-of-interest",
@@ -30584,6 +30637,16 @@
       "hex": {
         "x": 4400,
         "y": 37
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "werewolf-den",
+      "name": "Werewolf Den",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 4500,
+        "y": 11
       },
       "visibleTo": "GM"
     },
@@ -30628,6 +30691,49 @@
       "visibleTo": "GM"
     },
     {
+      "id": "leprechaun",
+      "name": "Leprechaun",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 4800,
+        "y": 21
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "chained-vampire",
+      "name": "Chained Vampire",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 4800,
+        "y": 25
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "corvin-castle",
+      "name": "Corvin Castle",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 4900,
+        "y": 8
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "rimewater",
+      "name": "Rimewater",
+      "kind": "settlement",
+      "scale": "town",
+      "hex": {
+        "x": 4900,
+        "y": 14
+      },
+      "visibleTo": "ANONYMOUS",
+      "isSafe": true,
+      "allowsCharacterActivation": false
+    },
+    {
       "id": "barrister-imp",
       "name": "Barrister Imp",
       "kind": "point-of-interest",
@@ -30661,6 +30767,36 @@
       "visibleTo": "GM"
     },
     {
+      "id": "goblin-bandits",
+      "name": "Goblin Bandits",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 5100,
+        "y": 16
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "hidden-cache",
+      "name": "Hidden Cache",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 5100,
+        "y": 23
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "prince-of-snails",
+      "name": "Prince of Snails",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 5200,
+        "y": 8
+      },
+      "visibleTo": "GM"
+    },
+    {
       "id": "dragon-battle",
       "name": "Dragon Battle",
       "kind": "point-of-interest",
@@ -30681,12 +30817,55 @@
       "visibleTo": "GM"
     },
     {
+      "id": "unicorn-grove",
+      "name": "Unicorn Grove",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 5300,
+        "y": 20
+      },
+      "visibleTo": "GM"
+    },
+    {
       "id": "rognolt",
       "name": "Rognolt",
       "kind": "point-of-interest",
       "hex": {
         "x": 5300,
         "y": 34
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "skalvin",
+      "name": "Skalvin",
+      "kind": "settlement",
+      "scale": "town",
+      "hex": {
+        "x": 5400,
+        "y": 25
+      },
+      "visibleTo": "ANONYMOUS",
+      "isSafe": true,
+      "allowsCharacterActivation": false
+    },
+    {
+      "id": "ettercap-den",
+      "name": "Ettercap Den",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 5500,
+        "y": 6
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "knights-tomb",
+      "name": "Knight's Tomb",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 5500,
+        "y": 16
       },
       "visibleTo": "GM"
     },
@@ -30699,6 +30878,19 @@
         "y": 31
       },
       "visibleTo": "GM"
+    },
+    {
+      "id": "lydonia",
+      "name": "Lydonia",
+      "kind": "settlement",
+      "scale": "city-state",
+      "hex": {
+        "x": 5600,
+        "y": 12
+      },
+      "visibleTo": "ANONYMOUS",
+      "isSafe": true,
+      "allowsCharacterActivation": false
     },
     {
       "id": "grizelda",
@@ -30721,6 +30913,39 @@
       "visibleTo": "GM"
     },
     {
+      "id": "estinn",
+      "name": "Estinn",
+      "kind": "settlement",
+      "scale": "village",
+      "hex": {
+        "x": 5900,
+        "y": 4
+      },
+      "visibleTo": "ANONYMOUS",
+      "isSafe": true,
+      "allowsCharacterActivation": false
+    },
+    {
+      "id": "lake-spirit",
+      "name": "Lake Spirit",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 5900,
+        "y": 11
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "lost-chapel",
+      "name": "Lost Chapel",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 5900,
+        "y": 22
+      },
+      "visibleTo": "GM"
+    },
+    {
       "id": "moldavia-manor",
       "name": "Moldavia Manor",
       "kind": "point-of-interest",
@@ -30737,6 +30962,26 @@
       "hex": {
         "x": 5900,
         "y": 35
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "bannerstock",
+      "name": "Bannerstock",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 6000,
+        "y": 16
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "forest-dragon",
+      "name": "Forest Dragon",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 6100,
+        "y": 19
       },
       "visibleTo": "GM"
     }
