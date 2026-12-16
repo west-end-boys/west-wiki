@@ -16528,7 +16528,7 @@
       "x": 3700,
       "y": 5,
       "regionId": "rimespire",
-      "terrain": "mountain"
+      "terrain": "forest"
     },
     {
       "x": 3700,
@@ -19624,7 +19624,7 @@
       "x": 4400,
       "y": 4,
       "regionId": "rimespire",
-      "terrain": "arctic sea"
+      "terrain": "mountain"
     },
     {
       "x": 4400,
