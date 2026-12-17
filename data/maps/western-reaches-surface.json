@@ -30130,6 +30130,16 @@
       "visibleTo": "GM"
     },
     {
+      "id": "the-gate",
+      "name": "The Gate",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 2800,
+        "y": 49
+      },
+      "visibleTo": "GM"
+    },
+    {
       "id": "explorer-camp",
       "name": "Explorer Camp",
       "kind": "point-of-interest",
@@ -30166,6 +30176,26 @@
       "hex": {
         "x": 2900,
         "y": 41
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "withered-ones",
+      "name": "Withered Ones",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 2900,
+        "y": 45
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "lone-monk",
+      "name": "Lone Monk",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 2900,
+        "y": 50
       },
       "visibleTo": "GM"
     },
@@ -30220,6 +30250,39 @@
       "visibleTo": "GM"
     },
     {
+      "id": "yag-kesh-monks",
+      "name": "Yag-Kesh Monks",
+      "kind": "settlement",
+      "scale": "village",
+      "hex": {
+        "x": 3100,
+        "y": 59
+      },
+      "visibleTo": "ANONYMOUS",
+      "isSafe": true,
+      "allowsCharacterActivation": false
+    },
+    {
+      "id": "jade-valley",
+      "name": "Jade Valley",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 3100,
+        "y": 64
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "pillar-of-storms",
+      "name": "Pillar of Storms",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 3100,
+        "y": 71
+      },
+      "visibleTo": "GM"
+    },
+    {
       "id": "wardenwood",
       "name": "Wardenwood",
       "kind": "settlement",
@@ -30231,6 +30294,36 @@
       "visibleTo": "ANONYMOUS",
       "isSafe": true,
       "allowsCharacterActivation": false
+    },
+    {
+      "id": "manahal",
+      "name": "Manahal",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 3200,
+        "y": 46
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "roaring-falls",
+      "name": "Roaring Falls",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 3200,
+        "y": 54
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "khadesh",
+      "name": "Khadesh",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 3200,
+        "y": 67
+      },
+      "visibleTo": "GM"
     },
     {
       "id": "stonehall",
@@ -30256,6 +30349,16 @@
       "visibleTo": "GM"
     },
     {
+      "id": "bandit-cache",
+      "name": "Bandit Cache",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 3300,
+        "y": 56
+      },
+      "visibleTo": "GM"
+    },
+    {
       "id": "outlaw-camp",
       "name": "Outlaw Camp",
       "kind": "point-of-interest",
@@ -30277,6 +30380,16 @@
       "visibleTo": "ANONYMOUS",
       "isSafe": true,
       "allowsCharacterActivation": false
+    },
+    {
+      "id": "old-father",
+      "name": "Old Father",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 3400,
+        "y": 72
+      },
+      "visibleTo": "GM"
     },
     {
       "id": "rolgenrun",
