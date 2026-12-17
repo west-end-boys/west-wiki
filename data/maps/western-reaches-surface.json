@@ -31490,6 +31490,26 @@
       "visibleTo": "GM"
     },
     {
+      "id": "vale-of-the-moon",
+      "name": "Vale of the Moon",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 5700,
+        "y": 63
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "glass-tower",
+      "name": "Glass Tower",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 5700,
+        "y": 67
+      },
+      "visibleTo": "GM"
+    },
+    {
       "id": "scar-torn",
       "name": "Scar-Torn",
       "kind": "settlement",
@@ -31532,6 +31552,26 @@
       "hex": {
         "x": 5800,
         "y": 60
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "the-doors",
+      "name": "The Doors",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 5800,
+        "y": 63
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "mardak",
+      "name": "Mardak",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 5800,
+        "y": 65
       },
       "visibleTo": "GM"
     },
@@ -31599,6 +31639,19 @@
       "visibleTo": "GM"
     },
     {
+      "id": "shirhan",
+      "name": "Shirhan",
+      "kind": "settlement",
+      "scale": "village",
+      "hex": {
+        "x": 5900,
+        "y": 68
+      },
+      "visibleTo": "ANONYMOUS",
+      "isSafe": true,
+      "allowsCharacterActivation": false
+    },
+    {
       "id": "black-sands",
       "name": "Black Sands",
       "kind": "point-of-interest",
@@ -31625,6 +31678,16 @@
       "hex": {
         "x": 6000,
         "y": 45
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "lost-city-state",
+      "name": "Lost City-State",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 6000,
+        "y": 63
       },
       "visibleTo": "GM"
     },
@@ -31659,6 +31722,26 @@
       "visibleTo": "GM"
     },
     {
+      "id": "old-torm",
+      "name": "Old Torm",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 6100,
+        "y": 61
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "time-tunnel",
+      "name": "Time Tunnel",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 6100,
+        "y": 67
+      },
+      "visibleTo": "GM"
+    },
+    {
       "id": "prince-yarrow",
       "name": "Prince Yarrow",
       "kind": "settlement",
@@ -31672,6 +31755,26 @@
       "allowsCharacterActivation": false
     },
     {
+      "id": "altar-of-rebirth",
+      "name": "Altar of Rebirth",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 6200,
+        "y": 66
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "rathgamnon",
+      "name": "Rathgamnon",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 6200,
+        "y": 70
+      },
+      "visibleTo": "GM"
+    },
+    {
       "id": "tomb-of-ashurba",
       "name": "Tomb of Ashurba",
       "kind": "point-of-interest",
@@ -31680,6 +31783,29 @@
         "y": 30
       },
       "visibleTo": "GM"
+    },
+    {
+      "id": "tomb-of-murabi",
+      "name": "Tomb of Murabi",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 6300,
+        "y": 61
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "farrow",
+      "name": "Farrow",
+      "kind": "settlement",
+      "scale": "village",
+      "hex": {
+        "x": 6300,
+        "y": 63
+      },
+      "visibleTo": "ANONYMOUS",
+      "isSafe": true,
+      "allowsCharacterActivation": false
     }
   ]
 }
