@@ -21730,7 +21730,7 @@
       "x": 4800,
       "y": 59,
       "regionId": "gilzai",
-      "terrain": "canyon"
+      "terrain": "mountain"
     },
     {
       "x": 4800,
@@ -24844,7 +24844,7 @@
       "x": 5500,
       "y": 59,
       "regionId": "gilzai",
-      "terrain": "canyon"
+      "terrain": "mountain"
     },
     {
       "x": 5500,
