@@ -30451,6 +30451,26 @@
       "allowsCharacterActivation": false
     },
     {
+      "id": "outcast-kyzians",
+      "name": "Outcast Kyzians",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 3500,
+        "y": 60
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "base-camp",
+      "name": "Base Camp",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 3500,
+        "y": 67
+      },
+      "visibleTo": "GM"
+    },
+    {
       "id": "bittermold-keep",
       "name": "Bittermold Keep",
       "kind": "point-of-interest",
@@ -30559,6 +30579,19 @@
         "y": 31
       },
       "visibleTo": "GM"
+    },
+    {
+      "id": "halas-outpost",
+      "name": "Hala's Outpost",
+      "kind": "settlement",
+      "scale": "village",
+      "hex": {
+        "x": 3800,
+        "y": 64
+      },
+      "visibleTo": "ANONYMOUS",
+      "isSafe": true,
+      "allowsCharacterActivation": false
     },
     {
       "id": "mushroom-grove",
@@ -30690,6 +30723,26 @@
       "allowsCharacterActivation": false
     },
     {
+      "id": "camel-thieves",
+      "name": "Camel Thieves",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 4100,
+        "y": 56
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "demon-hunters",
+      "name": "Demon Hunters",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 4100,
+        "y": 69
+      },
+      "visibleTo": "GM"
+    },
+    {
       "id": "cursed-statue",
       "name": "Cursed Statue",
       "kind": "point-of-interest",
@@ -30716,6 +30769,16 @@
       "hex": {
         "x": 4200,
         "y": 43
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "gehemna",
+      "name": "Gehemna",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 4200,
+        "y": 74
       },
       "visibleTo": "GM"
     },
@@ -30780,6 +30843,16 @@
       "visibleTo": "GM"
     },
     {
+      "id": "temple-of-molek",
+      "name": "Temple of Molek",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 4300,
+        "y": 71
+      },
+      "visibleTo": "GM"
+    },
+    {
       "id": "morgrims-tomb",
       "name": "Morgrim's Tomb",
       "kind": "point-of-interest",
@@ -30826,6 +30899,36 @@
       "hex": {
         "x": 4400,
         "y": 37
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "siruul-camp",
+      "name": "Siruul Camp",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 4400,
+        "y": 56
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "fortress-ruins",
+      "name": "Fortress Ruins",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 4400,
+        "y": 60
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "worm-trench",
+      "name": "Worm Trench",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 4400,
+        "y": 63
       },
       "visibleTo": "GM"
     },
@@ -30883,6 +30986,29 @@
       "allowsCharacterActivation": false
     },
     {
+      "id": "shar-oasis",
+      "name": "Shar Oasis",
+      "kind": "settlement",
+      "scale": "village",
+      "hex": {
+        "x": 4600,
+        "y": 58
+      },
+      "visibleTo": "ANONYMOUS",
+      "isSafe": true,
+      "allowsCharacterActivation": false
+    },
+    {
+      "id": "saltstone-tower",
+      "name": "Saltstone Tower",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 4600,
+        "y": 64
+      },
+      "visibleTo": "GM"
+    },
+    {
       "id": "lastwatch-keep",
       "name": "Lastwatch Keep",
       "kind": "point-of-interest",
@@ -30899,6 +31025,26 @@
       "hex": {
         "x": 4700,
         "y": 37
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "the-bones",
+      "name": "The Bones",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 4700,
+        "y": 61
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "scrag-flats",
+      "name": "Scrag Flats",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 4700,
+        "y": 68
       },
       "visibleTo": "GM"
     },
@@ -30933,6 +31079,29 @@
       "visibleTo": "GM"
     },
     {
+      "id": "the-pyre",
+      "name": "The Pyre",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 4800,
+        "y": 56
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "hamad-camp",
+      "name": "Hamad Camp",
+      "kind": "settlement",
+      "scale": "village",
+      "hex": {
+        "x": 4800,
+        "y": 65
+      },
+      "visibleTo": "ANONYMOUS",
+      "isSafe": true,
+      "allowsCharacterActivation": false
+    },
+    {
       "id": "corvin-castle",
       "name": "Corvin Castle",
       "kind": "point-of-interest",
@@ -30954,6 +31123,16 @@
       "visibleTo": "ANONYMOUS",
       "isSafe": true,
       "allowsCharacterActivation": false
+    },
+    {
+      "id": "floating-sword",
+      "name": "Floating Sword",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 4900,
+        "y": 73
+      },
+      "visibleTo": "GM"
     },
     {
       "id": "barrister-imp",
@@ -30987,6 +31166,19 @@
         "y": 41
       },
       "visibleTo": "GM"
+    },
+    {
+      "id": "alkesh",
+      "name": "Alkesh",
+      "kind": "settlement",
+      "scale": "city-state",
+      "hex": {
+        "x": 5000,
+        "y": 63
+      },
+      "visibleTo": "ANONYMOUS",
+      "isSafe": true,
+      "allowsCharacterActivation": false
     },
     {
       "id": "dead-whale",
@@ -31049,6 +31241,16 @@
       "visibleTo": "GM"
     },
     {
+      "id": "ring-of-glass-men",
+      "name": "Ring of Glass Men",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 5200,
+        "y": 61
+      },
+      "visibleTo": "GM"
+    },
+    {
       "id": "unicorn-grove",
       "name": "Unicorn Grove",
       "kind": "point-of-interest",
@@ -31095,6 +31297,26 @@
       "allowsCharacterActivation": false
     },
     {
+      "id": "magani-oasis",
+      "name": "Magani Oasis",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 5400,
+        "y": 64
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "lady-verana",
+      "name": "Lady Verana",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 5400,
+        "y": 71
+      },
+      "visibleTo": "GM"
+    },
+    {
       "id": "ettercap-den",
       "name": "Ettercap Den",
       "kind": "point-of-interest",
@@ -31121,6 +31343,16 @@
       "hex": {
         "x": 5500,
         "y": 31
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "wadims-thieves",
+      "name": "Wadim's Thieves",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 5500,
+        "y": 62
       },
       "visibleTo": "GM"
     },
@@ -31164,6 +31396,39 @@
       "hex": {
         "x": 5700,
         "y": 33
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "scar-torn",
+      "name": "Scar-Torn",
+      "kind": "settlement",
+      "scale": "town",
+      "hex": {
+        "x": 5700,
+        "y": 70
+      },
+      "visibleTo": "ANONYMOUS",
+      "isSafe": true,
+      "allowsCharacterActivation": false
+    },
+    {
+      "id": "colossus",
+      "name": "Colossus",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 5700,
+        "y": 73
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "buried-pyramid",
+      "name": "Buried Pyramid",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 5800,
+        "y": 60
       },
       "visibleTo": "GM"
     },
@@ -31227,6 +31492,16 @@
       "hex": {
         "x": 5900,
         "y": 38
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "black-sands",
+      "name": "Black Sands",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 5900,
+        "y": 72
       },
       "visibleTo": "GM"
     },
