@@ -31089,6 +31089,16 @@
       "visibleTo": "GM"
     },
     {
+      "id": "hawk-bandits",
+      "name": "Hawk Bandits",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 4800,
+        "y": 59
+      },
+      "visibleTo": "GM"
+    },
+    {
       "id": "hamad-camp",
       "name": "Hamad Camp",
       "kind": "settlement",
@@ -31168,6 +31178,26 @@
       "visibleTo": "GM"
     },
     {
+      "id": "phoenix",
+      "name": "Phoenix",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 5000,
+        "y": 56
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "howling-caves",
+      "name": "Howling Caves",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 5000,
+        "y": 60
+      },
+      "visibleTo": "GM"
+    },
+    {
       "id": "alkesh",
       "name": "Alkesh",
       "kind": "settlement",
@@ -31207,6 +31237,26 @@
       "hex": {
         "x": 5100,
         "y": 23
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "crag-fang",
+      "name": "Crag-Fang",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 5100,
+        "y": 50
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "canyon-maze",
+      "name": "Canyon Maze",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 5100,
+        "y": 58
       },
       "visibleTo": "GM"
     },
@@ -31297,6 +31347,16 @@
       "allowsCharacterActivation": false
     },
     {
+      "id": "nether-tree",
+      "name": "Nether Tree",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 5400,
+        "y": 53
+      },
+      "visibleTo": "GM"
+    },
+    {
       "id": "magani-oasis",
       "name": "Magani Oasis",
       "kind": "point-of-interest",
@@ -31343,6 +31403,26 @@
       "hex": {
         "x": 5500,
         "y": 31
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "the-ras-godai",
+      "name": "The Ras-Godai",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 5500,
+        "y": 57
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "manticore-nest",
+      "name": "Manticore Nest",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 5500,
+        "y": 59
       },
       "visibleTo": "GM"
     },
@@ -31400,6 +31480,16 @@
       "visibleTo": "GM"
     },
     {
+      "id": "the-scourge",
+      "name": "The Scourge",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 5700,
+        "y": 55
+      },
+      "visibleTo": "GM"
+    },
+    {
       "id": "scar-torn",
       "name": "Scar-Torn",
       "kind": "settlement",
@@ -31421,6 +31511,19 @@
         "y": 73
       },
       "visibleTo": "GM"
+    },
+    {
+      "id": "zulara",
+      "name": "Zulara",
+      "kind": "settlement",
+      "scale": "city",
+      "hex": {
+        "x": 5800,
+        "y": 48
+      },
+      "visibleTo": "ANONYMOUS",
+      "isSafe": true,
+      "allowsCharacterActivation": false
     },
     {
       "id": "buried-pyramid",
@@ -31542,6 +31645,16 @@
       "hex": {
         "x": 6100,
         "y": 41
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "orc-camp",
+      "name": "Orc Camp",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 6100,
+        "y": 51
       },
       "visibleTo": "GM"
     },
