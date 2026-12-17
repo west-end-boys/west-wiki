@@ -25756,7 +25756,7 @@
       "x": 5700,
       "y": 63,
       "regionId": "silent",
-      "terrain": "mountain"
+      "terrain": "canyon"
     },
     {
       "x": 5700,
@@ -26206,7 +26206,7 @@
       "x": 5800,
       "y": 65,
       "regionId": "silent",
-      "terrain": "mountain"
+      "terrain": "canyon"
     },
     {
       "x": 5800,
@@ -28420,7 +28420,7 @@
       "x": 6300,
       "y": 63,
       "regionId": "silent",
-      "terrain": "mountain"
+      "terrain": "canyon"
     },
     {
       "x": 6300,
