@@ -30349,6 +30349,16 @@
       "visibleTo": "GM"
     },
     {
+      "id": "horse-shrine",
+      "name": "Horse Shrine",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 3300,
+        "y": 41
+      },
+      "visibleTo": "GM"
+    },
+    {
       "id": "bandit-cache",
       "name": "Bandit Cache",
       "kind": "point-of-interest",
@@ -30376,6 +30386,19 @@
       "hex": {
         "x": 3400,
         "y": 37
+      },
+      "visibleTo": "ANONYMOUS",
+      "isSafe": true,
+      "allowsCharacterActivation": false
+    },
+    {
+      "id": "the-ivory-palace",
+      "name": "The Ivory Palace",
+      "kind": "settlement",
+      "scale": "city",
+      "hex": {
+        "x": 3400,
+        "y": 50
       },
       "visibleTo": "ANONYMOUS",
       "isSafe": true,
@@ -30454,6 +30477,16 @@
       "hex": {
         "x": 3600,
         "y": 34
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "wind-temple",
+      "name": "Wind Temple",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 3600,
+        "y": 44
       },
       "visibleTo": "GM"
     },
@@ -30548,6 +30581,16 @@
       "visibleTo": "GM"
     },
     {
+      "id": "lost-citadel",
+      "name": "Lost Citadel",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 3900,
+        "y": 52
+      },
+      "visibleTo": "GM"
+    },
+    {
       "id": "spider-nest",
       "name": "Spider Nest",
       "kind": "point-of-interest",
@@ -30634,6 +30677,19 @@
       "visibleTo": "GM"
     },
     {
+      "id": "kyzian-tribes",
+      "name": "Kyzian Tribes",
+      "kind": "settlement",
+      "scale": "city-state",
+      "hex": {
+        "x": 4100,
+        "y": 46
+      },
+      "visibleTo": "ANONYMOUS",
+      "isSafe": true,
+      "allowsCharacterActivation": false
+    },
+    {
       "id": "cursed-statue",
       "name": "Cursed Statue",
       "kind": "point-of-interest",
@@ -30650,6 +30706,16 @@
       "hex": {
         "x": 4200,
         "y": 29
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "horse-trainer",
+      "name": "Horse Trainer",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 4200,
+        "y": 43
       },
       "visibleTo": "GM"
     },
@@ -30700,6 +30766,16 @@
       "hex": {
         "x": 4300,
         "y": 30
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "burial-mounds",
+      "name": "Burial Mounds",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 4300,
+        "y": 50
       },
       "visibleTo": "GM"
     },
@@ -30774,6 +30850,16 @@
       "visibleTo": "GM"
     },
     {
+      "id": "serengal",
+      "name": "Serengal",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 4500,
+        "y": 41
+      },
+      "visibleTo": "GM"
+    },
+    {
       "id": "caverns-of-ruin",
       "name": "Caverns of Ruin",
       "kind": "point-of-interest",
@@ -30782,6 +30868,19 @@
         "y": 35
       },
       "visibleTo": "GM"
+    },
+    {
+      "id": "prince-laila",
+      "name": "Prince Laila",
+      "kind": "settlement",
+      "scale": "village",
+      "hex": {
+        "x": 4600,
+        "y": 49
+      },
+      "visibleTo": "ANONYMOUS",
+      "isSafe": true,
+      "allowsCharacterActivation": false
     },
     {
       "id": "lastwatch-keep",
@@ -30820,6 +30919,16 @@
       "hex": {
         "x": 4800,
         "y": 25
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "cursed-keep",
+      "name": "Cursed Keep",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 4800,
+        "y": 46
       },
       "visibleTo": "GM"
     },
@@ -30868,6 +30977,16 @@
       "visibleTo": "ANONYMOUS",
       "isSafe": true,
       "allowsCharacterActivation": false
+    },
+    {
+      "id": "sashas-vigil",
+      "name": "Sasha's Vigil",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 5000,
+        "y": 41
+      },
+      "visibleTo": "GM"
     },
     {
       "id": "dead-whale",
@@ -30950,6 +31069,19 @@
       "visibleTo": "GM"
     },
     {
+      "id": "prince-amon",
+      "name": "Prince Amon",
+      "kind": "settlement",
+      "scale": "village",
+      "hex": {
+        "x": 5300,
+        "y": 43
+      },
+      "visibleTo": "ANONYMOUS",
+      "isSafe": true,
+      "allowsCharacterActivation": false
+    },
+    {
       "id": "skalvin",
       "name": "Skalvin",
       "kind": "settlement",
@@ -31012,6 +31144,16 @@
       "hex": {
         "x": 5600,
         "y": 29
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "gnoll-camp",
+      "name": "Gnoll Camp",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 5600,
+        "y": 40
       },
       "visibleTo": "GM"
     },
@@ -31079,6 +31221,16 @@
       "visibleTo": "GM"
     },
     {
+      "id": "elemental-pillar",
+      "name": "Elemental Pillar",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 5900,
+        "y": 38
+      },
+      "visibleTo": "GM"
+    },
+    {
       "id": "bannerstock",
       "name": "Bannerstock",
       "kind": "point-of-interest",
@@ -31089,12 +31241,55 @@
       "visibleTo": "GM"
     },
     {
+      "id": "orc-war-camp",
+      "name": "Orc War Camp",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 6000,
+        "y": 45
+      },
+      "visibleTo": "GM"
+    },
+    {
       "id": "forest-dragon",
       "name": "Forest Dragon",
       "kind": "point-of-interest",
       "hex": {
         "x": 6100,
         "y": 19
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "eye-of-lightning",
+      "name": "Eye of Lightning",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 6100,
+        "y": 41
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "prince-yarrow",
+      "name": "Prince Yarrow",
+      "kind": "settlement",
+      "scale": "village",
+      "hex": {
+        "x": 6200,
+        "y": 36
+      },
+      "visibleTo": "ANONYMOUS",
+      "isSafe": true,
+      "allowsCharacterActivation": false
+    },
+    {
+      "id": "tomb-of-ashurba",
+      "name": "Tomb of Ashurba",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 6300,
+        "y": 30
       },
       "visibleTo": "GM"
     }
