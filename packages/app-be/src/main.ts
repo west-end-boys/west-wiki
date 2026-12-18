@@ -1,5 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { hashPassword } from "./auth/password.js";
+import { SystemCampaignClock } from "./domain/campaign-clock.js";
 import { InMemoryEmailGateway } from "./email/in-memory-email-gateway.js";
 import { createServer } from "./http/create-server.js";
 import { InMemorySessionStore } from "./http/in-memory-session-store.js";
@@ -98,6 +99,7 @@ const app = createServer({
   emailGateway,
   sessionStore,
   commitmentStore,
+  clock: new SystemCampaignClock(campaign.timezone),
 });
 const port = Number(process.env.PORT ?? 3000);
 
