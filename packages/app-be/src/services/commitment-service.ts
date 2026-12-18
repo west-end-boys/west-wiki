@@ -4,6 +4,7 @@ import type {
   CharacterId,
   LocalDate,
 } from "../index.js";
+import type { CampaignClock } from "../domain/campaign-clock.js";
 import { DomainError } from "../domain/domain-error.js";
 import type {
   CharacterCommitmentStore,
@@ -13,7 +14,10 @@ import type {
 const ISO_LOCAL_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export class CommitmentService {
-  constructor(private readonly store: CharacterCommitmentStore) {}
+  constructor(
+    private readonly store: CharacterCommitmentStore,
+    private readonly clock: CampaignClock,
+  ) {}
 
   async createCommitment(
     input: CreateCharacterCommitmentInput,
@@ -63,11 +67,15 @@ export class CommitmentService {
     if (!commitment) {
       throw new DomainError("NOT_FOUND", "Commitment was not found.");
     }
-    if (commitment.status !== "SCHEDULED") {
+    // Stored status never leaves SCHEDULED on its own: it is derived from the
+    // date. Judge "has it started?" against today in the campaign timezone, or
+    // a commitment already under way could be cancelled (ADR 003).
+    const status = this.statusAsOf(commitment, this.clock.today());
+    if (status !== "SCHEDULED") {
       throw new DomainError(
         "DOMAIN_VALIDATION_FAILED",
-        "Only scheduled commitments may be cancelled.",
-        { status: commitment.status },
+        "Only commitments that have not started may be cancelled.",
+        { status },
       );
     }
     return this.store.updateCommitment({

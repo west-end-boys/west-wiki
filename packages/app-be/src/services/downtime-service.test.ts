@@ -66,7 +66,7 @@ function serviceFor(
     characters: [characterProjection],
     locations: [marinsHold, wardenwood],
   });
-  return new DowntimeService(kb, new CommitmentService(commitments));
+  return new DowntimeService(kb, new CommitmentService(commitments, { today: () => "2026-09-01" }));
 }
 
 describe("DowntimeService", () => {

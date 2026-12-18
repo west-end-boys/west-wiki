@@ -72,7 +72,7 @@ function serviceFor(
     locations: [marinsHold],
   });
   const commitmentStore = new InMemoryCharacterCommitmentStore({ commitments });
-  return new AvailabilityService(kb, new CommitmentService(commitmentStore));
+  return new AvailabilityService(kb, new CommitmentService(commitmentStore, { today: () => "2026-09-01" }));
 }
 
 describe("AvailabilityService", () => {

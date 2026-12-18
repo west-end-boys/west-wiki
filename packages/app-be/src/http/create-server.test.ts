@@ -30,6 +30,13 @@ const campaign: CampaignView = {
   },
 };
 
+/**
+ * "Today" for every server built in these tests: before every date they use,
+ * so scheduled commitments are still in the future.
+ */
+const TEST_TODAY = "2026-09-01";
+const testClock = { today: () => TEST_TODAY };
+
 const marinsHold: LocationSummary = {
   id: "marins-hold",
   name: "Marin's Hold",
@@ -115,6 +122,7 @@ describe("createServer", () => {
       emailGateway: new InMemoryEmailGateway(),
       sessionStore,
       commitmentStore: new InMemoryCharacterCommitmentStore(),
+      clock: testClock,
     });
 
     const response = await request(app)
@@ -137,6 +145,7 @@ describe("createServer", () => {
       emailGateway: new InMemoryEmailGateway(),
       sessionStore: new InMemorySessionStore(),
       commitmentStore: new InMemoryCharacterCommitmentStore(),
+      clock: testClock,
     });
 
     const response = await request(app).get("/campaign");
@@ -157,6 +166,7 @@ describe("createServer", () => {
       emailGateway: new InMemoryEmailGateway(),
       sessionStore: new InMemorySessionStore(),
       commitmentStore: new InMemoryCharacterCommitmentStore(),
+      clock: testClock,
     });
 
     const response = await request(app)
@@ -190,6 +200,7 @@ describe("createServer", () => {
       emailGateway: new InMemoryEmailGateway(),
       sessionStore,
       commitmentStore: new InMemoryCharacterCommitmentStore(),
+      clock: testClock,
     });
 
     const loginResponse = await request(app)
@@ -230,6 +241,7 @@ describe("createServer", () => {
       emailGateway: new InMemoryEmailGateway(),
       sessionStore,
       commitmentStore: new InMemoryCharacterCommitmentStore(),
+      clock: testClock,
     });
 
     const response = await request(app)
@@ -264,6 +276,7 @@ describe("createServer", () => {
       emailGateway: new InMemoryEmailGateway(),
       sessionStore,
       commitmentStore: new InMemoryCharacterCommitmentStore(),
+      clock: testClock,
     });
 
     const response = await request(app)
@@ -304,6 +317,7 @@ describe("createServer", () => {
       emailGateway: new InMemoryEmailGateway(),
       sessionStore,
       commitmentStore: new InMemoryCharacterCommitmentStore(),
+      clock: testClock,
     });
 
     const response = await request(app)
@@ -340,6 +354,7 @@ describe("createServer", () => {
       emailGateway: new InMemoryEmailGateway(),
       sessionStore,
       commitmentStore: new InMemoryCharacterCommitmentStore(),
+      clock: testClock,
     });
 
     const response = await request(app)
@@ -370,6 +385,7 @@ describe("createServer", () => {
       emailGateway: new InMemoryEmailGateway(),
       sessionStore,
       commitmentStore: new InMemoryCharacterCommitmentStore(),
+      clock: testClock,
     });
 
     const response = await request(app)
@@ -412,6 +428,7 @@ describe("createServer", () => {
       emailGateway: new InMemoryEmailGateway(),
       sessionStore,
       commitmentStore,
+      clock: testClock,
     });
 
     const blocked = await request(app)
@@ -453,6 +470,7 @@ describe("createServer", () => {
       emailGateway: new InMemoryEmailGateway(),
       sessionStore,
       commitmentStore: new InMemoryCharacterCommitmentStore(),
+      clock: testClock,
     });
 
     const response = await request(app)
@@ -484,6 +502,7 @@ describe("createServer", () => {
       emailGateway: new InMemoryEmailGateway(),
       sessionStore,
       commitmentStore,
+      clock: testClock,
     });
 
     const scheduleResponse = await request(app)
@@ -539,6 +558,7 @@ describe("createServer", () => {
       emailGateway: new InMemoryEmailGateway(),
       sessionStore,
       commitmentStore: new InMemoryCharacterCommitmentStore(),
+      clock: testClock,
     });
 
     const response = await request(app)
@@ -579,6 +599,7 @@ describe("createServer", () => {
       emailGateway: new InMemoryEmailGateway(),
       sessionStore,
       commitmentStore,
+      clock: testClock,
     });
 
     const scheduled = await request(app)
@@ -607,6 +628,43 @@ describe("createServer", () => {
     expect(availability.body.available).toBe(true);
   });
 
+  it("refuses to cancel downtime once it has started", async () => {
+    const campaignStore = new InMemoryCampaignStore({ campaign });
+    const sessionStore = new InMemorySessionStore();
+    const { userId, authHeader } = await loginAs(
+      campaignStore,
+      sessionStore,
+      "player@example.com",
+      "PLAYER",
+    );
+    const kb = new InMemoryKnowledgeBaseGateway({
+      campaign,
+      characters: [character("tordek", userId, "ACTIVE")],
+      locations: [marinsHold],
+    });
+    let today = TEST_TODAY;
+    const app = createServer({
+      kb,
+      campaignStore,
+      emailGateway: new InMemoryEmailGateway(),
+      sessionStore,
+      commitmentStore: new InMemoryCharacterCommitmentStore(),
+      clock: { today: () => today },
+    });
+    const scheduled = await request(app)
+      .post("/characters/tordek/downtime")
+      .set("Authorization", authHeader)
+      .send({ type: "CAROUSING", startDate: "2026-11-12", endDate: "2026-11-14" });
+
+    today = "2026-11-13";
+    const cancelled = await request(app)
+      .post(`/characters/tordek/commitments/${scheduled.body.id}/cancel`)
+      .set("Authorization", authHeader);
+
+    expect(cancelled.status).toBe(422);
+    expect(cancelled.body.code).toBe("DOMAIN_VALIDATION_FAILED");
+  });
+
   it("rejects EXPEDITION through the downtime endpoint", async () => {
     const campaignStore = new InMemoryCampaignStore({ campaign });
     const sessionStore = new InMemorySessionStore();
@@ -626,6 +684,7 @@ describe("createServer", () => {
       emailGateway: new InMemoryEmailGateway(),
       sessionStore,
       commitmentStore: new InMemoryCharacterCommitmentStore(),
+      clock: testClock,
     });
 
     const response = await request(app)
@@ -661,6 +720,7 @@ describe("createServer", () => {
       emailGateway: new InMemoryEmailGateway(),
       sessionStore,
       commitmentStore: new InMemoryCharacterCommitmentStore(),
+      clock: testClock,
     });
 
     const response = await request(app)
@@ -697,6 +757,7 @@ describe("createServer", () => {
       emailGateway: new InMemoryEmailGateway(),
       sessionStore,
       commitmentStore: new InMemoryCharacterCommitmentStore(),
+      clock: testClock,
     });
 
     const response = await request(app)
@@ -724,6 +785,7 @@ describe("createServer", () => {
       emailGateway: new InMemoryEmailGateway(),
       sessionStore,
       commitmentStore: new InMemoryCharacterCommitmentStore(),
+      clock: testClock,
     });
 
     const response = await request(app)
@@ -755,6 +817,7 @@ describe("createServer", () => {
       emailGateway: new InMemoryEmailGateway(),
       sessionStore,
       commitmentStore: new InMemoryCharacterCommitmentStore(),
+      clock: testClock,
     });
 
     const response = await request(app)
@@ -794,6 +857,7 @@ describe("createServer", () => {
       emailGateway: new InMemoryEmailGateway(),
       sessionStore,
       commitmentStore: new InMemoryCharacterCommitmentStore(),
+      clock: testClock,
     });
 
     const response = await request(app)
@@ -832,6 +896,7 @@ describe("createServer", () => {
       emailGateway: new InMemoryEmailGateway(),
       sessionStore,
       commitmentStore: new InMemoryCharacterCommitmentStore(),
+      clock: testClock,
     });
 
     const response = await request(app)
@@ -878,6 +943,7 @@ describe("createServer", () => {
       emailGateway: new InMemoryEmailGateway(),
       sessionStore,
       commitmentStore: new InMemoryCharacterCommitmentStore(),
+      clock: testClock,
     });
 
     const response = await request(app)
@@ -910,6 +976,7 @@ describe("createServer", () => {
       emailGateway: new InMemoryEmailGateway(),
       sessionStore,
       commitmentStore: new InMemoryCharacterCommitmentStore(),
+      clock: testClock,
     });
 
     const response = await request(app)
@@ -942,6 +1009,7 @@ describe("createServer", () => {
       emailGateway: new InMemoryEmailGateway(),
       sessionStore,
       commitmentStore: new InMemoryCharacterCommitmentStore(),
+      clock: testClock,
     });
 
     const response = await request(app)
@@ -969,6 +1037,7 @@ describe("createServer", () => {
       emailGateway: new InMemoryEmailGateway(),
       sessionStore,
       commitmentStore: new InMemoryCharacterCommitmentStore(),
+      clock: testClock,
     });
 
     const response = await request(app)
@@ -997,6 +1066,7 @@ describe("createServer", () => {
       emailGateway: new InMemoryEmailGateway(),
       sessionStore,
       commitmentStore: new InMemoryCharacterCommitmentStore(),
+      clock: testClock,
     });
 
     const response = await request(app)
@@ -1028,6 +1098,7 @@ describe("createServer", () => {
       emailGateway: new InMemoryEmailGateway(),
       sessionStore,
       commitmentStore: new InMemoryCharacterCommitmentStore(),
+      clock: testClock,
     });
 
     const response = await request(app)

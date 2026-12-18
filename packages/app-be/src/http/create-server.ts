@@ -30,6 +30,7 @@ import { createAuthMiddleware, requireViewerContext } from "./auth-middleware.js
 import { mapDomainErrorToStatus } from "./error-mapping.js";
 import { requireRole } from "./require-role.js";
 import type { SessionStore } from "./session-store.js";
+import type { CampaignClock } from "../domain/campaign-clock.js";
 
 export interface CreateServerDependencies {
   kb: KnowledgeBaseGateway;
@@ -37,6 +38,8 @@ export interface CreateServerDependencies {
   emailGateway: EmailGateway;
   sessionStore: SessionStore;
   commitmentStore: CharacterCommitmentStore;
+  /** Today's date in the campaign timezone; tests pass a fixed date. */
+  clock: CampaignClock;
 }
 
 function requireCharacterId(req: Request, res: Response): string | undefined {
@@ -52,9 +55,9 @@ function requireCharacterId(req: Request, res: Response): string | undefined {
 }
 
 export function createServer(deps: CreateServerDependencies): Express {
-  const { kb, campaignStore, emailGateway, sessionStore, commitmentStore } = deps;
+  const { kb, campaignStore, emailGateway, sessionStore, commitmentStore, clock } = deps;
   const characterService = new CharacterService(kb, campaignStore);
-  const commitmentService = new CommitmentService(commitmentStore);
+  const commitmentService = new CommitmentService(commitmentStore, clock);
   const availabilityService = new AvailabilityService(kb, commitmentService);
   const downtimeService = new DowntimeService(kb, commitmentService);
   const authService = new AuthService(campaignStore, emailGateway, sessionStore);

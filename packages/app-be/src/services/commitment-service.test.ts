@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import type { CharacterCommitment } from "../index.js";
+import type { CharacterCommitment, LocalDate } from "../index.js";
+import type { CampaignClock } from "../domain/campaign-clock.js";
 import { DomainError } from "../domain/domain-error.js";
 import { InMemoryCharacterCommitmentStore } from "../store/in-memory-character-commitment-store.js";
 import { CommitmentService } from "./commitment-service.js";
@@ -19,12 +20,15 @@ function commitment(
   };
 }
 
+/** A clock that always reads `today`. */
+const clockOn = (today: LocalDate): CampaignClock => ({ today: () => today });
+
 describe("CommitmentService", () => {
   it("rejects overlapping blocking commitments", async () => {
     const store = new InMemoryCharacterCommitmentStore({
       commitments: [commitment()],
     });
-    const service = new CommitmentService(store);
+    const service = new CommitmentService(store, clockOn("2026-09-01"));
 
     const result = service.createCommitment({
       characterId: "tordek",
@@ -45,7 +49,7 @@ describe("CommitmentService", () => {
     const store = new InMemoryCharacterCommitmentStore({
       commitments: [commitment()],
     });
-    const service = new CommitmentService(store);
+    const service = new CommitmentService(store, clockOn("2026-09-01"));
 
     const created = await service.createCommitment({
       characterId: "tordek",
@@ -62,7 +66,7 @@ describe("CommitmentService", () => {
     const store = new InMemoryCharacterCommitmentStore({
       commitments: [commitment()],
     });
-    const service = new CommitmentService(store);
+    const service = new CommitmentService(store, clockOn("2026-09-01"));
 
     const before = await service.listForCharacter("tordek", "2026-09-14");
     const during = await service.listForCharacter("tordek", "2026-09-15");
@@ -77,7 +81,7 @@ describe("CommitmentService", () => {
     const store = new InMemoryCharacterCommitmentStore({
       commitments: [commitment()],
     });
-    const service = new CommitmentService(store);
+    const service = new CommitmentService(store, clockOn("2026-09-01"));
 
     expect(
       await service.findBlockingCommitment("tordek", "2026-09-21"),
@@ -96,7 +100,7 @@ describe("CommitmentService", () => {
         }),
       ],
     });
-    const service = new CommitmentService(store);
+    const service = new CommitmentService(store, clockOn("2026-09-01"));
 
     expect(
       await service.findBlockingCommitment("tordek", "2026-09-18"),
@@ -104,5 +108,47 @@ describe("CommitmentService", () => {
     expect(
       await service.findBlockingCommitment("tordek", "2026-09-19"),
     ).toBeNull();
+  });
+
+  describe("cancelScheduledCommitment", () => {
+    it("cancels a commitment that has not started yet", async () => {
+      const store = new InMemoryCharacterCommitmentStore({
+        commitments: [commitment()],
+      });
+      const service = new CommitmentService(store, clockOn("2026-09-14"));
+
+      const result = await service.cancelScheduledCommitment("commitment-1");
+
+      expect(result.status).toBe("CANCELLED");
+    });
+
+    it("refuses to cancel a commitment on the day it starts", async () => {
+      // Stored status stays SCHEDULED; it is the date that says it has begun.
+      const store = new InMemoryCharacterCommitmentStore({
+        commitments: [commitment()],
+      });
+      const service = new CommitmentService(store, clockOn("2026-09-15"));
+
+      await expect(
+        service.cancelScheduledCommitment("commitment-1"),
+      ).rejects.toMatchObject({
+        code: "DOMAIN_VALIDATION_FAILED",
+        details: { status: "ACTIVE" },
+      });
+    });
+
+    it("refuses to cancel a commitment that has already completed", async () => {
+      const store = new InMemoryCharacterCommitmentStore({
+        commitments: [commitment()],
+      });
+      const service = new CommitmentService(store, clockOn("2026-09-22"));
+
+      await expect(
+        service.cancelScheduledCommitment("commitment-1"),
+      ).rejects.toMatchObject({
+        code: "DOMAIN_VALIDATION_FAILED",
+        details: { status: "COMPLETED" },
+      });
+    });
   });
 });
