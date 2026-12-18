@@ -24,14 +24,18 @@ See `doc/REPO-STRUCTURE.md` for the full layout and ownership table.
 
 ## Key Commands
 
-npm workspace at the repo root. `packages/app-be` is bootstrapped with TypeScript, Vitest and
-ESLint; `packages/kb`, `packages/app-fe` and `packages/contract` do not exist yet.
+npm workspace at the repo root, with `packages/app-be` and `packages/app-fe` (TypeScript, Vitest,
+ESLint). `packages/kb` and `packages/contract` do not exist yet.
 
 ```
 npm install
 npm test           # vitest
 npm run lint
+npm run typecheck
+npm run map:view   # map viewer/editor, http://localhost:7380
 ```
+
+On Windows, see `doc/DEVELOPMENT.md` § *Developing on Windows* before running tests.
 
 ---
 
