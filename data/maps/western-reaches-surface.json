@@ -29118,7 +29118,7 @@
       },
       "visibleTo": "ANONYMOUS",
       "isSafe": true,
-      "allowsCharacterActivation": false
+      "allowsCharacterActivation": true
     },
     {
       "id": "drakenfjell",
@@ -29171,7 +29171,7 @@
       },
       "visibleTo": "ANONYMOUS",
       "isSafe": true,
-      "allowsCharacterActivation": false
+      "allowsCharacterActivation": true
     },
     {
       "id": "skargat",
@@ -29443,7 +29443,7 @@
       },
       "visibleTo": "ANONYMOUS",
       "isSafe": true,
-      "allowsCharacterActivation": false
+      "allowsCharacterActivation": true
     },
     {
       "id": "ancient-battle",
@@ -29476,7 +29476,7 @@
       },
       "visibleTo": "ANONYMOUS",
       "isSafe": true,
-      "allowsCharacterActivation": false
+      "allowsCharacterActivation": true
     },
     {
       "id": "goat-giants",
@@ -29499,7 +29499,7 @@
       },
       "visibleTo": "ANONYMOUS",
       "isSafe": true,
-      "allowsCharacterActivation": false
+      "allowsCharacterActivation": true
     },
     {
       "id": "dig-site-b",
@@ -30017,7 +30017,7 @@
       },
       "visibleTo": "ANONYMOUS",
       "isSafe": true,
-      "allowsCharacterActivation": false
+      "allowsCharacterActivation": true
     },
     {
       "id": "ranger-outpost",
@@ -30720,7 +30720,7 @@
       },
       "visibleTo": "ANONYMOUS",
       "isSafe": true,
-      "allowsCharacterActivation": false
+      "allowsCharacterActivation": true
     },
     {
       "id": "camel-thieves",
@@ -31132,7 +31132,7 @@
       },
       "visibleTo": "ANONYMOUS",
       "isSafe": true,
-      "allowsCharacterActivation": false
+      "allowsCharacterActivation": true
     },
     {
       "id": "floating-sword",
@@ -31165,7 +31165,7 @@
       },
       "visibleTo": "ANONYMOUS",
       "isSafe": true,
-      "allowsCharacterActivation": false
+      "allowsCharacterActivation": true
     },
     {
       "id": "sashas-vigil",
@@ -31208,7 +31208,7 @@
       },
       "visibleTo": "ANONYMOUS",
       "isSafe": true,
-      "allowsCharacterActivation": false
+      "allowsCharacterActivation": true
     },
     {
       "id": "dead-whale",
@@ -31805,7 +31805,7 @@
       },
       "visibleTo": "ANONYMOUS",
       "isSafe": true,
-      "allowsCharacterActivation": false
+      "allowsCharacterActivation": true
     }
   ]
 }
