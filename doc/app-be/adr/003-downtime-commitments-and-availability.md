@@ -114,3 +114,20 @@ This preserves a generic scheduling model while allowing Shadowdark-specific rul
 ## Guiding Principle
 
 **Future downtime is a reservation; started downtime is history.**
+
+## Amendments
+
+**2026-12-21. Travel does not use a downtime allowance** (#34). `TRAVEL` stays downtime: it blocks
+the calendar and the character's availability like any other activity. But only `CAROUSING`,
+`CRAFTING`, `TRAINING`, `RECOVERY` and `OTHER` use an allowance. With Shadowdark's default of one
+activity between expeditions, counting travel would stop a character who travels to a town from
+also carousing there before their next expedition.
+
+**2026-12-21. The allowance limit is enforced when an activity is scheduled** (#34). An allowance
+is still *used* when an activity starts, as above. But a start happens automatically on its date
+and cannot be refused, so the limit can only be applied earlier. A request for an allowance-using
+activity is refused with `DOWNTIME_LIMIT_REACHED` when the started activities since the most recent
+completed expedition, plus the scheduled ones not yet started, already reach the campaign's limit.
+A scheduled activity therefore holds its slot until it is cancelled, and cancelling frees it.
+This is slightly strict when a future expedition would reset the count between two scheduled
+activities; that case can be relaxed once expeditions are scheduled through the application.
