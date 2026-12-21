@@ -8,7 +8,8 @@ import type {
   KnowledgeBaseGateway,
   ActorContext,
 } from "../kb/knowledge-base-gateway.js";
-import { CommitmentService } from "./commitment-service.js";
+import type { CampaignStore } from "../store/campaign-store.js";
+import { CommitmentService, usesDowntimeAllowance } from "./commitment-service.js";
 
 const DOWNTIME_TYPES = new Set([
   "TRAVEL",
@@ -23,6 +24,7 @@ export class DowntimeService {
   constructor(
     private readonly kb: KnowledgeBaseGateway,
     private readonly commitments: CommitmentService,
+    private readonly campaignStore: CampaignStore,
   ) {}
 
   async scheduleDowntime(
@@ -59,6 +61,7 @@ export class DowntimeService {
     }
 
     await this.validateTravelRequest(request, context);
+    await this.validateAllowance(characterId, request);
 
     return this.commitments.createCommitment({
       characterId,
@@ -102,6 +105,28 @@ export class DowntimeService {
     }
 
     return this.commitments.cancelScheduledCommitment(commitmentId);
+  }
+
+  /** Refuse an allowance-using activity when the campaign's limit is reached. */
+  private async validateAllowance(
+    characterId: CharacterId,
+    request: ScheduleDowntimeRequest,
+  ): Promise<void> {
+    if (!usesDowntimeAllowance(request.type)) return;
+
+    const campaign = await this.campaignStore.getCampaign();
+    if (!campaign) {
+      throw new Error("No campaign is configured; cannot read the downtime allowance.");
+    }
+    const limit = campaign.downtimeRules.maxActivitiesBetweenExpeditions;
+    const inUse = await this.commitments.countAllowanceInUse(characterId);
+    if (inUse >= limit) {
+      throw new DomainError(
+        "DOWNTIME_LIMIT_REACHED",
+        "This character has used every downtime activity allowed before their next expedition.",
+        { limit, inUse },
+      );
+    }
   }
 
   private async validateTravelRequest(

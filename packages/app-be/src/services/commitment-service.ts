@@ -1,6 +1,7 @@
 import type {
   CharacterCommitment,
   CharacterCommitmentStatus,
+  CharacterCommitmentType,
   CharacterId,
   LocalDate,
 } from "../index.js";
@@ -12,6 +13,24 @@ import type {
 } from "../store/character-commitment-store.js";
 
 const ISO_LOCAL_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Downtime types that use a downtime allowance. TRAVEL is downtime - it blocks
+ * the calendar - but does not use one (ADR 003 amendment, #34), so a character
+ * can travel somewhere and still carouse there before the next expedition.
+ */
+const ALLOWANCE_TYPES: ReadonlySet<CharacterCommitmentType> = new Set([
+  "CAROUSING",
+  "CRAFTING",
+  "TRAINING",
+  "RECOVERY",
+  "OTHER",
+]);
+
+/** Does an activity of this type use a downtime allowance? */
+export function usesDowntimeAllowance(type: CharacterCommitmentType): boolean {
+  return ALLOWANCE_TYPES.has(type);
+}
 
 export class CommitmentService {
   constructor(
@@ -102,6 +121,36 @@ export class CommitmentService {
       ...commitment,
       status: this.statusAsOf(commitment, asOfDate),
     }));
+  }
+
+  /**
+   * How many downtime allowances the character has in use, as of today: every
+   * allowance-using activity since their most recent completed expedition that
+   * has not been cancelled.
+   *
+   * That counts started activities (ADR 003: an allowance is used when an
+   * activity starts, and ending early does not refund it) and also scheduled
+   * ones. A start happens automatically and cannot be refused, so a scheduled
+   * activity holds its slot until it is cancelled; otherwise two scheduled
+   * activities could both start and exceed the limit.
+   *
+   * Derived from the commitment history every time, never a stored counter.
+   */
+  async countAllowanceInUse(characterId: CharacterId): Promise<number> {
+    const today = this.clock.today();
+    const commitments = await this.store.listCommitmentsForCharacter(characterId);
+    const expeditionEnds = commitments
+      .filter((c) => c.type === "EXPEDITION" && this.statusAsOf(c, today) === "COMPLETED")
+      .map((c) => this.effectiveEnd(c))
+      .sort();
+    const lastExpeditionEnd = expeditionEnds.at(-1);
+
+    return commitments.filter(
+      (c) =>
+        usesDowntimeAllowance(c.type) &&
+        this.statusAsOf(c, today) !== "CANCELLED" &&
+        (lastExpeditionEnd === undefined || c.startDate > lastExpeditionEnd),
+    ).length;
   }
 
   async findBlockingCommitment(

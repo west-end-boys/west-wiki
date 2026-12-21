@@ -60,7 +60,7 @@ export function createServer(deps: CreateServerDependencies): Express {
   const characterService = new CharacterService(kb, campaignStore);
   const commitmentService = new CommitmentService(commitmentStore, clock);
   const availabilityService = new AvailabilityService(kb, commitmentService);
-  const downtimeService = new DowntimeService(kb, commitmentService);
+  const downtimeService = new DowntimeService(kb, commitmentService, campaignStore);
   const authService = new AuthService(campaignStore, emailGateway, sessionStore);
   const authMiddleware = createAuthMiddleware(sessionStore, campaignStore);
   const app = express();

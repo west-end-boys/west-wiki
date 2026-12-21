@@ -665,6 +665,41 @@ describe("createServer", () => {
     expect(cancelled.body.code).toBe("DOMAIN_VALIDATION_FAILED");
   });
 
+  it("refuses downtime beyond the campaign's allowance", async () => {
+    // The test campaign allows one activity between expeditions.
+    const campaignStore = new InMemoryCampaignStore({ campaign });
+    const sessionStore = new InMemorySessionStore();
+    const { userId, authHeader } = await loginAs(
+      campaignStore,
+      sessionStore,
+      "player@example.com",
+      "PLAYER",
+    );
+    const app = createServer({
+      kb: new InMemoryKnowledgeBaseGateway({
+        campaign,
+        characters: [character("tordek", userId, "ACTIVE")],
+        locations: [marinsHold],
+      }),
+      campaignStore,
+      emailGateway: new InMemoryEmailGateway(),
+      sessionStore,
+      commitmentStore: new InMemoryCharacterCommitmentStore(),
+      clock: testClock,
+    });
+    const schedule = (date: string) =>
+      request(app)
+        .post("/characters/tordek/downtime")
+        .set("Authorization", authHeader)
+        .send({ type: "CAROUSING", startDate: date, endDate: date });
+
+    expect((await schedule("2026-11-12")).status).toBe(201);
+    const second = await schedule("2026-11-20");
+
+    expect(second.status).toBe(409);
+    expect(second.body.code).toBe("DOWNTIME_LIMIT_REACHED");
+  });
+
   it("rejects EXPEDITION through the downtime endpoint", async () => {
     const campaignStore = new InMemoryCampaignStore({ campaign });
     const sessionStore = new InMemorySessionStore();
