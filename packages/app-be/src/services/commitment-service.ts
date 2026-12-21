@@ -84,9 +84,17 @@ export class CommitmentService {
     });
   }
 
+  /**
+   * A character's commitments, each with its status derived for `asOfDate`.
+   * Stored status is only what was true when the commitment was created; this
+   * is the status that is true on the date (doc/app-be/SPECS.md: reads
+   * reconcile date-driven state).
+   *
+   * @param asOfDate - defaults to today in the campaign timezone
+   */
   async listForCharacter(
     characterId: CharacterId,
-    asOfDate: LocalDate,
+    asOfDate: LocalDate = this.clock.today(),
   ): Promise<CharacterCommitment[]> {
     this.validateDate(asOfDate);
     const commitments = await this.store.listCommitmentsForCharacter(characterId);

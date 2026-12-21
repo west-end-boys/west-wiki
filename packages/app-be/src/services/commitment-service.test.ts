@@ -110,6 +110,19 @@ describe("CommitmentService", () => {
     ).toBeNull();
   });
 
+  describe("listForCharacter", () => {
+    it("derives status for today when no date is given", async () => {
+      const store = new InMemoryCharacterCommitmentStore({
+        commitments: [commitment()],
+      });
+      const service = new CommitmentService(store, clockOn("2026-09-16"));
+
+      const [listed] = await service.listForCharacter("tordek");
+
+      expect(listed?.status).toBe("ACTIVE");
+    });
+  });
+
   describe("cancelScheduledCommitment", () => {
     it("cancels a commitment that has not started yet", async () => {
       const store = new InMemoryCharacterCommitmentStore({
