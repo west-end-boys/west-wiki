@@ -60,7 +60,7 @@ export function createServer(deps: CreateServerDependencies): Express {
   const characterService = new CharacterService(kb, campaignStore);
   const commitmentService = new CommitmentService(commitmentStore, clock);
   const availabilityService = new AvailabilityService(kb, commitmentService);
-  const downtimeService = new DowntimeService(kb, commitmentService);
+  const downtimeService = new DowntimeService(kb, commitmentService, campaignStore);
   const authService = new AuthService(campaignStore, emailGateway, sessionStore);
   const authMiddleware = createAuthMiddleware(sessionStore, campaignStore);
   const app = express();
@@ -285,6 +285,30 @@ export function createServer(deps: CreateServerDependencies): Express {
         }
 
         const result = await downtimeService.cancelScheduledDowntime(
+          characterId,
+          commitmentId,
+          requireViewerContext(req),
+        );
+        res.status(200).json(result);
+      } catch (error) {
+        next(error);
+      }
+    },
+  );
+
+  app.post(
+    "/characters/:characterId/commitments/:commitmentId/end-early",
+    async (req: Request, res: Response, next: NextFunction) => {
+      try {
+        const characterId = requireCharacterId(req, res);
+        if (!characterId) return;
+
+        const { commitmentId } = req.params;
+        if (typeof commitmentId !== "string" || commitmentId.length === 0) {
+          throw new DomainError("INVALID_REQUEST", "Missing commitmentId route parameter.");
+        }
+
+        const result = await downtimeService.endDowntimeEarly(
           characterId,
           commitmentId,
           requireViewerContext(req),

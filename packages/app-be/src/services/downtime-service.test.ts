@@ -2,12 +2,15 @@ import { describe, expect, it } from "vitest";
 
 import type {
   CampaignView,
+  CharacterCommitment,
   CharacterDetail,
+  LocalDate,
   LocationSummary,
 } from "../index.js";
 import { DomainError } from "../domain/domain-error.js";
 import { InMemoryKnowledgeBaseGateway } from "../kb/in-memory-knowledge-base-gateway.js";
 import type { ActorContext } from "../kb/knowledge-base-gateway.js";
+import { InMemoryCampaignStore } from "../store/in-memory-campaign-store.js";
 import { InMemoryCharacterCommitmentStore } from "../store/in-memory-character-commitment-store.js";
 import { CommitmentService } from "./commitment-service.js";
 import { DowntimeService } from "./downtime-service.js";
@@ -57,17 +60,162 @@ function character(
   };
 }
 
+/** "Today" for these tests unless one says otherwise. */
+const TODAY = "2026-09-01";
+
 function serviceFor(
   characterProjection: CharacterDetail = character(),
   commitments = new InMemoryCharacterCommitmentStore(),
+  today: LocalDate = TODAY,
 ): DowntimeService {
   const kb = new InMemoryKnowledgeBaseGateway({
     campaign,
     characters: [characterProjection],
     locations: [marinsHold, wardenwood],
   });
-  return new DowntimeService(kb, new CommitmentService(commitments, { today: () => "2026-09-01" }));
+  return new DowntimeService(
+    kb,
+    new CommitmentService(commitments, { today: () => today }),
+    new InMemoryCampaignStore({ campaign }),
+  );
 }
+
+/** A commitment Tordek already has. */
+function existing(overrides: Partial<CharacterCommitment>): CharacterCommitment {
+  return {
+    id: "existing-1",
+    characterId: "tordek",
+    type: "CAROUSING",
+    startDate: "2026-11-12",
+    endDate: "2026-11-12",
+    status: "SCHEDULED",
+    ...overrides,
+  };
+}
+
+const storeWith = (...commitments: CharacterCommitment[]) =>
+  new InMemoryCharacterCommitmentStore({ commitments });
+
+/** Ask for one day of carousing on `date`. */
+const carouseOn = (service: DowntimeService, date: LocalDate) =>
+  service.scheduleDowntime("tordek", { type: "CAROUSING", startDate: date, endDate: date }, context);
+
+describe("endDowntimeEarly", () => {
+  const active = existing({ startDate: "2026-08-30", endDate: "2026-09-05" });
+
+  it("ends the owner's active downtime", async () => {
+    const result = await serviceFor(character(), storeWith(active)).endDowntimeEarly(
+      "tordek",
+      "existing-1",
+      context,
+    );
+
+    expect(result).toMatchObject({ status: "ENDED_EARLY", effectiveEndDate: TODAY });
+  });
+
+  it("refuses a player who does not own the character", async () => {
+    const other: ActorContext = { userId: "player-2", viewerRole: "PLAYER" };
+
+    await expect(
+      serviceFor(character(), storeWith(active)).endDowntimeEarly("tordek", "existing-1", other),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
+
+  it("refuses an expedition, which is not downtime", async () => {
+    const expedition = existing({ ...active, type: "EXPEDITION" });
+
+    await expect(
+      serviceFor(character(), storeWith(expedition)).endDowntimeEarly("tordek", "existing-1", context),
+    ).rejects.toMatchObject({ code: "DOMAIN_VALIDATION_FAILED" });
+  });
+});
+
+describe("downtime allowance", () => {
+  // The campaign allows one activity between expeditions.
+
+  it("refuses a second activity while one is scheduled", async () => {
+    // A scheduled activity holds its slot: if both were allowed, both would
+    // start and use two allowances.
+    const service = serviceFor(character(), storeWith(existing({ startDate: "2026-11-12" })));
+
+    await expect(carouseOn(service, "2026-11-20")).rejects.toMatchObject({
+      code: "DOWNTIME_LIMIT_REACHED",
+    });
+  });
+
+  it("refuses an activity once a started one has used the allowance", async () => {
+    const done = existing({ startDate: "2026-08-20", endDate: "2026-08-25" });
+
+    await expect(carouseOn(serviceFor(character(), storeWith(done)), "2026-11-20")).rejects.toMatchObject({
+      code: "DOWNTIME_LIMIT_REACHED",
+    });
+  });
+
+  it("still counts an activity that was ended early", async () => {
+    const stopped = existing({
+      startDate: "2026-08-20",
+      endDate: "2026-08-25",
+      status: "ENDED_EARLY",
+      effectiveEndDate: "2026-08-21",
+    });
+
+    await expect(carouseOn(serviceFor(character(), storeWith(stopped)), "2026-11-20")).rejects.toMatchObject({
+      code: "DOWNTIME_LIMIT_REACHED",
+    });
+  });
+
+  it("frees the slot when the scheduled activity is cancelled", async () => {
+    const cancelled = existing({ startDate: "2026-11-12", status: "CANCELLED" });
+
+    const result = await carouseOn(serviceFor(character(), storeWith(cancelled)), "2026-11-20");
+
+    expect(result.status).toBe("SCHEDULED");
+  });
+
+  it("restores the allowance after a completed expedition", async () => {
+    const before = existing({ id: "carousing", startDate: "2026-08-01", endDate: "2026-08-02" });
+    const expedition = existing({
+      id: "expedition",
+      type: "EXPEDITION",
+      startDate: "2026-08-10",
+      endDate: "2026-08-12",
+    });
+
+    const result = await carouseOn(serviceFor(character(), storeWith(before, expedition)), "2026-11-20");
+
+    expect(result.status).toBe("SCHEDULED");
+  });
+
+  it("does not count travel", async () => {
+    const trip = existing({
+      type: "TRAVEL",
+      startDate: "2026-08-20",
+      endDate: "2026-08-25",
+      activityData: { destinationLocationId: "wardenwood" },
+    });
+
+    const result = await carouseOn(serviceFor(character(), storeWith(trip)), "2026-11-20");
+
+    expect(result.status).toBe("SCHEDULED");
+  });
+
+  it("still allows travel when the allowance is used", async () => {
+    const done = existing({ startDate: "2026-08-20", endDate: "2026-08-25" });
+
+    const result = await serviceFor(character(), storeWith(done)).scheduleDowntime(
+      "tordek",
+      {
+        type: "TRAVEL",
+        startDate: "2026-11-20",
+        endDate: "2026-11-22",
+        activityData: { destinationLocationId: "wardenwood" },
+      },
+      context,
+    );
+
+    expect(result.status).toBe("SCHEDULED");
+  });
+});
 
 describe("DowntimeService", () => {
   it("schedules downtime as a blocking scheduled commitment", async () => {
