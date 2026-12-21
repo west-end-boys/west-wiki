@@ -1110,3 +1110,125 @@ describe("createServer", () => {
     expect(response.body.code).toBe("FORBIDDEN");
   });
 });
+
+describe("GET /characters/:characterId/commitments", () => {
+  /**
+   * A server whose clock reads `clock.today`, with Tordek owned by a player and
+   * one carousing commitment from 2026-11-12 to 2026-11-14.
+   */
+  async function setUp(viewerRole: MembershipRole = "PLAYER") {
+    const campaignStore = new InMemoryCampaignStore({ campaign });
+    const sessionStore = new InMemorySessionStore();
+    const owner = await loginAs(campaignStore, sessionStore, "owner@example.com", "PLAYER");
+    const viewer =
+      viewerRole === "PLAYER"
+        ? owner
+        : await loginAs(campaignStore, sessionStore, "viewer@example.com", viewerRole);
+    const clock = { today: TEST_TODAY };
+    const app = createServer({
+      kb: new InMemoryKnowledgeBaseGateway({
+        campaign,
+        characters: [character("tordek", owner.userId, "ACTIVE")],
+        locations: [marinsHold],
+      }),
+      campaignStore,
+      emailGateway: new InMemoryEmailGateway(),
+      sessionStore,
+      commitmentStore: new InMemoryCharacterCommitmentStore({
+        commitments: [
+          {
+            id: "carousing-1",
+            characterId: "tordek",
+            type: "CAROUSING",
+            startDate: "2026-11-12",
+            endDate: "2026-11-14",
+            status: "SCHEDULED",
+          },
+        ],
+      }),
+      clock: { today: () => clock.today },
+    });
+    const statusOn = async (today: string) => {
+      clock.today = today;
+      const response = await request(app)
+        .get("/characters/tordek/commitments")
+        .set("Authorization", viewer.authHeader);
+      return response.body[0]?.status;
+    };
+    return { app, viewer, clock, statusOn };
+  }
+
+  it("derives each commitment's status for today in the campaign", async () => {
+    const { statusOn } = await setUp();
+
+    expect(await statusOn("2026-11-11")).toBe("SCHEDULED");
+    expect(await statusOn("2026-11-12")).toBe("ACTIVE");
+    expect(await statusOn("2026-11-14")).toBe("ACTIVE");
+    expect(await statusOn("2026-11-15")).toBe("COMPLETED");
+  });
+
+  it("derives status for another date when one is given", async () => {
+    const { app, viewer } = await setUp();
+
+    const response = await request(app)
+      .get("/characters/tordek/commitments?date=2026-11-13")
+      .set("Authorization", viewer.authHeader);
+
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject([{ id: "carousing-1", status: "ACTIVE" }]);
+  });
+
+  it("refuses another player", async () => {
+    const campaignStore = new InMemoryCampaignStore({ campaign });
+    const sessionStore = new InMemorySessionStore();
+    const owner = await loginAs(campaignStore, sessionStore, "owner@example.com", "PLAYER");
+    const other = await loginAs(campaignStore, sessionStore, "other@example.com", "PLAYER");
+    const app = createServer({
+      kb: new InMemoryKnowledgeBaseGateway({
+        campaign,
+        characters: [character("tordek", owner.userId, "ACTIVE")],
+      }),
+      campaignStore,
+      emailGateway: new InMemoryEmailGateway(),
+      sessionStore,
+      commitmentStore: new InMemoryCharacterCommitmentStore(),
+      clock: testClock,
+    });
+
+    const response = await request(app)
+      .get("/characters/tordek/commitments")
+      .set("Authorization", other.authHeader);
+
+    expect(response.status).toBe(403);
+    expect(response.body.code).toBe("FORBIDDEN");
+  });
+
+  it("lets a GM read another player's character's commitments", async () => {
+    const { statusOn } = await setUp("GM");
+
+    expect(await statusOn("2026-11-12")).toBe("ACTIVE");
+  });
+
+  it("returns 404 for an unknown character", async () => {
+    const { app, viewer } = await setUp();
+
+    const response = await request(app)
+      .get("/characters/nobody/commitments")
+      .set("Authorization", viewer.authHeader);
+
+    // The code, not only the status: Express answers 404 for a missing route too.
+    expect(response.status).toBe(404);
+    expect(response.body.code).toBe("NOT_FOUND");
+  });
+
+  it("rejects a malformed date", async () => {
+    const { app, viewer } = await setUp();
+
+    const response = await request(app)
+      .get("/characters/tordek/commitments?date=13-11-2026")
+      .set("Authorization", viewer.authHeader);
+
+    expect(response.status).toBe(400);
+    expect(response.body.code).toBe("INVALID_REQUEST");
+  });
+});

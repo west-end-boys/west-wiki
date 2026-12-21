@@ -17,6 +17,7 @@ import type {
   ScheduleDowntimeRequest,
 } from "../index.js";
 import { DomainError } from "../domain/domain-error.js";
+import { hasAtLeast } from "../domain/role.js";
 import type { EmailGateway } from "../email/email-gateway.js";
 import type { KnowledgeBaseGateway } from "../kb/knowledge-base-gateway.js";
 import { AuthService } from "../services/auth-service.js";
@@ -152,6 +153,41 @@ export function createServer(deps: CreateServerDependencies): Express {
           requireViewerContext(req),
         );
         res.status(200).json(result);
+      } catch (error) {
+        next(error);
+      }
+    },
+  );
+
+  app.get(
+    "/characters/:characterId/commitments",
+    async (req: Request, res: Response, next: NextFunction) => {
+      try {
+        const characterId = requireCharacterId(req, res);
+        if (!characterId) return;
+
+        const { date } = req.query;
+        if (date !== undefined && typeof date !== "string") {
+          throw new DomainError("INVALID_REQUEST", "date must be a single YYYY-MM-DD value.");
+        }
+
+        // Commitments are app-owned, so who may read them is the app's own
+        // access check, not KB redaction (ADR 002). A player sees their own
+        // characters' commitments; a GM sees everyone's.
+        const context = requireViewerContext(req);
+        const character = await kb.getCharacter(characterId, context);
+        if (!character) {
+          throw new DomainError("NOT_FOUND", "Character was not found.");
+        }
+        const isOwner = character.ownerUserId === context.userId;
+        if (!isOwner && !hasAtLeast(context.viewerRole, "GM")) {
+          throw new DomainError(
+            "FORBIDDEN",
+            "Only the character's owner or a GM may see its commitments.",
+          );
+        }
+
+        res.status(200).json(await commitmentService.listForCharacter(characterId, date));
       } catch (error) {
         next(error);
       }
