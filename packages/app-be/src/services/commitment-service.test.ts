@@ -123,6 +123,54 @@ describe("CommitmentService", () => {
     });
   });
 
+  describe("endActiveCommitmentEarly", () => {
+    // commitment() runs 2026-09-15 to 2026-09-21.
+
+    it("ends an active commitment today, keeping its planned end", async () => {
+      const store = new InMemoryCharacterCommitmentStore({
+        commitments: [commitment()],
+      });
+      const service = new CommitmentService(store, clockOn("2026-09-17"));
+
+      const result = await service.endActiveCommitmentEarly("commitment-1");
+
+      expect(result).toMatchObject({
+        status: "ENDED_EARLY",
+        effectiveEndDate: "2026-09-17",
+        endDate: "2026-09-21",
+      });
+      expect(await service.findBlockingCommitment("tordek", "2026-09-18")).toBeNull();
+    });
+
+    it("refuses to end a commitment that has not started", async () => {
+      const store = new InMemoryCharacterCommitmentStore({
+        commitments: [commitment()],
+      });
+      const service = new CommitmentService(store, clockOn("2026-09-14"));
+
+      await expect(
+        service.endActiveCommitmentEarly("commitment-1"),
+      ).rejects.toMatchObject({
+        code: "DOMAIN_VALIDATION_FAILED",
+        details: { status: "SCHEDULED" },
+      });
+    });
+
+    it("refuses to end a commitment that has already completed", async () => {
+      const store = new InMemoryCharacterCommitmentStore({
+        commitments: [commitment()],
+      });
+      const service = new CommitmentService(store, clockOn("2026-09-22"));
+
+      await expect(
+        service.endActiveCommitmentEarly("commitment-1"),
+      ).rejects.toMatchObject({
+        code: "DOMAIN_VALIDATION_FAILED",
+        details: { status: "COMPLETED" },
+      });
+    });
+  });
+
   describe("cancelScheduledCommitment", () => {
     it("cancels a commitment that has not started yet", async () => {
       const store = new InMemoryCharacterCommitmentStore({

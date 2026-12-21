@@ -80,31 +80,50 @@ export class DowntimeService {
     commitmentId: string,
     context: ActorContext,
   ): Promise<CharacterCommitment> {
+    await this.ownedDowntime(characterId, commitmentId, context, "cancel this downtime");
+    return this.commitments.cancelScheduledCommitment(commitmentId);
+  }
+
+  /** The owner ends one of their character's active downtime activities early. */
+  async endDowntimeEarly(
+    characterId: CharacterId,
+    commitmentId: string,
+    context: ActorContext,
+  ): Promise<CharacterCommitment> {
+    await this.ownedDowntime(characterId, commitmentId, context, "end this downtime early");
+    return this.commitments.endActiveCommitmentEarly(commitmentId);
+  }
+
+  /**
+   * The commitment, once it is confirmed to be downtime of a character the
+   * actor owns. `action` completes the refusal message ("Only the character
+   * owner may ...").
+   */
+  private async ownedDowntime(
+    characterId: CharacterId,
+    commitmentId: string,
+    context: ActorContext,
+    action: string,
+  ): Promise<CharacterCommitment> {
     const character = await this.kb.getCharacter(characterId, context);
     if (!character) {
       throw new DomainError("NOT_FOUND", "Character was not found.");
     }
-
     if (character.ownerUserId !== context.userId) {
-      throw new DomainError(
-        "FORBIDDEN",
-        "Only the character owner may cancel this downtime.",
-      );
+      throw new DomainError("FORBIDDEN", `Only the character owner may ${action}.`);
     }
 
     const commitment = await this.commitments.getCommitment(commitmentId);
     if (!commitment || commitment.characterId !== characterId) {
       throw new DomainError("NOT_FOUND", "Downtime commitment was not found.");
     }
-
     if (commitment.type === "EXPEDITION") {
       throw new DomainError(
         "DOMAIN_VALIDATION_FAILED",
-        "Expedition commitments are not downtime and cannot be cancelled through this workflow.",
+        "Expedition commitments are not downtime and cannot be changed through this workflow.",
       );
     }
-
-    return this.commitments.cancelScheduledCommitment(commitmentId);
+    return commitment;
   }
 
   /** Refuse an allowance-using activity when the campaign's limit is reached. */

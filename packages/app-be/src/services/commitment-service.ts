@@ -104,6 +104,33 @@ export class CommitmentService {
   }
 
   /**
+   * End an active commitment today (ADR 003, Early termination). It becomes
+   * ENDED_EARLY with today as its effective end, so it blocks through today and
+   * the character is free tomorrow. The planned end date is kept, so the
+   * original duration stays auditable. An allowance it used stays used.
+   */
+  async endActiveCommitmentEarly(commitmentId: string): Promise<CharacterCommitment> {
+    const commitment = await this.store.getCommitment(commitmentId);
+    if (!commitment) {
+      throw new DomainError("NOT_FOUND", "Commitment was not found.");
+    }
+    const today = this.clock.today();
+    const status = this.statusAsOf(commitment, today);
+    if (status !== "ACTIVE") {
+      throw new DomainError(
+        "DOMAIN_VALIDATION_FAILED",
+        "Only a commitment that is under way may be ended early.",
+        { status },
+      );
+    }
+    return this.store.updateCommitment({
+      ...commitment,
+      status: "ENDED_EARLY",
+      effectiveEndDate: today,
+    });
+  }
+
+  /**
    * A character's commitments, each with its status derived for `asOfDate`.
    * Stored status is only what was true when the commitment was created; this
    * is the status that is true on the date (doc/app-be/SPECS.md: reads

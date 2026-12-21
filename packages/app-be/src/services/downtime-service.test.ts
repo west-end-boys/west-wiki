@@ -100,6 +100,36 @@ const storeWith = (...commitments: CharacterCommitment[]) =>
 const carouseOn = (service: DowntimeService, date: LocalDate) =>
   service.scheduleDowntime("tordek", { type: "CAROUSING", startDate: date, endDate: date }, context);
 
+describe("endDowntimeEarly", () => {
+  const active = existing({ startDate: "2026-08-30", endDate: "2026-09-05" });
+
+  it("ends the owner's active downtime", async () => {
+    const result = await serviceFor(character(), storeWith(active)).endDowntimeEarly(
+      "tordek",
+      "existing-1",
+      context,
+    );
+
+    expect(result).toMatchObject({ status: "ENDED_EARLY", effectiveEndDate: TODAY });
+  });
+
+  it("refuses a player who does not own the character", async () => {
+    const other: ActorContext = { userId: "player-2", viewerRole: "PLAYER" };
+
+    await expect(
+      serviceFor(character(), storeWith(active)).endDowntimeEarly("tordek", "existing-1", other),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
+
+  it("refuses an expedition, which is not downtime", async () => {
+    const expedition = existing({ ...active, type: "EXPEDITION" });
+
+    await expect(
+      serviceFor(character(), storeWith(expedition)).endDowntimeEarly("tordek", "existing-1", context),
+    ).rejects.toMatchObject({ code: "DOMAIN_VALIDATION_FAILED" });
+  });
+});
+
 describe("downtime allowance", () => {
   // The campaign allows one activity between expeditions.
 

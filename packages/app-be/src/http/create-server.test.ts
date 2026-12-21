@@ -700,6 +700,51 @@ describe("createServer", () => {
     expect(second.body.code).toBe("DOWNTIME_LIMIT_REACHED");
   });
 
+  it("ends active downtime early without refunding the allowance", async () => {
+    const campaignStore = new InMemoryCampaignStore({ campaign });
+    const sessionStore = new InMemorySessionStore();
+    const { userId, authHeader } = await loginAs(
+      campaignStore,
+      sessionStore,
+      "player@example.com",
+      "PLAYER",
+    );
+    let today = TEST_TODAY;
+    const app = createServer({
+      kb: new InMemoryKnowledgeBaseGateway({
+        campaign,
+        characters: [character("tordek", userId, "ACTIVE")],
+        locations: [marinsHold],
+      }),
+      campaignStore,
+      emailGateway: new InMemoryEmailGateway(),
+      sessionStore,
+      commitmentStore: new InMemoryCharacterCommitmentStore(),
+      clock: { today: () => today },
+    });
+    const scheduled = await request(app)
+      .post("/characters/tordek/downtime")
+      .set("Authorization", authHeader)
+      .send({ type: "CAROUSING", startDate: "2026-11-12", endDate: "2026-11-16" });
+
+    today = "2026-11-13";
+    const ended = await request(app)
+      .post(`/characters/tordek/commitments/${scheduled.body.id}/end-early`)
+      .set("Authorization", authHeader);
+    const nextDay = await request(app)
+      .get("/characters/tordek/availability?date=2026-11-14")
+      .set("Authorization", authHeader);
+    const another = await request(app)
+      .post("/characters/tordek/downtime")
+      .set("Authorization", authHeader)
+      .send({ type: "CRAFTING", startDate: "2026-11-20", endDate: "2026-11-21" });
+
+    expect(ended.status).toBe(200);
+    expect(ended.body).toMatchObject({ status: "ENDED_EARLY", effectiveEndDate: "2026-11-13" });
+    expect(nextDay.body.available).toBe(true);
+    expect(another.body.code).toBe("DOWNTIME_LIMIT_REACHED");
+  });
+
   it("rejects EXPEDITION through the downtime endpoint", async () => {
     const campaignStore = new InMemoryCampaignStore({ campaign });
     const sessionStore = new InMemorySessionStore();
