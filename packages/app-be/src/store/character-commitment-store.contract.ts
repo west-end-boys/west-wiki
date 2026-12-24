@@ -20,8 +20,10 @@ function input(overrides: Partial<CreateCharacterCommitmentInput> = {}): CreateC
     startDate: "2026-11-12",
     endDate: "2026-11-15",
     status: "SCHEDULED",
+    locationId: "marins-hold",
     description: "To Wardenwood",
     sourceType: "DOWNTIME_REQUEST",
+    sourceId: "request-1",
     activityData: { destinationLocationId: "wardenwood", party: ["mira"] },
     ...overrides,
   };
