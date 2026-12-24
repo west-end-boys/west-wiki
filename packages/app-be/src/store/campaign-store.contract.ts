@@ -1,0 +1,143 @@
+/**
+ * Behaviour every CampaignStore must have, run against each implementation so
+ * the in-memory and persistent stores cannot drift apart
+ * (doc/app-be/adr/008-sqlite-for-application-records.md). Not itself a test
+ * file: each implementation's test file calls the function below.
+ */
+import { describe, expect, it } from "vitest";
+
+import type { CampaignId, UserId } from "../index.js";
+import type { CampaignStore, CreateCampaignInput } from "./campaign-store.js";
+
+const CAMPAIGN: CreateCampaignInput = {
+  name: "Western Reaches",
+  gameSystem: "shadowdark",
+  timezone: "America/Chicago",
+  characterRules: { maxRosterSize: 3, activationPolicy: "AUTOMATIC" },
+  downtimeRules: { maxActivitiesBetweenExpeditions: 1 },
+};
+
+/**
+ * Declare the CampaignStore contract tests.
+ *
+ * @param name - the implementation, for test names
+ * @param freshStore - returns a new, empty store for each test
+ */
+export function describeCampaignStoreContract(
+  name: string,
+  freshStore: () => CampaignStore | Promise<CampaignStore>,
+): void {
+  describe(`${name} (CampaignStore contract)`, () => {
+    /** A store holding the campaign and one player. */
+    async function withPlayer() {
+      const store = await freshStore();
+      const campaign = await store.createCampaign(CAMPAIGN);
+      const user = await store.createUser({
+        email: "player@example.com",
+        passwordHash: "hashed-password",
+      });
+      return { store, campaign, user };
+    }
+
+    it("has no campaign until one is created", async () => {
+      const store = await freshStore();
+
+      expect(await store.getCampaign()).toBeNull();
+    });
+
+    it("returns the created campaign with every setting", async () => {
+      const store = await freshStore();
+
+      const campaign = await store.createCampaign(CAMPAIGN);
+
+      expect(campaign).toEqual({ id: campaign.id, ...CAMPAIGN });
+      expect(await store.getCampaign()).toEqual(campaign);
+    });
+
+    it("creates a user with an id and a creation time", async () => {
+      const { user } = await withPlayer();
+
+      expect(user.email).toBe("player@example.com");
+      expect(typeof user.id).toBe("string");
+      expect(Number.isNaN(Date.parse(user.createdAt))).toBe(false);
+    });
+
+    it("gives every user a different id", async () => {
+      const store = await freshStore();
+
+      const ids = await Promise.all(
+        ["a@example.com", "b@example.com", "c@example.com"].map(
+          async (email) => (await store.createUser({ email, passwordHash: "x" })).id,
+        ),
+      );
+
+      expect(new Set(ids).size).toBe(3);
+    });
+
+    it("finds a user by id and by email", async () => {
+      const { store, user } = await withPlayer();
+
+      expect(await store.getUser(user.id)).toEqual(user);
+      expect(await store.getUserByEmail("player@example.com")).toEqual(user);
+    });
+
+    it("keeps the password hash, and only behind its own method", async () => {
+      const { store, user } = await withPlayer();
+
+      expect(await store.getPasswordHash(user.id)).toBe("hashed-password");
+      expect(await store.getUser(user.id)).not.toHaveProperty("passwordHash");
+    });
+
+    it("returns null for an unknown user, email or password hash", async () => {
+      const store = await freshStore();
+
+      expect(await store.getUser("unknown-user" as UserId)).toBeNull();
+      expect(await store.getUserByEmail("nobody@example.com")).toBeNull();
+      expect(await store.getPasswordHash("unknown-user" as UserId)).toBeNull();
+    });
+
+    it("creates an active membership and returns it", async () => {
+      const { store, campaign, user } = await withPlayer();
+
+      const membership = await store.createMembership({
+        userId: user.id,
+        campaignId: campaign.id,
+        role: "PLAYER",
+      });
+
+      expect(membership).toEqual({
+        userId: user.id,
+        campaignId: campaign.id,
+        role: "PLAYER",
+        status: "ACTIVE",
+      });
+      expect(await store.getMembership(user.id, campaign.id)).toEqual(membership);
+    });
+
+    it("returns null for a membership that does not exist", async () => {
+      const store = await freshStore();
+
+      expect(
+        await store.getMembership("unknown-user" as UserId, "unknown-campaign" as CampaignId),
+      ).toBeNull();
+    });
+
+    it("stores a membership's new status", async () => {
+      const { store, campaign, user } = await withPlayer();
+      await store.createMembership({ userId: user.id, campaignId: campaign.id, role: "PLAYER" });
+
+      const updated = await store.setMembershipStatus(user.id, campaign.id, "SUSPENDED");
+
+      expect(updated.status).toBe("SUSPENDED");
+      expect(await store.getMembership(user.id, campaign.id)).toEqual(updated);
+    });
+
+    it("refuses to change a membership that does not exist", async () => {
+      const { store, campaign, user } = await withPlayer();
+
+      await expect(
+        store.setMembershipStatus(user.id, campaign.id, "SUSPENDED"),
+      ).rejects.toThrow(user.id);
+    });
+  });
+}
