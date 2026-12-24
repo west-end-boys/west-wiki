@@ -1,7 +1,7 @@
 # ADR 007: Facts Can Take Effect on a Future Campaign Date
 
 **Scope:** System-wide (KB fact model; contract surface)
-**Status:** Proposed
+**Status:** Accepted (2026-12-23)
 **Authors:** @deastland0423
 **Reviewers:** @benjaminbradley
 **Date:** 2026-12-21
@@ -42,13 +42,25 @@ as though the fact had not been asserted; from that date on, it is in force.**
   it. History therefore shows both when the arrival was decided and when it took effect.
 - **Absent means now.** An assertion without `effectiveFrom` takes effect when recorded, exactly as
   today. Existing facts and writers are unaffected.
+- **Only in the future.** `effectiveFrom` must be later than the campaign date on which the fact is
+  recorded; a past date is refused. The past is already handled by ingestion
+  ([ADR 004](004-fact-model-veracity-and-visibility.md); `doc/kb/REQUIREMENTS.md`, *Report
+  Ingestion*): past events become narrative facts, and present-state changes apply as of now. A
+  backdated state-setting fact would reorder history, which those decisions exclude. Corrections
+  stay retract-and-reassert, effective now.
+- **A future fact takes effect in date order.** On the date it takes effect, it supersedes the
+  state in force at that point, including states recorded after it but in force before it. So a GM
+  moving Tordek on the 12th does not stop his scheduled arrival on the 16th; the workflow that
+  wrote a future fact is responsible for retracting it when its premise changes, as cancelling a
+  trip does.
 - **Changing course is ordinary retraction.** Cancelling a trip before it arrives retracts the
   future fact ([ADR 001](001-event-sourced-fact-store.md): retraction is an event). Ending travel
   early retracts it and, if the character ends up somewhere, asserts that instead. Nothing new is
   needed for either.
-- **Projections are resolved as of a campaign date.** A read resolves the world as of today in the
-  campaign's timezone unless it asks for another date. "Where is Tordek on 20 November?" is then
-  answerable before the 20th.
+- **The KB knows the campaign date.** Real time is authoritative. The campaign's timezone is fixed
+  for the campaign world, so the KB holds it and computes today itself; every reader therefore sees
+  the same world on the same day without help. A read may still ask about another date - "where
+  will Tordek be on 20 November?" - but none has to supply today.
 - **A future fact is not yet visible as current state.** A player looking at Tordek on the 12th
   sees Marin's Hold. Whether a fact that has not taken effect is shown at all, for example "arriving
   at Wardenwood on the 16th", is governed by the fact's visibility like any other
@@ -58,8 +70,11 @@ as though the fact had not been asserted; from that date on, it is in force.**
 ## Consequences
 
 - **The contract changes.** `doc/contract/KB-API.md` gains `effectiveFrom` on assertions and an
-  as-of date on reads, and the gateway gains a method that asserts a character's future location.
-  Both owners review it.
+  optional as-of date on reads, and the gateway gains a method that asserts a character's future
+  location. Both owners review it.
+- **The KB holds the campaign's timezone.** It is configured once for the campaign world. The
+  application keeps its own copy for app-owned rules such as commitment status (#76), so the two
+  must be set to the same value.
 - **The KB resolves projections by date**, not only by order of events. Every fact type gets the
   same rule, so the cost is paid once, in projection, rather than in each workflow.
 - **The application's stand-in KBs implement it** (`in-memory-knowledge-base-gateway.ts`,
@@ -68,18 +83,17 @@ as though the fact had not been asserted; from that date on, it is in force.**
 - **No scheduler is needed for travel**, which was the reason this ADR was written. Other
   date-driven world changes, such as a curse due to lift on a known date, get the same mechanism for
   free.
-- **Corrections can be backdated or forward-dated by the same field.** A GM recording that a bridge
-  was rebuilt on a given date can say when, not only that.
+- **A GM can schedule a known change.** A GM recording that a bridge will reopen on a given date
+  asserts it once, with that date, instead of remembering to assert it on the day.
+
+## Resolved on Review (2026-12-23)
+
+1. **Where the campaign date comes from:** the KB knows the campaign's timezone and computes today
+   itself, because real time is authoritative.
+2. **A fact dated in the past:** refused. `effectiveFrom` is future-only; see *Only in the future*.
 
 ## Open Questions
 
-1. **Where the campaign date comes from.** Either each read carries its as-of date, which the
-   application computes from the campaign's timezone, or the KB knows the campaign timezone and
-   computes "today" itself. The first keeps the KB free of campaign configuration; the second keeps
-   every reader consistent without help.
-2. **A fact dated in the past.** Should `effectiveFrom` be allowed to precede the recording time, as
-   in the bridge example, or only to follow it? Allowing both makes the field a general "true from"
-   date; restricting it keeps history easier to read.
-3. **Ending travel early.** Where a character who stops travelling partway ends up is a campaign
+1. **Ending travel early.** Where a character who stops travelling partway ends up is a campaign
    rule ([ADR 003, app](../app-be/adr/003-downtime-commitments-and-availability.md), *Early
    termination*). This ADR only provides the means to record whatever is decided.
