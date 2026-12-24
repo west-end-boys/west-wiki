@@ -1,0 +1,187 @@
+import { randomUUID } from "node:crypto";
+import type { DatabaseSync } from "node:sqlite";
+
+import type {
+  ActivationPolicy,
+  CampaignId,
+  CampaignMembership,
+  CampaignView,
+  MembershipRole,
+  MembershipStatus,
+  User,
+  UserId,
+} from "../index.js";
+import type {
+  CampaignStore,
+  CreateCampaignInput,
+  CreateMembershipInput,
+  CreateUserInput,
+} from "./campaign-store.js";
+
+interface CampaignRow {
+  id: string;
+  name: string;
+  game_system: string;
+  timezone: string;
+  max_roster_size: number;
+  activation_policy: string;
+  max_activities_between_expeditions: number;
+}
+
+interface UserRow {
+  id: string;
+  email: string;
+  created_at: string;
+}
+
+interface MembershipRow {
+  user_id: string;
+  campaign_id: string;
+  role: string;
+  status: string;
+}
+
+const CAMPAIGN_COLUMNS =
+  "id, name, game_system, timezone, max_roster_size, activation_policy, " +
+  "max_activities_between_expeditions";
+
+/**
+ * CampaignStore backed by SQLite (app ADR 008): campaign configuration, users,
+ * password hashes and campaign memberships. Ids are random UUIDs, so they are
+ * never reused. Each method is a single statement, so every write is atomic.
+ */
+export class SqliteCampaignStore implements CampaignStore {
+  constructor(private readonly db: DatabaseSync) {}
+
+  async createCampaign(input: CreateCampaignInput): Promise<CampaignView> {
+    const campaign: CampaignView = { id: randomUUID(), ...structuredClone(input) };
+    this.insertCampaign(campaign);
+    return structuredClone(campaign);
+  }
+
+  /**
+   * The deployment's campaign. The app assumes one per deployment, so this is
+   * the most recently created, matching the in-memory store, which replaces it.
+   */
+  async getCampaign(): Promise<CampaignView | null> {
+    const row = this.db
+      .prepare(`SELECT ${CAMPAIGN_COLUMNS} FROM campaigns ORDER BY created_seq DESC LIMIT 1`)
+      .get() as CampaignRow | undefined;
+    return row ? campaignFromRow(row) : null;
+  }
+
+  async createUser(input: CreateUserInput): Promise<User> {
+    const user: User = {
+      id: randomUUID(),
+      email: input.email,
+      createdAt: new Date().toISOString(),
+    };
+    this.db
+      .prepare("INSERT INTO users (id, email, password_hash, created_at) VALUES (?, ?, ?, ?)")
+      .run(user.id, user.email, input.passwordHash, user.createdAt);
+    return user;
+  }
+
+  async getUser(userId: UserId): Promise<User | null> {
+    const row = this.db
+      .prepare("SELECT id, email, created_at FROM users WHERE id = ?")
+      .get(userId) as UserRow | undefined;
+    return row ? userFromRow(row) : null;
+  }
+
+  /** Exact match, as the in-memory store does. */
+  async getUserByEmail(email: string): Promise<User | null> {
+    const row = this.db
+      .prepare("SELECT id, email, created_at FROM users WHERE email = ?")
+      .get(email) as UserRow | undefined;
+    return row ? userFromRow(row) : null;
+  }
+
+  async getPasswordHash(userId: UserId): Promise<string | null> {
+    const row = this.db.prepare("SELECT password_hash FROM users WHERE id = ?").get(userId) as
+      | { password_hash: string }
+      | undefined;
+    return row?.password_hash ?? null;
+  }
+
+  async createMembership(input: CreateMembershipInput): Promise<CampaignMembership> {
+    const membership: CampaignMembership = { ...input, status: "ACTIVE" };
+    this.db
+      .prepare(
+        "INSERT INTO campaign_memberships (user_id, campaign_id, role, status) VALUES (?, ?, ?, ?)",
+      )
+      .run(membership.userId, membership.campaignId, membership.role, membership.status);
+    return membership;
+  }
+
+  async getMembership(userId: UserId, campaignId: CampaignId): Promise<CampaignMembership | null> {
+    const row = this.db
+      .prepare(
+        "SELECT user_id, campaign_id, role, status FROM campaign_memberships " +
+          "WHERE user_id = ? AND campaign_id = ?",
+      )
+      .get(userId, campaignId) as MembershipRow | undefined;
+    return row ? membershipFromRow(row) : null;
+  }
+
+  async setMembershipStatus(
+    userId: UserId,
+    campaignId: CampaignId,
+    status: MembershipStatus,
+  ): Promise<CampaignMembership> {
+    const result = this.db
+      .prepare("UPDATE campaign_memberships SET status = ? WHERE user_id = ? AND campaign_id = ?")
+      .run(status, userId, campaignId);
+    const membership = await this.getMembership(userId, campaignId);
+    if (result.changes === 0 || !membership) {
+      throw new Error(`Unknown membership for user ${userId} in campaign ${campaignId}`);
+    }
+    return membership;
+  }
+
+  private insertCampaign(campaign: CampaignView): void {
+    this.db
+      .prepare(
+        `INSERT INTO campaigns (${CAMPAIGN_COLUMNS}, created_seq) ` +
+          "VALUES (?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(created_seq), 0) + 1 FROM campaigns))",
+      )
+      .run(
+        campaign.id,
+        campaign.name,
+        campaign.gameSystem,
+        campaign.timezone,
+        campaign.characterRules.maxRosterSize,
+        campaign.characterRules.activationPolicy,
+        campaign.downtimeRules.maxActivitiesBetweenExpeditions,
+      );
+  }
+}
+
+function campaignFromRow(row: CampaignRow): CampaignView {
+  return {
+    id: row.id,
+    name: row.name,
+    gameSystem: row.game_system,
+    timezone: row.timezone,
+    characterRules: {
+      maxRosterSize: row.max_roster_size,
+      activationPolicy: row.activation_policy as ActivationPolicy,
+    },
+    downtimeRules: {
+      maxActivitiesBetweenExpeditions: row.max_activities_between_expeditions,
+    },
+  };
+}
+
+function userFromRow(row: UserRow): User {
+  return { id: row.id, email: row.email, createdAt: row.created_at };
+}
+
+function membershipFromRow(row: MembershipRow): CampaignMembership {
+  return {
+    userId: row.user_id,
+    campaignId: row.campaign_id,
+    role: row.role as MembershipRole,
+    status: row.status as MembershipStatus,
+  };
+}

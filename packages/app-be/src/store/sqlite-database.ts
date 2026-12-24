@@ -24,6 +24,31 @@ const MIGRATIONS: readonly string[] = [
      activity_data      TEXT
    );
    CREATE INDEX character_commitments_by_character ON character_commitments (character_id);`,
+
+  // 2: campaign configuration, users and campaign memberships.
+  `CREATE TABLE campaigns (
+     id                                  TEXT PRIMARY KEY,
+     name                                TEXT NOT NULL,
+     game_system                         TEXT NOT NULL,
+     timezone                            TEXT NOT NULL,
+     max_roster_size                     INTEGER NOT NULL,
+     activation_policy                   TEXT NOT NULL,
+     max_activities_between_expeditions  INTEGER NOT NULL,
+     created_seq                         INTEGER NOT NULL
+   );
+   CREATE TABLE users (
+     id             TEXT PRIMARY KEY,
+     email          TEXT NOT NULL UNIQUE,
+     password_hash  TEXT NOT NULL,
+     created_at     TEXT NOT NULL
+   );
+   CREATE TABLE campaign_memberships (
+     user_id      TEXT NOT NULL,
+     campaign_id  TEXT NOT NULL,
+     role         TEXT NOT NULL,
+     status       TEXT NOT NULL,
+     PRIMARY KEY (user_id, campaign_id)
+   );`,
 ];
 
 /**
