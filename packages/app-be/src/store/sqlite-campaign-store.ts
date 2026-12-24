@@ -60,6 +60,15 @@ export class SqliteCampaignStore implements CampaignStore {
   }
 
   /**
+   * Store a campaign under the id it already has, for seeding: the dev
+   * campaign's id is referenced by KB characters, so createCampaign's fresh id
+   * would not do. Not part of CampaignStore.
+   */
+  async importCampaign(campaign: CampaignView): Promise<void> {
+    this.insertCampaign(campaign);
+  }
+
+  /**
    * The deployment's campaign. The app assumes one per deployment, so this is
    * the most recently created, matching the in-memory store, which replaces it.
    */

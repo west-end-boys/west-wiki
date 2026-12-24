@@ -55,6 +55,23 @@ describe("SqliteCampaignStore", () => {
     expect(await again.getMembership(user.id, campaign.id)).toEqual(membership);
   });
 
+  it("imports a campaign with the id it is given", async () => {
+    // The dev campaign's id is referenced by KB characters, so seeding keeps it.
+    const store = new SqliteCampaignStore(openAppDatabase(":memory:"));
+    const campaign = {
+      id: "western-reaches",
+      name: "Western Reaches",
+      gameSystem: "shadowdark",
+      timezone: "America/Chicago",
+      characterRules: { maxRosterSize: 3, activationPolicy: "AUTOMATIC" as const },
+      downtimeRules: { maxActivitiesBetweenExpeditions: 1 },
+    };
+
+    await store.importCampaign(campaign);
+
+    expect(await store.getCampaign()).toEqual(campaign);
+  });
+
   it("refuses a second user with the same email", async () => {
     const store = new SqliteCampaignStore(openAppDatabase(":memory:"));
     await store.createUser({ email: "player@example.com", passwordHash: "a" });

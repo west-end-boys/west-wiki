@@ -1,4 +1,9 @@
+import { mkdirSync } from "node:fs";
+import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+
+/** SQLite's name for a database that lives only in memory. */
+const IN_MEMORY = ":memory:";
 
 /**
  * Schema changes, in order. Migration N brings the database to schema version
@@ -58,8 +63,17 @@ const MIGRATIONS: readonly string[] = [
  * database at the last complete version.
  */
 export function openAppDatabase(path: string): DatabaseSync {
+  if (path !== IN_MEMORY) mkdirSync(dirname(path), { recursive: true });
   const db = new DatabaseSync(path);
   const version = schemaVersion(db);
+  if (version > MIGRATIONS.length) {
+    // An older checkout must not run against, or migrate, data a newer one wrote.
+    db.close();
+    throw new Error(
+      `${path} has schema version ${version}, newer than this code's ${MIGRATIONS.length}. ` +
+        "Update the code before opening it.",
+    );
+  }
   for (let next = version + 1; next <= MIGRATIONS.length; next++) {
     const sql = MIGRATIONS[next - 1] as string;
     db.exec("BEGIN");
