@@ -23,6 +23,28 @@ Change hook behavior by editing the file under `.githooks/` and committing it li
 
 ---
 
+## Local data
+
+The dev server (`npm run dev --workspace packages/app-be`) keeps its data in `data/runtime/`, which
+Git ignores, so every machine has its own:
+
+| File | Holds | Override |
+|---|---|---|
+| `app.db` | The app's own records: campaign settings, users, memberships, commitments (SQLite, [app ADR 008](app-be/adr/008-sqlite-for-application-records.md)) | `APP_DB_PATH` |
+| `kb-events.json` | The stand-in KB's event log: characters | `KB_FILE_PATH` |
+
+Both are created and seeded on first start, with the campaign and the dev Administrator
+`gm@example.com` / `gm-password`. Login sessions are not kept, so a restart means logging in again.
+
+**To start afresh, stop the server and delete both files.** Delete them together: the seeded
+character in the KB is owned by the Administrator in `app.db`, and a KB file from before `app.db`
+existed has that character owned by an id the new database does not have.
+
+Open `app.db` in any SQLite viewer to look at the data. Stop the server before changing anything
+by hand.
+
+---
+
 ## Developing on Windows
 
 The project is developed on macOS and Windows. Everything works on both; Windows needs a few
