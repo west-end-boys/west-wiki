@@ -22,6 +22,7 @@ const campaign: CampaignView = {
   characterRules: {
     maxRosterSize: 3,
     activationPolicy: "AUTOMATIC",
+    startingLocationIds: ["marins-hold"],
   },
   downtimeRules: {
     maxActivitiesBetweenExpeditions: 1,

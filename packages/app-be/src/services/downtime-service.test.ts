@@ -20,7 +20,7 @@ const campaign: CampaignView = {
   name: "Western Reaches",
   gameSystem: "shadowdark",
   timezone: "America/Chicago",
-  characterRules: { maxRosterSize: 3, activationPolicy: "AUTOMATIC" },
+  characterRules: { maxRosterSize: 3, activationPolicy: "AUTOMATIC", startingLocationIds: ["marins-hold"] },
   downtimeRules: { maxActivitiesBetweenExpeditions: 1 },
 };
 

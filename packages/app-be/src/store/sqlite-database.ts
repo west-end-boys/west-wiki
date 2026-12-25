@@ -54,6 +54,14 @@ const MIGRATIONS: readonly string[] = [
      status       TEXT NOT NULL,
      PRIMARY KEY (user_id, campaign_id)
    );`,
+
+  // 3: where a new character may be activated - campaign configuration (ADR 005).
+  `CREATE TABLE campaign_starting_locations (
+     campaign_id  TEXT NOT NULL,
+     location_id  TEXT NOT NULL,
+     position     INTEGER NOT NULL,
+     PRIMARY KEY (campaign_id, location_id)
+   );`,
 ];
 
 /**

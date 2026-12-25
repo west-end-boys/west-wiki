@@ -112,6 +112,11 @@ export interface CampaignView {
   characterRules: {
     maxRosterSize: number;
     activationPolicy: ActivationPolicy;
+    /**
+     * Where a new character may be activated, in the order offered. Campaign
+     * configuration, not a property of the location (ADR 005).
+     */
+    startingLocationIds: LocationId[];
   };
   downtimeRules: {
     maxActivitiesBetweenExpeditions: number;

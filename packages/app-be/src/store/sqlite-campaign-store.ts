@@ -6,6 +6,7 @@ import type {
   CampaignId,
   CampaignMembership,
   CampaignView,
+  LocationId,
   MembershipRole,
   MembershipStatus,
   User,
@@ -76,7 +77,7 @@ export class SqliteCampaignStore implements CampaignStore {
     const row = this.db
       .prepare(`SELECT ${CAMPAIGN_COLUMNS} FROM campaigns ORDER BY created_seq DESC LIMIT 1`)
       .get() as CampaignRow | undefined;
-    return row ? campaignFromRow(row) : null;
+    return row ? this.campaignFromRow(row) : null;
   }
 
   async createUser(input: CreateUserInput): Promise<User> {
@@ -148,38 +149,62 @@ export class SqliteCampaignStore implements CampaignStore {
     return membership;
   }
 
+  /** The campaign row and its starting locations, in one transaction (app ADR 008). */
   private insertCampaign(campaign: CampaignView): void {
-    this.db
-      .prepare(
-        `INSERT INTO campaigns (${CAMPAIGN_COLUMNS}, created_seq) ` +
-          "VALUES (?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(created_seq), 0) + 1 FROM campaigns))",
-      )
-      .run(
-        campaign.id,
-        campaign.name,
-        campaign.gameSystem,
-        campaign.timezone,
-        campaign.characterRules.maxRosterSize,
-        campaign.characterRules.activationPolicy,
-        campaign.downtimeRules.maxActivitiesBetweenExpeditions,
+    this.db.exec("BEGIN");
+    try {
+      this.db
+        .prepare(
+          `INSERT INTO campaigns (${CAMPAIGN_COLUMNS}, created_seq) ` +
+            "VALUES (?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(created_seq), 0) + 1 FROM campaigns))",
+        )
+        .run(
+          campaign.id,
+          campaign.name,
+          campaign.gameSystem,
+          campaign.timezone,
+          campaign.characterRules.maxRosterSize,
+          campaign.characterRules.activationPolicy,
+          campaign.downtimeRules.maxActivitiesBetweenExpeditions,
+        );
+      const addStart = this.db.prepare(
+        "INSERT INTO campaign_starting_locations (campaign_id, location_id, position) VALUES (?, ?, ?)",
       );
+      campaign.characterRules.startingLocationIds.forEach((locationId, position) =>
+        addStart.run(campaign.id, locationId, position),
+      );
+      this.db.exec("COMMIT");
+    } catch (error) {
+      this.db.exec("ROLLBACK");
+      throw error;
+    }
   }
-}
 
-function campaignFromRow(row: CampaignRow): CampaignView {
-  return {
-    id: row.id,
-    name: row.name,
-    gameSystem: row.game_system,
-    timezone: row.timezone,
-    characterRules: {
-      maxRosterSize: row.max_roster_size,
-      activationPolicy: row.activation_policy as ActivationPolicy,
-    },
-    downtimeRules: {
-      maxActivitiesBetweenExpeditions: row.max_activities_between_expeditions,
-    },
-  };
+  private startingLocationIds(campaignId: CampaignId): LocationId[] {
+    const rows = this.db
+      .prepare(
+        "SELECT location_id FROM campaign_starting_locations WHERE campaign_id = ? ORDER BY position",
+      )
+      .all(campaignId) as unknown as Array<{ location_id: string }>;
+    return rows.map((row) => row.location_id);
+  }
+
+  private campaignFromRow(row: CampaignRow): CampaignView {
+    return {
+      id: row.id,
+      name: row.name,
+      gameSystem: row.game_system,
+      timezone: row.timezone,
+      characterRules: {
+        maxRosterSize: row.max_roster_size,
+        activationPolicy: row.activation_policy as ActivationPolicy,
+        startingLocationIds: this.startingLocationIds(row.id),
+      },
+      downtimeRules: {
+        maxActivitiesBetweenExpeditions: row.max_activities_between_expeditions,
+      },
+    };
+  }
 }
 
 function userFromRow(row: UserRow): User {
