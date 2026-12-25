@@ -38,6 +38,8 @@ export const testClock = { today: () => TEST_TODAY };
 export const marinsHold: LocationSummary = {
   id: "marins-hold",
   name: "Marin's Hold",
+  kind: "settlement",
+  scale: "village",
 };
 
 export const validShadowdarkGameData = {

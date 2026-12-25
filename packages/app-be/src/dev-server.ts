@@ -32,6 +32,8 @@ const campaign: CampaignView = {
 const marinsHold: LocationSummary = {
   id: "marins-hold",
   name: "Marin's Hold",
+  kind: "settlement",
+  scale: "village",
 };
 
 function tordekOwnedBy(ownerUserId: string): CharacterDetail {

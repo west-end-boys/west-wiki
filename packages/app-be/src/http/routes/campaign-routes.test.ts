@@ -53,6 +53,7 @@ describe("campaign and locations", () => {
     const hauntedMire: LocationSummary = {
       id: "haunted-mire",
       name: "Haunted Mire",
+      kind: "point-of-interest",
     };
     const kb = new InMemoryKnowledgeBaseGateway({
       campaign,
@@ -89,6 +90,7 @@ describe("campaign and locations", () => {
     const hauntedMire: LocationSummary = {
       id: "haunted-mire",
       name: "Haunted Mire",
+      kind: "point-of-interest",
     };
     const kb = new InMemoryKnowledgeBaseGateway({
       campaign,

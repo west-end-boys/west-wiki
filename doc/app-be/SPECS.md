@@ -26,6 +26,7 @@ Possible attributes:
 - `characterRules`
   - `maxRosterSize`
   - `activationPolicy` (`AUTOMATIC` or `GM_APPROVAL`; see [ADR 002](adr/002-character-lifecycle-and-retirement.md))
+  - `startingLocationIds` -- where a new character may be activated, in the order offered. Campaign configuration, not a property of the location ([ADR 005](../adr/005-map-data-ownership-and-location-taxonomy.md))
 - `downtimeRules`
   - `maxActivitiesBetweenExpeditions`
 - `defaultSessionDuration`
@@ -150,7 +151,7 @@ them.
    - the character exists and is owned by the requesting player;
    - player has fewer roster-counting characters than the configured limit;
    - required game-system data is present and valid;
-   - selected location allows character activation;
+   - selected location is one of the campaign's `characterRules.startingLocationIds`, and the KB knows it;
    - the campaign's `characterRules.activationPolicy` is `AUTOMATIC`.
 4. Standard activation succeeds automatically.
 5. The application asserts the lifecycle change and the starting location to the KB. It does not update a Character row -- there is none. The next Character projection reflects `ACTIVE` and the selected location.
