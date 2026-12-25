@@ -38,7 +38,6 @@ export const testClock = { today: () => TEST_TODAY };
 export const marinsHold: LocationSummary = {
   id: "marins-hold",
   name: "Marin's Hold",
-  allowsCharacterActivation: true,
 };
 
 export const validShadowdarkGameData = {

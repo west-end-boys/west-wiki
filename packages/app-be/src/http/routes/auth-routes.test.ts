@@ -15,7 +15,7 @@ describe("sessions and accounts", () => {
     const campaignStore = new InMemoryCampaignStore({ campaign });
     const kb = new InMemoryKnowledgeBaseGateway({
       campaign,
-      startingLocations: [marinsHold],
+      locations: [marinsHold],
     });
     const app = createServer({
       kb,
@@ -36,7 +36,7 @@ describe("sessions and accounts", () => {
     const campaignStore = new InMemoryCampaignStore({ campaign });
     const kb = new InMemoryKnowledgeBaseGateway({
       campaign,
-      startingLocations: [marinsHold],
+      locations: [marinsHold],
     });
     const app = createServer({
       kb,
@@ -70,7 +70,7 @@ describe("sessions and accounts", () => {
     });
     const kb = new InMemoryKnowledgeBaseGateway({
       campaign,
-      startingLocations: [marinsHold],
+      locations: [marinsHold],
     });
     const app = createServer({
       kb,

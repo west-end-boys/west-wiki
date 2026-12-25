@@ -135,7 +135,6 @@ export enum LocationType {
 export interface LocationSummary {
   id: LocationId;
   name: string;
-  allowsCharacterActivation: boolean;
 }
 
 /** Viewer-safe current projection of a character. */

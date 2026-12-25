@@ -131,7 +131,7 @@ describe("character routes", () => {
     const kb = new InMemoryKnowledgeBaseGateway({
       campaign,
       characters: [character("tordek", userId, "DRAFT")],
-      startingLocations: [marinsHold],
+      locations: [marinsHold],
     });
     const app = createServer({
       kb,
@@ -168,7 +168,7 @@ describe("character routes", () => {
         character("osric", userId, "ACTIVE"),
         character("kell", userId, "MISSING"),
       ],
-      startingLocations: [marinsHold],
+      locations: [marinsHold],
     });
     const app = createServer({
       kb,
@@ -490,7 +490,7 @@ describe("character routes", () => {
     const kb = new InMemoryKnowledgeBaseGateway({
       campaign,
       characters: [character("tordek", userId, "ACTIVE")],
-      startingLocations: [marinsHold],
+      locations: [marinsHold],
     });
     const app = createServer({
       kb,

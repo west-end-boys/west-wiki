@@ -34,11 +34,18 @@ export function registerCampaignRoutes(app: Express, deps: CampaignRouteDependen
   app.get("/locations", async (req: Request, res: Response, next: NextFunction) => {
     try {
       const context = requireViewerContext(req);
-      const startingLocationOnly = req.query.startingLocation === "true";
-      const locations = startingLocationOnly
-        ? await kb.listStartingLocations(context)
-        : await kb.listLocations(context);
-      res.status(200).json(locations);
+      const locations = await kb.listLocations(context);
+      if (req.query.startingLocation !== "true") {
+        res.status(200).json(locations);
+        return;
+      }
+
+      // Starting locations are campaign configuration (ADR 005), in the
+      // order the campaign offers them; the KB supplies what is known of each.
+      const campaign = await campaignStore.getCampaign();
+      const startingIds = campaign?.characterRules.startingLocationIds ?? [];
+      const starting = startingIds.flatMap((id) => locations.filter((location) => location.id === id));
+      res.status(200).json(starting);
     } catch (error) {
       next(error);
     }

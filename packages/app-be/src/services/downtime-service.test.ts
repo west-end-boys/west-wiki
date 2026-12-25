@@ -27,13 +27,11 @@ const campaign: CampaignView = {
 const marinsHold: LocationSummary = {
   id: "marins-hold",
   name: "Marin's Hold",
-  allowsCharacterActivation: true,
 };
 
 const wardenwood: LocationSummary = {
   id: "wardenwood",
   name: "Wardenwood",
-  allowsCharacterActivation: false,
 };
 
 const context: ActorContext = {
