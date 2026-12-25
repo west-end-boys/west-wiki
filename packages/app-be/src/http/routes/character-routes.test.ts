@@ -257,6 +257,76 @@ describe("character routes", () => {
     expect(kb.editWrites).toHaveLength(1);
   });
 
+  it("removes a gameData key whose merge-patch value is null", async () => {
+    const campaignStore = new InMemoryCampaignStore({ campaign });
+    const sessionStore = new InMemorySessionStore();
+    const { userId, authHeader } = await loginAs(
+      campaignStore,
+      sessionStore,
+      "player@example.com",
+      "PLAYER",
+    );
+    const app = createServer({
+      kb: new InMemoryKnowledgeBaseGateway({
+        campaign,
+        characters: [character("tordek", userId, "DRAFT")],
+      }),
+      campaignStore,
+      emailGateway: new InMemoryEmailGateway(),
+      sessionStore,
+      commitmentStore: new InMemoryCharacterCommitmentStore(),
+      clock: testClock,
+    });
+
+    const response = await request(app)
+      .post("/characters/tordek/edit")
+      .set("Authorization", authHeader)
+      .send({ expectedVersion: 1, gameData: { title: null } });
+
+    // JSON Merge Patch (RFC 7386): null removes the member; the rest is kept.
+    const withoutTitle: Record<string, unknown> = structuredClone(validShadowdarkGameData);
+    delete withoutTitle.title;
+    expect(response.status).toBe(200);
+    expect(response.body.character.gameData).toEqual(withoutTitle);
+  });
+
+  it("rejects an edit with a stale expected version and changes nothing", async () => {
+    const campaignStore = new InMemoryCampaignStore({ campaign });
+    const sessionStore = new InMemorySessionStore();
+    const { userId, authHeader } = await loginAs(
+      campaignStore,
+      sessionStore,
+      "player@example.com",
+      "PLAYER",
+    );
+    const app = createServer({
+      kb: new InMemoryKnowledgeBaseGateway({
+        campaign,
+        characters: [character("tordek", userId, "DRAFT")],
+      }),
+      campaignStore,
+      emailGateway: new InMemoryEmailGateway(),
+      sessionStore,
+      commitmentStore: new InMemoryCharacterCommitmentStore(),
+      clock: testClock,
+    });
+    const STALE_VERSION = 0;
+
+    const response = await request(app)
+      .post("/characters/tordek/edit")
+      .set("Authorization", authHeader)
+      .send({ expectedVersion: STALE_VERSION, name: "Overwritten", gameData: { hp: 1 } });
+    const after = await request(app).get("/characters/tordek").set("Authorization", authHeader);
+
+    expect(response.status).toBe(409);
+    expect(response.body.code).toBe("KB_CONFLICT");
+    expect(after.body).toMatchObject({
+      name: "tordek",
+      version: 1,
+      gameData: validShadowdarkGameData,
+    });
+  });
+
   it("rejects editing another player's character over HTTP", async () => {
     const campaignStore = new InMemoryCampaignStore({ campaign });
     const sessionStore = new InMemorySessionStore();
