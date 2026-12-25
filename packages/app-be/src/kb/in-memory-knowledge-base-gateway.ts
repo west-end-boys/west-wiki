@@ -1,4 +1,5 @@
 import { DomainError } from "../domain/domain-error.js";
+import { applyMergePatch } from "./json-merge-patch.js";
 import type {
   CampaignView,
   CharacterCommandResult,
@@ -280,31 +281,3 @@ export class InMemoryKnowledgeBaseGateway implements KnowledgeBaseGateway {
 }
 
 
-function applyMergePatch(
-  target: Record<string, unknown>,
-  patch: Record<string, unknown>,
-): Record<string, unknown> {
-  const result = structuredClone(target);
-
-  for (const [key, value] of Object.entries(patch)) {
-    if (value === null) {
-      delete result[key];
-    } else if (
-      typeof value === "object" &&
-      value !== null &&
-      !Array.isArray(value)
-    ) {
-      const current =
-        typeof result[key] === "object" &&
-        result[key] !== null &&
-        !Array.isArray(result[key])
-          ? result[key] as Record<string, unknown>
-          : {};
-      result[key] = applyMergePatch(current, value as Record<string, unknown>);
-    } else {
-      result[key] = structuredClone(value);
-    }
-  }
-
-  return result;
-}
