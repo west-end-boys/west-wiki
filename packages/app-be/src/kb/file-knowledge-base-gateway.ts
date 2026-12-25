@@ -9,6 +9,7 @@ import { dirname } from "node:path";
 import { randomUUID } from "node:crypto";
 
 import { DomainError } from "../domain/domain-error.js";
+import { applyMergePatch } from "./json-merge-patch.js";
 import type {
   CampaignView,
   CharacterCommandResult,
@@ -713,32 +714,4 @@ function asObject(value: unknown): Record<string, unknown> {
   return value as Record<string, unknown>;
 }
 
-function applyMergePatch(
-  target: Record<string, unknown>,
-  patch: Record<string, unknown>,
-): Record<string, unknown> {
-  const result = structuredClone(target);
 
-  for (const [key, value] of Object.entries(patch)) {
-    if (value === null) {
-      delete result[key];
-      continue;
-    }
-
-    if (isPlainObject(value)) {
-      const current = isPlainObject(result[key])
-        ? result[key] as Record<string, unknown>
-        : {};
-      result[key] = applyMergePatch(current, value);
-      continue;
-    }
-
-    result[key] = structuredClone(value);
-  }
-
-  return result;
-}
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
