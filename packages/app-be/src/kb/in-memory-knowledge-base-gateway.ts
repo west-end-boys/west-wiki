@@ -8,6 +8,7 @@ import type {
   CharacterSummary,
   EventId,
   LocationSummary,
+  RegionSummary,
   UserId,
 } from "../index.js";
 import type {
@@ -26,7 +27,7 @@ export interface InMemoryKnowledgeBaseSeed {
   campaign: CampaignView;
   characters?: CharacterDetail[];
   locations?: LocationSummary[];
-  /** @deprecated Prefer locations; retained while older tests/seeds migrate. */
+  regions?: RegionSummary[];
 }
 
 /**
@@ -44,6 +45,7 @@ export class InMemoryKnowledgeBaseGateway implements KnowledgeBaseGateway {
   private readonly campaign: CampaignView;
   private readonly characters = new Map<CharacterId, CharacterDetail>();
   private readonly locations: LocationSummary[];
+  private readonly regions: RegionSummary[];
   private eventSequence = 0;
   private characterSequence = 0;
 
@@ -56,6 +58,7 @@ export class InMemoryKnowledgeBaseGateway implements KnowledgeBaseGateway {
   constructor(seed: InMemoryKnowledgeBaseSeed) {
     this.campaign = structuredClone(seed.campaign);
     this.locations = structuredClone(seed.locations ?? []);
+    this.regions = structuredClone(seed.regions ?? []);
 
     for (const character of seed.characters ?? []) {
       this.characters.set(character.id, structuredClone(character));
@@ -83,6 +86,9 @@ export class InMemoryKnowledgeBaseGateway implements KnowledgeBaseGateway {
     return structuredClone(this.locations);
   }
 
+  async listRegions(_context: ViewerContext): Promise<RegionSummary[]> {
+    return structuredClone(this.regions);
+  }
 
   async recordCharacterActivated(
     input: ActivateCharacterEventInput,

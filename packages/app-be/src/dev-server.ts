@@ -34,6 +34,7 @@ const marinsHold: LocationSummary = {
   name: "Marin's Hold",
   kind: "settlement",
   scale: "village",
+  regionId: "gloaming",
 };
 
 function tordekOwnedBy(ownerUserId: string): CharacterDetail {
@@ -102,6 +103,7 @@ export async function buildDevServer(options: DevServerOptions): Promise<DevServ
       campaign,
       characters: [tordekOwnedBy(admin.id)],
       locations: [marinsHold],
+      regions: [{ id: "gloaming", name: "The Gloaming" }],
     },
   });
 

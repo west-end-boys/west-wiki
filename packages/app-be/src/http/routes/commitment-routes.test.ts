@@ -162,6 +162,7 @@ describe("commitment, downtime and availability routes", () => {
       name: "Wardenwood",
       kind: "settlement",
       scale: "village",
+      regionId: "gloaming",
     };
     const kb = new InMemoryKnowledgeBaseGateway({
       campaign,

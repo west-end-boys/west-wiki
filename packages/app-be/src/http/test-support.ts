@@ -40,6 +40,7 @@ export const marinsHold: LocationSummary = {
   name: "Marin's Hold",
   kind: "settlement",
   scale: "village",
+  regionId: "gloaming",
 };
 
 export const validShadowdarkGameData = {

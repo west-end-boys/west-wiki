@@ -6,6 +6,7 @@ import type {
   CharacterSummary,
   LocationId,
   LocationSummary,
+  RegionSummary,
   LifecycleOverrideTarget,
   MembershipRole,
   UserId,
@@ -85,6 +86,9 @@ export interface KnowledgeBaseGateway {
   ): Promise<CharacterDetail | null>;
 
   listLocations(context: ViewerContext): Promise<LocationSummary[]>;
+
+  /** The campaign's regions, the parents of its locations. */
+  listRegions(context: ViewerContext): Promise<RegionSummary[]>;
 
   recordCharacterActivated(
     input: ActivateCharacterEventInput,
