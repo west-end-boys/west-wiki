@@ -93,6 +93,25 @@ export interface EditCampaignRequest {
   downtimeRules?: Partial<CampaignView["downtimeRules"]>;
 }
 
+/**
+ * Who an announcement goes to. Only every active member for now; the
+ * requirements' "some or all campaign members" will add more.
+ */
+export type AnnouncementAudience = "ALL";
+
+/** Command input: a GM or Administrator emails campaign members. */
+export interface AnnouncementRequest {
+  subject: string;
+  body: string;
+  audience: AnnouncementAudience;
+}
+
+/** How an announcement went: how many were sent, and to whom delivery failed. */
+export interface AnnouncementResult {
+  sent: number;
+  failed: string[];
+}
+
 /** Command input: GM/Administrator-assisted account creation (ADR 005's MVP interim path). */
 export interface CreateAccountRequest {
   email: string;
