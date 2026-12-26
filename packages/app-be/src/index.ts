@@ -81,6 +81,18 @@ export interface CampaignMembership {
   status: MembershipStatus;
 }
 
+/**
+ * Command input: an Administrator changes campaign settings. Partial; the
+ * nested rule groups merge field by field. id, gameSystem and timezone are not
+ * editable - the campaign clock is built from the timezone, so changing it
+ * would move every date boundary.
+ */
+export interface EditCampaignRequest {
+  name?: string;
+  characterRules?: Partial<CampaignView["characterRules"]>;
+  downtimeRules?: Partial<CampaignView["downtimeRules"]>;
+}
+
 /** Command input: GM/Administrator-assisted account creation (ADR 005's MVP interim path). */
 export interface CreateAccountRequest {
   email: string;
