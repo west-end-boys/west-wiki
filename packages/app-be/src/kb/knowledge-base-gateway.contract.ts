@@ -9,13 +9,20 @@
  */
 import { describe, expect, it } from "vitest";
 
-import type { CampaignView, CharacterDetail, LocationSummary, RegionSummary } from "../index.js";
+import type {
+  CampaignView,
+  CharacterDetail,
+  LocationSummary,
+  RegionSummary,
+  ViewerRole,
+} from "../index.js";
 import type { ActorContext, KnowledgeBaseGateway } from "./knowledge-base-gateway.js";
+import type { SeedLocation } from "./stand-in-seed.js";
 
 export interface GatewaySeed {
   campaign: CampaignView;
   characters: CharacterDetail[];
-  locations: LocationSummary[];
+  locations: SeedLocation[];
   regions: RegionSummary[];
 }
 
@@ -63,12 +70,34 @@ const draft: CharacterDetail = {
   createdAt: "2026-08-24T00:00:00Z",
 };
 
+/** Known only to GMs: the stand-ins hide it below that tier. */
+const castleRuins: SeedLocation = {
+  id: "myre-castle-ruins",
+  name: "Myre Castle Ruins",
+  kind: "point-of-interest",
+  regionId: "gloaming",
+  visibleTo: "GM",
+};
+
+/** A floor nobody declared: hidden from everyone, so a typo conceals. */
+const mistyped: SeedLocation = {
+  id: "typo-tower",
+  name: "Typo Tower",
+  kind: "point-of-interest",
+  regionId: "gloaming",
+  visibleTo: "GMM" as ViewerRole,
+};
+
 const SEED: GatewaySeed = {
   campaign,
   characters: [draft],
-  locations: [marinsHold, swampSiren],
+  locations: [marinsHold, swampSiren, castleRuins, mistyped],
   regions,
 };
+
+const gm: ActorContext = { userId: "gm-1", viewerRole: "GM" };
+const admin: ActorContext = { userId: "admin-1", viewerRole: "ADMINISTRATOR" };
+const ids = (locations: LocationSummary[]) => locations.map((location) => location.id);
 
 /**
  * Declare the stand-in KnowledgeBaseGateway contract tests.
@@ -91,6 +120,38 @@ export function describeKnowledgeBaseGatewayContract(
       const kb = await gatewayFrom(SEED);
 
       expect(await kb.listLocations(actor)).toEqual([marinsHold, swampSiren]);
+    });
+
+    it("hides a location from viewers below its visibility floor", async () => {
+      const kb = await gatewayFrom(SEED);
+
+      expect(ids(await kb.listLocations(actor))).not.toContain("myre-castle-ruins");
+    });
+
+    it("lists a location to viewers at or above its floor", async () => {
+      const kb = await gatewayFrom(SEED);
+
+      expect(ids(await kb.listLocations(gm))).toContain("myre-castle-ruins");
+      expect(ids(await kb.listLocations(admin))).toContain("myre-castle-ruins");
+    });
+
+    it("never returns the visibility floor itself", async () => {
+      const kb = await gatewayFrom(SEED);
+
+      const listed = await kb.listLocations(gm);
+
+      expect(listed.find((location) => location.id === "myre-castle-ruins")).toEqual({
+        id: "myre-castle-ruins",
+        name: "Myre Castle Ruins",
+        kind: "point-of-interest",
+        regionId: "gloaming",
+      });
+    });
+
+    it("hides a location whose floor it does not recognise, even from Administrators", async () => {
+      const kb = await gatewayFrom(SEED);
+
+      expect(ids(await kb.listLocations(admin))).not.toContain("typo-tower");
     });
 
     it("puts the starting location, region included, on an activated character", async () => {

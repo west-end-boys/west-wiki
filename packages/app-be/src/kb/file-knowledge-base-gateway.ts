@@ -10,6 +10,7 @@ import { randomUUID } from "node:crypto";
 
 import { DomainError } from "../domain/domain-error.js";
 import { applyMergePatch } from "./json-merge-patch.js";
+import { type SeedLocation, visibleLocations } from "./stand-in-seed.js";
 import type {
   CampaignView,
   CharacterCommandResult,
@@ -90,7 +91,7 @@ interface InternalCharacterProjection extends CharacterDetail {
 export interface FileKnowledgeBaseSeed {
   campaign: CampaignView;
   characters?: CharacterDetail[];
-  locations?: LocationSummary[];
+  locations?: SeedLocation[];
   regions?: RegionSummary[];
 }
 
@@ -109,7 +110,7 @@ export interface FileKnowledgeBaseOptions {
  */
 export class FileKnowledgeBaseGateway implements KnowledgeBaseGateway {
   private readonly campaign: CampaignView;
-  private readonly locations: LocationSummary[];
+  private readonly locations: SeedLocation[];
   private readonly regions: RegionSummary[];
   private readonly filePath: string;
   private readonly idempotencyKeyFactory: () => string;
@@ -161,8 +162,8 @@ export class FileKnowledgeBaseGateway implements KnowledgeBaseGateway {
     return this.toViewerDetail(character, context);
   }
 
-  async listLocations(_context: ViewerContext): Promise<LocationSummary[]> {
-    return structuredClone(this.locations);
+  async listLocations(context: ViewerContext): Promise<LocationSummary[]> {
+    return visibleLocations(this.locations, context);
   }
 
   async listRegions(_context: ViewerContext): Promise<RegionSummary[]> {
