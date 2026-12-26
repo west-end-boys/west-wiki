@@ -19,6 +19,7 @@ import type {
   CharacterSummary,
   EventId,
   LocationSummary,
+  RegionSummary,
   UserId,
 } from "../index.js";
 import type {
@@ -90,6 +91,7 @@ export interface FileKnowledgeBaseSeed {
   campaign: CampaignView;
   characters?: CharacterDetail[];
   locations?: LocationSummary[];
+  regions?: RegionSummary[];
 }
 
 export interface FileKnowledgeBaseOptions {
@@ -108,6 +110,7 @@ export interface FileKnowledgeBaseOptions {
 export class FileKnowledgeBaseGateway implements KnowledgeBaseGateway {
   private readonly campaign: CampaignView;
   private readonly locations: LocationSummary[];
+  private readonly regions: RegionSummary[];
   private readonly filePath: string;
   private readonly idempotencyKeyFactory: () => string;
   private store: PersistedKnowledgeBaseFile;
@@ -118,6 +121,7 @@ export class FileKnowledgeBaseGateway implements KnowledgeBaseGateway {
     this.locations = structuredClone(
       options.seed.locations ?? [],
     );
+    this.regions = structuredClone(options.seed.regions ?? []);
     this.filePath = options.filePath;
     this.idempotencyKeyFactory =
       options.idempotencyKeyFactory ?? (() => randomUUID());
@@ -161,6 +165,9 @@ export class FileKnowledgeBaseGateway implements KnowledgeBaseGateway {
     return structuredClone(this.locations);
   }
 
+  async listRegions(_context: ViewerContext): Promise<RegionSummary[]> {
+    return structuredClone(this.regions);
+  }
 
   async recordCharacterCreated(
     input: CreateCharacterEventInput,

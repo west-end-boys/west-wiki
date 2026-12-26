@@ -29,6 +29,7 @@ const marinsHold: LocationSummary = {
   name: "Marin's Hold",
   kind: "settlement",
   scale: "village",
+  regionId: "gloaming",
 };
 
 const wardenwood: LocationSummary = {
@@ -36,6 +37,7 @@ const wardenwood: LocationSummary = {
   name: "Wardenwood",
   kind: "settlement",
   scale: "village",
+  regionId: "gloaming",
 };
 
 const context: ActorContext = {

@@ -14,11 +14,13 @@ describe("LocationSummary (ADR 005 taxonomy)", () => {
       name: "Marin's Hold",
       kind: "settlement",
       scale: "village",
+      regionId: "gloaming",
     };
     const ruin: LocationSummary = {
       id: "myre-castle-ruins",
       name: "Myre Castle Ruins",
       kind: "point-of-interest",
+      regionId: "gloaming",
     };
 
     expect([village.kind, ruin.kind]).toEqual(["settlement", "point-of-interest"]);
@@ -30,6 +32,7 @@ describe("LocationSummary (ADR 005 taxonomy)", () => {
       id: "bone-cave",
       name: "Bone Cave",
       kind: "point-of-interest",
+      regionId: "gloaming",
       // @ts-expect-error - scale applies only to a settlement
       scale: "town",
     };
@@ -39,7 +42,7 @@ describe("LocationSummary (ADR 005 taxonomy)", () => {
 
   it("does not allow a settlement without a scale", () => {
     // @ts-expect-error - a settlement must say how big it is
-    const nowhere: LocationSummary = { id: "nowhere", name: "Nowhere", kind: "settlement" };
+    const nowhere: LocationSummary = { id: "nowhere", name: "Nowhere", kind: "settlement", regionId: "gloaming" };
 
     expect(nowhere.kind).toBe("settlement");
   });

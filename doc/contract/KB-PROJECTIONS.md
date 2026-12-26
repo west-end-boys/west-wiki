@@ -110,9 +110,14 @@ Because the KB entity persists beyond play, a retired character does not need to
 
 Represents a map area associated with locations, opportunities, and GM authorization. KB-owned, as the parent of Location.
 
-`Region` is intentionally absent from the initial application contract. A character has a `Location` once active. Region is introduced when adventure opportunities, geographic Call-to-Adventure eligibility, and GM regional authorization require it.
+Values:
 
-Until then `Location.regionId` is populated KB-side but is not resolvable through the app contract.
+- `id`
+- `name`
+
+`Region` entered the application contract with geographic Call-to-Adventure notices (#100, #102): a character's region is its current location's `regionId`, and the gateway lists regions to resolve it. Adventure opportunities and GM regional authorization will add to the shape when they need more.
+
+Every location names its region. Morzomotha, the underground map, will be a region of its own when it is transcribed.
 
 ### Location
 

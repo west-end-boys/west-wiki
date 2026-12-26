@@ -24,6 +24,7 @@ const village = (id: string, name: string): LocationSummary => ({
   name,
   kind: "settlement",
   scale: "village",
+  regionId: "gloaming",
 });
 const locations = [village("marins-hold", "Marin's Hold"), village("wardenwood", "Wardenwood")];
 

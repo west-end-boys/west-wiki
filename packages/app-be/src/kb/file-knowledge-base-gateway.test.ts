@@ -8,6 +8,7 @@ import { DomainError } from "../domain/domain-error.js";
 import type { CampaignView, LocationSummary } from "../index.js";
 import type { ActorContext } from "./knowledge-base-gateway.js";
 import { FileKnowledgeBaseGateway } from "./file-knowledge-base-gateway.js";
+import { describeKnowledgeBaseGatewayContract } from "./knowledge-base-gateway.contract.js";
 
 const campaign: CampaignView = {
   id: "western-reaches",
@@ -29,6 +30,7 @@ const marinsHold: LocationSummary = {
   name: "Marin's Hold",
   kind: "settlement",
   scale: "village",
+  regionId: "gloaming",
 };
 
 const context: ActorContext = {
@@ -66,6 +68,11 @@ afterEach(() => {
     }
   }
 });
+
+describeKnowledgeBaseGatewayContract(
+  "FileKnowledgeBaseGateway",
+  (seed) => new FileKnowledgeBaseGateway({ filePath: tempFile(), seed }),
+);
 
 describe("FileKnowledgeBaseGateway", () => {
   it("replays persisted character batches after a restart", async () => {

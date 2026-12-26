@@ -31,6 +31,7 @@ const marinsHold: LocationSummary = {
   name: "Marin's Hold",
   kind: "settlement",
   scale: "village",
+  regionId: "gloaming",
 };
 
 const context: ActorContext = {
@@ -315,6 +316,7 @@ describe("CharacterService", () => {
       name: "Wardenwood",
       kind: "settlement",
       scale: "village",
+      regionId: "gloaming",
     };
     const kb = new InMemoryKnowledgeBaseGateway({
       campaign,
@@ -673,6 +675,7 @@ describe("CharacterService.retireCharacter", () => {
       id: "hermits-rest",
       name: "Hermit's Rest",
       kind: "point-of-interest",
+      regionId: "gloaming",
     };
     const kb = new InMemoryKnowledgeBaseGateway({
       campaign,

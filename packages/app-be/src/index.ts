@@ -2,6 +2,7 @@ export type CampaignId = string;
 export type UserId = string;
 export type CharacterId = string;
 export type LocationId = string;
+export type RegionId = string;
 export type CommitmentId = string;
 export type EventId = string;
 
@@ -162,12 +163,22 @@ export type SettlementScale = "city-state" | "city" | "town" | "village";
  * doc/contract/KB-PROJECTIONS.md (Location). The kind is decided by affordance:
  * a settlement is somewhere to rest, shop and travel from; a point of interest
  * is somewhere to explore. Scale belongs to the settlement arm only, so a
- * dungeon cannot have a population. `hex` and `regionId` follow once ADR 005's
- * hex id format (Open Question 3) is settled.
+ * dungeon cannot have a population. Every location names its region. `hex`
+ * follows once ADR 005's hex id format (Open Question 3) is settled.
  */
 export type LocationSummary =
-  | { id: LocationId; name: string; kind: "settlement"; scale: SettlementScale }
-  | { id: LocationId; name: string; kind: "point-of-interest" };
+  | { id: LocationId; name: string; kind: "settlement"; scale: SettlementScale; regionId: RegionId }
+  | { id: LocationId; name: string; kind: "point-of-interest"; regionId: RegionId };
+
+/**
+ * Viewer-safe projection of a region: the parent of locations, and KB-owned
+ * (doc/contract/KB-PROJECTIONS.md, Region). Read by the app for geography such
+ * as Call to Adventure notices by region (#102).
+ */
+export interface RegionSummary {
+  id: RegionId;
+  name: string;
+}
 
 /** Viewer-safe current projection of a character. */
 export interface CharacterSummary {

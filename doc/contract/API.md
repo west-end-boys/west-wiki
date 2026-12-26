@@ -231,7 +231,7 @@ are skipped. Subject and body must be non-empty, at most 200 and 20,000 characte
 The response reports delivery: `{ "sent": 3, "failed": ["ann@example.com"] }`. One failed delivery
 does not stop the rest, and every failure is listed.
 
-`Region` is intentionally not part of this initial contract. A character has a `Location` once active. Region may be introduced when adventure opportunities, geographic Call-to-Adventure eligibility, and GM regional authorization require it.
+A character has a `Location` once active, and every `Location` carries its `regionId` (`doc/contract/KB-PROJECTIONS.md`, Region). The HTTP API has no region endpoint yet; one comes when a client needs region names, as adventure opportunities and GM regional authorization will.
 
 ## Initial Shared Types
 
