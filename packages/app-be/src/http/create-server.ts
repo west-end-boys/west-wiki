@@ -12,6 +12,7 @@ import type { EmailGateway } from "../email/email-gateway.js";
 import type { KnowledgeBaseGateway } from "../kb/knowledge-base-gateway.js";
 import { AuthService } from "../services/auth-service.js";
 import { AvailabilityService } from "../services/availability-service.js";
+import { CampaignService } from "../services/campaign-service.js";
 import { CharacterService } from "../services/character-service.js";
 import { CommitmentService } from "../services/commitment-service.js";
 import { DowntimeService } from "../services/downtime-service.js";
@@ -44,6 +45,7 @@ export interface CreateServerDependencies {
 export function createServer(deps: CreateServerDependencies): Express {
   const { kb, campaignStore, emailGateway, sessionStore, commitmentStore, clock } = deps;
   const characterService = new CharacterService(kb, campaignStore);
+  const campaignService = new CampaignService(campaignStore, kb);
   const commitmentService = new CommitmentService(commitmentStore, clock);
   const availabilityService = new AvailabilityService(kb, commitmentService);
   const downtimeService = new DowntimeService(kb, commitmentService, campaignStore);
@@ -55,7 +57,7 @@ export function createServer(deps: CreateServerDependencies): Express {
 
   app.use(createAuthMiddleware(sessionStore, campaignStore));
   registerAccountRoutes(app, authService);
-  registerCampaignRoutes(app, { kb, campaignStore });
+  registerCampaignRoutes(app, { kb, campaignStore, campaignService });
   registerCharacterRoutes(app, { kb, characterService });
   registerCommitmentRoutes(app, { kb, availabilityService, commitmentService, downtimeService });
 
