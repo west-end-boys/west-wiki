@@ -59,6 +59,34 @@ export function describeCampaignStoreContract(
       expect(await store.getCampaign()).toEqual(campaign);
     });
 
+    it("stores an updated campaign, replacing every setting", async () => {
+      const store = await freshStore();
+      const campaign = await store.createCampaign(CAMPAIGN);
+      const updated = {
+        ...campaign,
+        name: "The Western Reaches",
+        characterRules: {
+          maxRosterSize: 5,
+          activationPolicy: "GM_APPROVAL" as const,
+          startingLocationIds: ["reme", "wardenwood", "alkesh"],
+        },
+        downtimeRules: { maxActivitiesBetweenExpeditions: 2 },
+      };
+
+      const returned = await store.updateCampaign(updated);
+
+      expect(returned).toEqual(updated);
+      expect(await store.getCampaign()).toEqual(updated);
+    });
+
+    it("refuses to update a campaign it does not have", async () => {
+      const store = await freshStore();
+
+      await expect(
+        store.updateCampaign({ id: "no-such-campaign", ...CAMPAIGN }),
+      ).rejects.toThrow("no-such-campaign");
+    });
+
     it("creates a user with an id and a creation time", async () => {
       const { user } = await withPlayer();
 

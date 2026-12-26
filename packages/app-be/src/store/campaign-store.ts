@@ -40,6 +40,8 @@ export interface CreateMembershipInput {
 export interface CampaignStore {
   createCampaign(input: CreateCampaignInput): Promise<CampaignView>;
   getCampaign(): Promise<CampaignView | null>;
+  /** Replace a campaign's settings; throws if no campaign has its id. */
+  updateCampaign(campaign: CampaignView): Promise<CampaignView>;
 
   createUser(input: CreateUserInput): Promise<User>;
   getUser(userId: UserId): Promise<User | null>;

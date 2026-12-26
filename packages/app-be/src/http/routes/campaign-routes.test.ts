@@ -113,3 +113,57 @@ describe("campaign and locations", () => {
     expect(response.body).toEqual([marinsHold]);
   });
 });
+
+describe("POST /campaign/edit", () => {
+  async function serverWith(role: "ADMINISTRATOR" | "GM") {
+    const campaignStore = new InMemoryCampaignStore({ campaign });
+    const sessionStore = new InMemorySessionStore();
+    const { authHeader } = await loginAs(campaignStore, sessionStore, "member@example.com", role);
+    const app = createServer({
+      kb: new InMemoryKnowledgeBaseGateway({ campaign, locations: [marinsHold] }),
+      campaignStore,
+      emailGateway: new InMemoryEmailGateway(),
+      sessionStore,
+      commitmentStore: new InMemoryCharacterCommitmentStore(),
+      clock: testClock,
+    });
+    const edit = (body: unknown) =>
+      request(app).post("/campaign/edit").set("Authorization", authHeader).send(body as object);
+    const read = async () =>
+      (await request(app).get("/campaign").set("Authorization", authHeader)).body;
+    return { edit, read };
+  }
+
+  it("lets an Administrator change settings, seen on the next read", async () => {
+    const { edit, read } = await serverWith("ADMINISTRATOR");
+
+    const response = await edit({ characterRules: { maxRosterSize: 5 } });
+
+    expect(response.status).toBe(200);
+    expect(response.body.characterRules.maxRosterSize).toBe(5);
+    expect((await read()).characterRules.maxRosterSize).toBe(5);
+  });
+
+  it("refuses a GM and changes nothing", async () => {
+    const { edit, read } = await serverWith("GM");
+
+    const response = await edit({ characterRules: { maxRosterSize: 5 } });
+
+    expect(response.status).toBe(403);
+    expect(response.body.code).toBe("FORBIDDEN");
+    expect(await read()).toEqual(campaign);
+  });
+
+  it("refuses an invalid setting with 422 and changes nothing", async () => {
+    const { edit, read } = await serverWith("ADMINISTRATOR");
+
+    const response = await edit({ characterRules: { maxRosterSize: 0 } });
+
+    expect(response.status).toBe(422);
+    expect(response.body).toMatchObject({
+      code: "DOMAIN_VALIDATION_FAILED",
+      details: { field: "characterRules.maxRosterSize" },
+    });
+    expect(await read()).toEqual(campaign);
+  });
+});

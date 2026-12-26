@@ -187,6 +187,31 @@ POST /characters/{characterId}/retire
 
 `GET /campaign` returns application-owned configuration, not a KB projection. It appears in this slice because character validation depends on it.
 
+### Campaign configuration
+
+```text
+POST /campaign/edit
+```
+
+An Administrator changes campaign settings; anyone else gets `FORBIDDEN`. The body is partial, and
+`characterRules` and `downtimeRules` merge field by field:
+
+```json
+{
+  "name": "The Western Reaches",
+  "characterRules": { "maxRosterSize": 4, "startingLocationIds": ["marins-hold", "reme"] },
+  "downtimeRules": { "maxActivitiesBetweenExpeditions": 1 }
+}
+```
+
+The response is the updated Campaign. Editable: `name`; `characterRules.maxRosterSize` (a whole
+number, at least 1), `activationPolicy` and `startingLocationIds` (each known to the KB, none
+repeated); `downtimeRules.maxActivitiesBetweenExpeditions` (a whole number, at least 0). `id`,
+`gameSystem` and `timezone` are not editable: the campaign's day boundaries are measured in its
+timezone. A refused edit -- `DOMAIN_VALIDATION_FAILED`, naming the field, or
+`INVALID_STARTING_LOCATION` -- changes nothing. Lowering the roster limit deactivates no one; it
+only blocks new activations.
+
 `Region` is intentionally not part of this initial contract. A character has a `Location` once active. Region may be introduced when adventure opportunities, geographic Call-to-Adventure eligibility, and GM regional authorization require it.
 
 ## Initial Shared Types
