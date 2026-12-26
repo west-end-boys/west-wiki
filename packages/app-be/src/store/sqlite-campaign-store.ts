@@ -80,6 +80,31 @@ export class SqliteCampaignStore implements CampaignStore {
     return row ? this.campaignFromRow(row) : null;
   }
 
+  /** Settings and starting locations change together, in one transaction (app ADR 008). */
+  async updateCampaign(campaign: CampaignView): Promise<CampaignView> {
+    this.inTransaction(() => {
+      const result = this.db
+        .prepare(
+          "UPDATE campaigns SET name = ?, game_system = ?, timezone = ?, max_roster_size = ?, " +
+            "activation_policy = ?, max_activities_between_expeditions = ? WHERE id = ?",
+        )
+        .run(
+          campaign.name,
+          campaign.gameSystem,
+          campaign.timezone,
+          campaign.characterRules.maxRosterSize,
+          campaign.characterRules.activationPolicy,
+          campaign.downtimeRules.maxActivitiesBetweenExpeditions,
+          campaign.id,
+        );
+      if (result.changes === 0) {
+        throw new Error(`Unknown campaign ${campaign.id}`);
+      }
+      this.writeStartingLocations(campaign);
+    });
+    return structuredClone(campaign);
+  }
+
   async createUser(input: CreateUserInput): Promise<User> {
     const user: User = {
       id: randomUUID(),
@@ -151,8 +176,7 @@ export class SqliteCampaignStore implements CampaignStore {
 
   /** The campaign row and its starting locations, in one transaction (app ADR 008). */
   private insertCampaign(campaign: CampaignView): void {
-    this.db.exec("BEGIN");
-    try {
+    this.inTransaction(() => {
       this.db
         .prepare(
           `INSERT INTO campaigns (${CAMPAIGN_COLUMNS}, created_seq) ` +
@@ -167,12 +191,28 @@ export class SqliteCampaignStore implements CampaignStore {
           campaign.characterRules.activationPolicy,
           campaign.downtimeRules.maxActivitiesBetweenExpeditions,
         );
-      const addStart = this.db.prepare(
-        "INSERT INTO campaign_starting_locations (campaign_id, location_id, position) VALUES (?, ?, ?)",
-      );
-      campaign.characterRules.startingLocationIds.forEach((locationId, position) =>
-        addStart.run(campaign.id, locationId, position),
-      );
+      this.writeStartingLocations(campaign);
+    });
+  }
+
+  /** Replace the campaign's starting locations with its current list, keeping the order. */
+  private writeStartingLocations(campaign: CampaignView): void {
+    this.db
+      .prepare("DELETE FROM campaign_starting_locations WHERE campaign_id = ?")
+      .run(campaign.id);
+    const addStart = this.db.prepare(
+      "INSERT INTO campaign_starting_locations (campaign_id, location_id, position) VALUES (?, ?, ?)",
+    );
+    campaign.characterRules.startingLocationIds.forEach((locationId, position) =>
+      addStart.run(campaign.id, locationId, position),
+    );
+  }
+
+  /** Run `write` as one transaction: all of it is stored, or none. */
+  private inTransaction(write: () => void): void {
+    this.db.exec("BEGIN");
+    try {
+      write();
       this.db.exec("COMMIT");
     } catch (error) {
       this.db.exec("ROLLBACK");

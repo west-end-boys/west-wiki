@@ -56,6 +56,14 @@ export class InMemoryCampaignStore implements CampaignStore {
     return this.campaign ? structuredClone(this.campaign) : null;
   }
 
+  async updateCampaign(campaign: CampaignView): Promise<CampaignView> {
+    if (this.campaign?.id !== campaign.id) {
+      throw new Error(`Unknown campaign ${campaign.id}`);
+    }
+    this.campaign = structuredClone(campaign);
+    return structuredClone(campaign);
+  }
+
   async createUser(input: CreateUserInput): Promise<User> {
     const id = `user-${++this.userSequence}` as UserId;
     const user: User = {
