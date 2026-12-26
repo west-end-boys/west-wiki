@@ -51,6 +51,8 @@ export interface CampaignStore {
   getPasswordHash(userId: UserId): Promise<string | null>;
 
   createMembership(input: CreateMembershipInput): Promise<CampaignMembership>;
+  /** Every membership of the campaign, whatever its status. */
+  listMemberships(campaignId: CampaignId): Promise<CampaignMembership[]>;
   getMembership(
     userId: UserId,
     campaignId: CampaignId,

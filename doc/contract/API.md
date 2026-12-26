@@ -212,6 +212,25 @@ timezone. A refused edit -- `DOMAIN_VALIDATION_FAILED`, naming the field, or
 `INVALID_STARTING_LOCATION` -- changes nothing. Lowering the roster limit deactivates no one; it
 only blocks new activations.
 
+### Announcements
+
+```text
+POST /announcements
+```
+
+A GM or Administrator emails campaign members; anyone else gets `FORBIDDEN`.
+
+```json
+{ "subject": "Session on Friday", "body": "The ford is flooded.", "audience": "ALL" }
+```
+
+`ALL` -- every active member, the sender included -- is the only audience for now; suspended members
+are skipped. Subject and body must be non-empty, at most 200 and 20,000 characters. A refused request
+(`DOMAIN_VALIDATION_FAILED`, naming the field) sends nothing.
+
+The response reports delivery: `{ "sent": 3, "failed": ["ann@example.com"] }`. One failed delivery
+does not stop the rest, and every failure is listed.
+
 `Region` is intentionally not part of this initial contract. A character has a `Location` once active. Region may be introduced when adventure opportunities, geographic Call-to-Adventure eligibility, and GM regional authorization require it.
 
 ## Initial Shared Types

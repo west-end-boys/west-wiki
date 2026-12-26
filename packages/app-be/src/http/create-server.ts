@@ -10,6 +10,7 @@ import type { CampaignClock } from "../domain/campaign-clock.js";
 import { DomainError } from "../domain/domain-error.js";
 import type { EmailGateway } from "../email/email-gateway.js";
 import type { KnowledgeBaseGateway } from "../kb/knowledge-base-gateway.js";
+import { AnnouncementService } from "../services/announcement-service.js";
 import { AuthService } from "../services/auth-service.js";
 import { AvailabilityService } from "../services/availability-service.js";
 import { CampaignService } from "../services/campaign-service.js";
@@ -20,6 +21,7 @@ import type { CampaignStore } from "../store/campaign-store.js";
 import type { CharacterCommitmentStore } from "../store/character-commitment-store.js";
 import { createAuthMiddleware } from "./auth-middleware.js";
 import { mapDomainErrorToStatus } from "./error-mapping.js";
+import { registerAnnouncementRoutes } from "./routes/announcement-routes.js";
 import { registerAccountRoutes, registerLoginRoute } from "./routes/auth-routes.js";
 import { registerCampaignRoutes } from "./routes/campaign-routes.js";
 import { registerCharacterRoutes } from "./routes/character-routes.js";
@@ -50,6 +52,7 @@ export function createServer(deps: CreateServerDependencies): Express {
   const availabilityService = new AvailabilityService(kb, commitmentService);
   const downtimeService = new DowntimeService(kb, commitmentService, campaignStore);
   const authService = new AuthService(campaignStore, emailGateway, sessionStore);
+  const announcementService = new AnnouncementService(campaignStore, emailGateway);
   const app = express();
 
   app.use(express.json());
@@ -60,6 +63,7 @@ export function createServer(deps: CreateServerDependencies): Express {
   registerCampaignRoutes(app, { kb, campaignStore, campaignService });
   registerCharacterRoutes(app, { kb, characterService });
   registerCommitmentRoutes(app, { kb, availabilityService, commitmentService, downtimeService });
+  registerAnnouncementRoutes(app, announcementService);
 
   app.use(handleError);
   return app;

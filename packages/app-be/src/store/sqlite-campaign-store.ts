@@ -149,6 +149,16 @@ export class SqliteCampaignStore implements CampaignStore {
     return membership;
   }
 
+  async listMemberships(campaignId: CampaignId): Promise<CampaignMembership[]> {
+    const rows = this.db
+      .prepare(
+        "SELECT user_id, campaign_id, role, status FROM campaign_memberships " +
+          "WHERE campaign_id = ? ORDER BY user_id",
+      )
+      .all(campaignId) as unknown as MembershipRow[];
+    return rows.map(membershipFromRow);
+  }
+
   async getMembership(userId: UserId, campaignId: CampaignId): Promise<CampaignMembership | null> {
     const row = this.db
       .prepare(

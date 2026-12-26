@@ -147,6 +147,30 @@ export function describeCampaignStoreContract(
       expect(await store.getMembership(user.id, campaign.id)).toEqual(membership);
     });
 
+    it("lists a campaign's memberships, and no other campaign's", async () => {
+      const { store, campaign, user } = await withPlayer();
+      const gm = await store.createUser({ email: "gm@example.com", passwordHash: "x" });
+      const elsewhere = await store.createUser({ email: "other@example.com", passwordHash: "x" });
+      const playerMembership = await store.createMembership({ userId: user.id, campaignId: campaign.id, role: "PLAYER" });
+      const gmMembership = await store.createMembership({ userId: gm.id, campaignId: campaign.id, role: "GM" });
+      await store.createMembership({
+        userId: elsewhere.id,
+        campaignId: "another-campaign" as CampaignId,
+        role: "PLAYER",
+      });
+
+      const listed = await store.listMemberships(campaign.id);
+
+      expect(listed).toHaveLength(2);
+      expect(listed).toEqual(expect.arrayContaining([playerMembership, gmMembership]));
+    });
+
+    it("lists no memberships for a campaign without any", async () => {
+      const store = await freshStore();
+
+      expect(await store.listMemberships("empty-campaign" as CampaignId)).toEqual([]);
+    });
+
     it("returns null for a membership that does not exist", async () => {
       const store = await freshStore();
 
