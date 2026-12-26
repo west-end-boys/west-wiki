@@ -108,6 +108,12 @@ export class InMemoryCampaignStore implements CampaignStore {
     return structuredClone(membership);
   }
 
+  async listMemberships(campaignId: CampaignId): Promise<CampaignMembership[]> {
+    return [...this.memberships.values()]
+      .filter((membership) => membership.campaignId === campaignId)
+      .map((membership) => structuredClone(membership));
+  }
+
   async getMembership(
     userId: UserId,
     campaignId: CampaignId,
