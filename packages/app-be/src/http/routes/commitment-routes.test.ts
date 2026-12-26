@@ -160,7 +160,8 @@ describe("commitment, downtime and availability routes", () => {
     const wardenwood: LocationSummary = {
       id: "wardenwood",
       name: "Wardenwood",
-      allowsCharacterActivation: false,
+      kind: "settlement",
+      scale: "village",
     };
     const kb = new InMemoryKnowledgeBaseGateway({
       campaign,

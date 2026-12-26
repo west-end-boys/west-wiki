@@ -22,7 +22,7 @@ describe("campaign and locations", () => {
     );
     const kb = new InMemoryKnowledgeBaseGateway({
       campaign,
-      startingLocations: [marinsHold],
+      locations: [marinsHold],
     });
     const app = createServer({
       kb,
@@ -53,7 +53,7 @@ describe("campaign and locations", () => {
     const hauntedMire: LocationSummary = {
       id: "haunted-mire",
       name: "Haunted Mire",
-      allowsCharacterActivation: false,
+      kind: "point-of-interest",
     };
     const kb = new InMemoryKnowledgeBaseGateway({
       campaign,
@@ -76,7 +76,9 @@ describe("campaign and locations", () => {
     expect(response.body).toEqual([marinsHold, hauntedMire]);
   });
 
-  it("filters locations to valid starting locations when requested", async () => {
+  it("filters locations to the campaign's starting locations when requested", async () => {
+    // The campaign lists only Marin's Hold; the KB's own view of the Haunted
+    // Mire plays no part (ADR 005: starting locations are campaign configuration).
     const campaignStore = new InMemoryCampaignStore({ campaign });
     const sessionStore = new InMemorySessionStore();
     const { authHeader } = await loginAs(
@@ -88,7 +90,7 @@ describe("campaign and locations", () => {
     const hauntedMire: LocationSummary = {
       id: "haunted-mire",
       name: "Haunted Mire",
-      allowsCharacterActivation: false,
+      kind: "point-of-interest",
     };
     const kb = new InMemoryKnowledgeBaseGateway({
       campaign,

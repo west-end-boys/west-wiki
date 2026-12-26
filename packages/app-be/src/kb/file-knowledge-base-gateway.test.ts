@@ -17,6 +17,7 @@ const campaign: CampaignView = {
   characterRules: {
     maxRosterSize: 3,
     activationPolicy: "AUTOMATIC",
+    startingLocationIds: ["marins-hold"],
   },
   downtimeRules: {
     maxActivitiesBetweenExpeditions: 1,
@@ -26,7 +27,8 @@ const campaign: CampaignView = {
 const marinsHold: LocationSummary = {
   id: "marins-hold",
   name: "Marin's Hold",
-  allowsCharacterActivation: true,
+  kind: "settlement",
+  scale: "village",
 };
 
 const context: ActorContext = {

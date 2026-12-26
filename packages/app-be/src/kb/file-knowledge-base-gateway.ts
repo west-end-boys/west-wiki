@@ -90,7 +90,6 @@ export interface FileKnowledgeBaseSeed {
   campaign: CampaignView;
   characters?: CharacterDetail[];
   locations?: LocationSummary[];
-  startingLocations?: LocationSummary[];
 }
 
 export interface FileKnowledgeBaseOptions {
@@ -117,7 +116,7 @@ export class FileKnowledgeBaseGateway implements KnowledgeBaseGateway {
   constructor(options: FileKnowledgeBaseOptions) {
     this.campaign = structuredClone(options.seed.campaign);
     this.locations = structuredClone(
-      options.seed.locations ?? options.seed.startingLocations ?? [],
+      options.seed.locations ?? [],
     );
     this.filePath = options.filePath;
     this.idempotencyKeyFactory =
@@ -162,13 +161,6 @@ export class FileKnowledgeBaseGateway implements KnowledgeBaseGateway {
     return structuredClone(this.locations);
   }
 
-  async listStartingLocations(
-    _context: ViewerContext,
-  ): Promise<LocationSummary[]> {
-    return structuredClone(
-      this.locations.filter((location) => location.allowsCharacterActivation),
-    );
-  }
 
   async recordCharacterCreated(
     input: CreateCharacterEventInput,
@@ -252,7 +244,7 @@ export class FileKnowledgeBaseGateway implements KnowledgeBaseGateway {
     context: ActorContext,
   ): Promise<CharacterCommandResult> {
     const character = this.requireCharacter(input.characterId);
-    this.requireLocation(input.startingLocationId, true);
+    this.requireLocation(input.startingLocationId);
 
     const occurredAt = new Date().toISOString();
     const batch = this.appendBatch({
@@ -317,7 +309,7 @@ export class FileKnowledgeBaseGateway implements KnowledgeBaseGateway {
     context: ActorContext,
   ): Promise<CharacterCommandResult> {
     const character = this.requireCharacter(input.characterId);
-    this.requireLocation(input.locationId, false);
+    this.requireLocation(input.locationId);
 
     const occurredAt = new Date().toISOString();
     const batch = this.appendBatch({
@@ -560,11 +552,10 @@ export class FileKnowledgeBaseGateway implements KnowledgeBaseGateway {
     return character;
   }
 
-  private requireLocation(locationId: string, mustAllowActivation: boolean): void {
+  private requireLocation(locationId: string): void {
     const location = this.locations.find(
       (candidate) =>
-        candidate.id === locationId &&
-        (!mustAllowActivation || candidate.allowsCharacterActivation),
+        candidate.id === locationId,
     );
     if (!location) {
       throw new Error(`Unknown location ${locationId}`);

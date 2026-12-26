@@ -22,6 +22,7 @@ const campaign: CampaignView = {
   characterRules: {
     maxRosterSize: 3,
     activationPolicy: "AUTOMATIC",
+    startingLocationIds: ["marins-hold"],
   },
   downtimeRules: {
     maxActivitiesBetweenExpeditions: 1,
@@ -31,7 +32,8 @@ const campaign: CampaignView = {
 const marinsHold: LocationSummary = {
   id: "marins-hold",
   name: "Marin's Hold",
-  allowsCharacterActivation: true,
+  kind: "settlement",
+  scale: "village",
 };
 
 function tordekOwnedBy(ownerUserId: string): CharacterDetail {
@@ -99,7 +101,7 @@ export async function buildDevServer(options: DevServerOptions): Promise<DevServ
     seed: {
       campaign,
       characters: [tordekOwnedBy(admin.id)],
-      startingLocations: [marinsHold],
+      locations: [marinsHold],
     },
   });
 

@@ -19,6 +19,7 @@ const campaign: CampaignView = {
   characterRules: {
     maxRosterSize: 3,
     activationPolicy: "AUTOMATIC",
+    startingLocationIds: ["marins-hold"],
   },
   downtimeRules: {
     maxActivitiesBetweenExpeditions: 1,
@@ -28,7 +29,8 @@ const campaign: CampaignView = {
 const marinsHold: LocationSummary = {
   id: "marins-hold",
   name: "Marin's Hold",
-  allowsCharacterActivation: true,
+  kind: "settlement",
+  scale: "village",
 };
 
 const context: ActorContext = {
@@ -84,7 +86,7 @@ describe("CharacterService", () => {
     const kb = new InMemoryKnowledgeBaseGateway({
       campaign,
       characters: [character("tordek", "DRAFT")],
-      startingLocations: [marinsHold],
+      locations: [marinsHold],
     });
     const service = new CharacterService(kb, campaignStore);
 
@@ -111,7 +113,7 @@ describe("CharacterService", () => {
     const kb = new InMemoryKnowledgeBaseGateway({
       campaign,
       characters: [draft],
-      startingLocations: [marinsHold],
+      locations: [marinsHold],
     });
     const service = new CharacterService(kb, campaignStore);
 
@@ -165,7 +167,7 @@ describe("CharacterService", () => {
     const kb = new InMemoryKnowledgeBaseGateway({
       campaign,
       characters: [zeroLevel],
-      startingLocations: [marinsHold],
+      locations: [marinsHold],
     });
     const service = new CharacterService(kb, campaignStore);
 
@@ -196,7 +198,7 @@ describe("CharacterService", () => {
     const kb = new InMemoryKnowledgeBaseGateway({
       campaign,
       characters: [incomplete],
-      startingLocations: [marinsHold],
+      locations: [marinsHold],
     });
     const service = new CharacterService(kb, campaignStore);
 
@@ -225,7 +227,7 @@ describe("CharacterService", () => {
         character("osric", "ACTIVE"),
         character("kell", "MISSING"),
       ],
-      startingLocations: [marinsHold],
+      locations: [marinsHold],
     });
     const service = new CharacterService(kb, campaignStore);
 
@@ -247,7 +249,7 @@ describe("CharacterService", () => {
     const kb = new InMemoryKnowledgeBaseGateway({
       campaign,
       characters: [character("tordek", "DRAFT")],
-      startingLocations: [marinsHold],
+      locations: [marinsHold],
     });
     const service = new CharacterService(kb, campaignStore);
 
@@ -268,7 +270,7 @@ describe("CharacterService", () => {
       characters: [
         { ...character("tordek", "DRAFT"), ownerUserId: "someone-else" },
       ],
-      startingLocations: [marinsHold],
+      locations: [marinsHold],
     });
     const service = new CharacterService(kb, campaignStore);
 
@@ -287,7 +289,7 @@ describe("CharacterService", () => {
     const kb = new InMemoryKnowledgeBaseGateway({
       campaign,
       characters: [character("tordek", "ACTIVE")],
-      startingLocations: [marinsHold],
+      locations: [marinsHold],
     });
     const service = new CharacterService(kb, campaignStore);
 
@@ -305,29 +307,56 @@ describe("CharacterService", () => {
     expect(kb.activationWrites).toHaveLength(0);
   });
 
-  it("rejects activation at a location that does not allow it", async () => {
-    const forbiddenLocation: LocationSummary = {
-      id: "haunted-mire",
-      name: "Haunted Mire",
-      allowsCharacterActivation: false,
+  it("rejects activation at a location the campaign does not list, even one the KB has", async () => {
+    // Starting locations are campaign configuration (ADR 005). Wardenwood
+    // exists in the KB, but this campaign lists only Marin's Hold.
+    const wardenwood: LocationSummary = {
+      id: "wardenwood",
+      name: "Wardenwood",
+      kind: "settlement",
+      scale: "village",
     };
     const kb = new InMemoryKnowledgeBaseGateway({
       campaign,
       characters: [character("tordek", "DRAFT")],
-      startingLocations: [marinsHold, forbiddenLocation],
+      locations: [marinsHold, wardenwood],
     });
     const service = new CharacterService(kb, campaignStore);
 
     const result = service.activateCharacter(
       "tordek",
-      { startingLocationId: forbiddenLocation.id },
+      { startingLocationId: wardenwood.id },
       context,
     );
 
     await expect(result).rejects.toBeInstanceOf(DomainError);
     await expect(result).rejects.toMatchObject({
       code: "INVALID_STARTING_LOCATION",
-      details: { startingLocationId: forbiddenLocation.id },
+      details: { startingLocationId: wardenwood.id },
+    });
+    expect(kb.activationWrites).toHaveLength(0);
+  });
+
+  it("rejects activation at a listed starting location the KB does not have", async () => {
+    const ghostTownCampaign: CampaignView = {
+      ...campaign,
+      characterRules: { ...campaign.characterRules, startingLocationIds: ["ghost-town"] },
+    };
+    const kb = new InMemoryKnowledgeBaseGateway({
+      campaign: ghostTownCampaign,
+      characters: [character("tordek", "DRAFT")],
+      locations: [marinsHold],
+    });
+    const service = new CharacterService(
+      kb,
+      new InMemoryCampaignStore({ campaign: ghostTownCampaign }),
+    );
+
+    const result = service.activateCharacter("tordek", { startingLocationId: "ghost-town" }, context);
+
+    await expect(result).rejects.toMatchObject({
+      code: "INVALID_STARTING_LOCATION",
+      details: { startingLocationId: "ghost-town" },
     });
     expect(kb.activationWrites).toHaveLength(0);
   });
@@ -340,7 +369,7 @@ describe("CharacterService", () => {
     const kb = new InMemoryKnowledgeBaseGateway({
       campaign: gmApprovalCampaign,
       characters: [character("tordek", "DRAFT")],
-      startingLocations: [marinsHold],
+      locations: [marinsHold],
     });
     const service = new CharacterService(
       kb,
@@ -616,7 +645,7 @@ describe("CharacterService.retireCharacter", () => {
     const kb = new InMemoryKnowledgeBaseGateway({
       campaign,
       characters: [character("tordek", "ACTIVE")],
-      startingLocations: [marinsHold],
+      locations: [marinsHold],
     });
     const service = new CharacterService(kb, campaignStore);
 
@@ -643,7 +672,7 @@ describe("CharacterService.retireCharacter", () => {
     const hermitsRest: LocationSummary = {
       id: "hermits-rest",
       name: "Hermit's Rest",
-      allowsCharacterActivation: false,
+      kind: "point-of-interest",
     };
     const kb = new InMemoryKnowledgeBaseGateway({
       campaign,
@@ -666,7 +695,7 @@ describe("CharacterService.retireCharacter", () => {
     const kb = new InMemoryKnowledgeBaseGateway({
       campaign,
       characters: [character("kell", "MISSING")],
-      startingLocations: [marinsHold],
+      locations: [marinsHold],
     });
     const service = new CharacterService(kb, campaignStore);
 
@@ -682,7 +711,7 @@ describe("CharacterService.retireCharacter", () => {
   it("rejects retirement of a character that does not exist", async () => {
     const kb = new InMemoryKnowledgeBaseGateway({
       campaign,
-      startingLocations: [marinsHold],
+      locations: [marinsHold],
     });
     const service = new CharacterService(kb, campaignStore);
 
@@ -703,7 +732,7 @@ describe("CharacterService.retireCharacter", () => {
       characters: [
         { ...character("tordek", "ACTIVE"), ownerUserId: "someone-else" },
       ],
-      startingLocations: [marinsHold],
+      locations: [marinsHold],
     });
     const service = new CharacterService(kb, campaignStore);
 
@@ -722,7 +751,7 @@ describe("CharacterService.retireCharacter", () => {
     const kb = new InMemoryKnowledgeBaseGateway({
       campaign,
       characters: [character("tordek", "DRAFT")],
-      startingLocations: [marinsHold],
+      locations: [marinsHold],
     });
     const service = new CharacterService(kb, campaignStore);
 
@@ -744,7 +773,7 @@ describe("CharacterService.retireCharacter", () => {
     const kb = new InMemoryKnowledgeBaseGateway({
       campaign,
       characters: [character("tordek", "ACTIVE")],
-      startingLocations: [marinsHold],
+      locations: [marinsHold],
     });
     const service = new CharacterService(kb, campaignStore);
 

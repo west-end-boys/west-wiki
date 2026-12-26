@@ -21,6 +21,7 @@ export const campaign: CampaignView = {
   characterRules: {
     maxRosterSize: 3,
     activationPolicy: "AUTOMATIC",
+    startingLocationIds: ["marins-hold"],
   },
   downtimeRules: {
     maxActivitiesBetweenExpeditions: 1,
@@ -37,7 +38,8 @@ export const testClock = { today: () => TEST_TODAY };
 export const marinsHold: LocationSummary = {
   id: "marins-hold",
   name: "Marin's Hold",
-  allowsCharacterActivation: true,
+  kind: "settlement",
+  scale: "village",
 };
 
 export const validShadowdarkGameData = {

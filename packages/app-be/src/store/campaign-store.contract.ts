@@ -13,7 +13,12 @@ const CAMPAIGN: CreateCampaignInput = {
   name: "Western Reaches",
   gameSystem: "shadowdark",
   timezone: "America/Chicago",
-  characterRules: { maxRosterSize: 3, activationPolicy: "AUTOMATIC" },
+  // Not alphabetical, so a store that loses the order fails.
+  characterRules: {
+    maxRosterSize: 3,
+    activationPolicy: "AUTOMATIC",
+    startingLocationIds: ["wardenwood", "marins-hold"],
+  },
   downtimeRules: { maxActivitiesBetweenExpeditions: 1 },
 };
 

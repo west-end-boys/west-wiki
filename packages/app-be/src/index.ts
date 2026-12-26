@@ -112,26 +112,31 @@ export interface CampaignView {
   characterRules: {
     maxRosterSize: number;
     activationPolicy: ActivationPolicy;
+    /**
+     * Where a new character may be activated, in the order offered. Campaign
+     * configuration, not a property of the location (ADR 005).
+     */
+    startingLocationIds: LocationId[];
   };
   downtimeRules: {
     maxActivitiesBetweenExpeditions: number;
   };
 }
 
-export enum LocationType {
-  CITY_STATE = "city-state",
-  CITY = "city",
-  TOWN = "town",
-  VILLAGE = "village",
-  KEYED_LOCATION = "keyed-location",
-}
+/** A settlement's size, largest first. Only settlements have one (ADR 005). */
+export type SettlementScale = "city-state" | "city" | "town" | "village";
 
-/** Viewer-safe current projection of a location. */
-export interface LocationSummary {
-  id: LocationId;
-  name: string;
-  allowsCharacterActivation: boolean;
-}
+/**
+ * Viewer-safe current projection of a location, per ADR 005 and
+ * doc/contract/KB-PROJECTIONS.md (Location). The kind is decided by affordance:
+ * a settlement is somewhere to rest, shop and travel from; a point of interest
+ * is somewhere to explore. Scale belongs to the settlement arm only, so a
+ * dungeon cannot have a population. `hex` and `regionId` follow once ADR 005's
+ * hex id format (Open Question 3) is settled.
+ */
+export type LocationSummary =
+  | { id: LocationId; name: string; kind: "settlement"; scale: SettlementScale }
+  | { id: LocationId; name: string; kind: "point-of-interest" };
 
 /** Viewer-safe current projection of a character. */
 export interface CharacterSummary {

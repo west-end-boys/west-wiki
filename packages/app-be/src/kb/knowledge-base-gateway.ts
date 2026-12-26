@@ -86,8 +86,6 @@ export interface KnowledgeBaseGateway {
 
   listLocations(context: ViewerContext): Promise<LocationSummary[]>;
 
-  listStartingLocations(context: ViewerContext): Promise<LocationSummary[]>;
-
   recordCharacterActivated(
     input: ActivateCharacterEventInput,
     context: ActorContext,

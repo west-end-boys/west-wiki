@@ -30,11 +30,11 @@ export class CharacterService {
     request: ActivateCharacterRequest,
     context: ActorContext,
   ): Promise<CharacterCommandResult> {
-    const [character, ownedCharacters, startingLocations] = await Promise.all(
+    const [character, ownedCharacters, locations] = await Promise.all(
       [
         this.kb.getCharacter(characterId, context),
         this.kb.listCharacters(context.userId, context),
-        this.kb.listStartingLocations(context),
+        this.kb.listLocations(context),
       ],
     );
 
@@ -81,11 +81,14 @@ export class CharacterService {
       );
     }
 
-    const startingLocation = startingLocations.find(
-      (location) => location.id === request.startingLocationId,
+    // Where a character may start is campaign configuration (ADR 005); the
+    // location must also be one the KB knows.
+    const isStartingLocation = campaign.characterRules.startingLocationIds.includes(
+      request.startingLocationId,
     );
+    const isKnownLocation = locations.some((location) => location.id === request.startingLocationId);
 
-    if (!startingLocation || !startingLocation.allowsCharacterActivation) {
+    if (!isStartingLocation || !isKnownLocation) {
       throw new DomainError(
         "INVALID_STARTING_LOCATION",
         "The requested location is not a valid character starting location.",

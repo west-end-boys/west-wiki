@@ -27,7 +27,6 @@ export interface InMemoryKnowledgeBaseSeed {
   characters?: CharacterDetail[];
   locations?: LocationSummary[];
   /** @deprecated Prefer locations; retained while older tests/seeds migrate. */
-  startingLocations?: LocationSummary[];
 }
 
 /**
@@ -56,7 +55,7 @@ export class InMemoryKnowledgeBaseGateway implements KnowledgeBaseGateway {
 
   constructor(seed: InMemoryKnowledgeBaseSeed) {
     this.campaign = structuredClone(seed.campaign);
-    this.locations = structuredClone(seed.locations ?? seed.startingLocations ?? []);
+    this.locations = structuredClone(seed.locations ?? []);
 
     for (const character of seed.characters ?? []) {
       this.characters.set(character.id, structuredClone(character));
@@ -84,13 +83,6 @@ export class InMemoryKnowledgeBaseGateway implements KnowledgeBaseGateway {
     return structuredClone(this.locations);
   }
 
-  async listStartingLocations(
-    _context: ViewerContext,
-  ): Promise<LocationSummary[]> {
-    return structuredClone(
-      this.locations.filter((location) => location.allowsCharacterActivation),
-    );
-  }
 
   async recordCharacterActivated(
     input: ActivateCharacterEventInput,
@@ -103,8 +95,7 @@ export class InMemoryKnowledgeBaseGateway implements KnowledgeBaseGateway {
 
     const location = this.locations.find(
       (candidate) =>
-        candidate.id === input.startingLocationId &&
-        candidate.allowsCharacterActivation,
+        candidate.id === input.startingLocationId,
     );
     if (!location) {
       throw new Error(`Unknown starting location ${input.startingLocationId}`);

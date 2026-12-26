@@ -34,7 +34,7 @@ describe("SqliteCampaignStore", () => {
       name: "Western Reaches",
       gameSystem: "shadowdark",
       timezone: "America/Chicago",
-      characterRules: { maxRosterSize: 3, activationPolicy: "GM_APPROVAL" },
+      characterRules: { maxRosterSize: 3, activationPolicy: "GM_APPROVAL", startingLocationIds: ["marins-hold"] },
       downtimeRules: { maxActivitiesBetweenExpeditions: 2 },
     });
     const user = await store.createUser({ email: "gm@example.com", passwordHash: "hash" });
@@ -63,7 +63,7 @@ describe("SqliteCampaignStore", () => {
       name: "Western Reaches",
       gameSystem: "shadowdark",
       timezone: "America/Chicago",
-      characterRules: { maxRosterSize: 3, activationPolicy: "AUTOMATIC" as const },
+      characterRules: { maxRosterSize: 3, activationPolicy: "AUTOMATIC" as const, startingLocationIds: ["marins-hold"] },
       downtimeRules: { maxActivitiesBetweenExpeditions: 1 },
     };
 
