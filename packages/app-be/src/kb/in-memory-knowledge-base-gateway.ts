@@ -1,5 +1,6 @@
 import { DomainError } from "../domain/domain-error.js";
 import { applyMergePatch } from "./json-merge-patch.js";
+import { type SeedLocation, visibleLocations } from "./stand-in-seed.js";
 import type {
   CampaignView,
   CharacterCommandResult,
@@ -26,7 +27,7 @@ import type {
 export interface InMemoryKnowledgeBaseSeed {
   campaign: CampaignView;
   characters?: CharacterDetail[];
-  locations?: LocationSummary[];
+  locations?: SeedLocation[];
   regions?: RegionSummary[];
 }
 
@@ -44,7 +45,7 @@ export class InMemoryKnowledgeBaseGateway implements KnowledgeBaseGateway {
    */
   private readonly campaign: CampaignView;
   private readonly characters = new Map<CharacterId, CharacterDetail>();
-  private readonly locations: LocationSummary[];
+  private readonly locations: SeedLocation[];
   private readonly regions: RegionSummary[];
   private eventSequence = 0;
   private characterSequence = 0;
@@ -82,8 +83,8 @@ export class InMemoryKnowledgeBaseGateway implements KnowledgeBaseGateway {
     return character ? structuredClone(character) : null;
   }
 
-  async listLocations(_context: ViewerContext): Promise<LocationSummary[]> {
-    return structuredClone(this.locations);
+  async listLocations(context: ViewerContext): Promise<LocationSummary[]> {
+    return visibleLocations(this.locations, context);
   }
 
   async listRegions(_context: ViewerContext): Promise<RegionSummary[]> {
