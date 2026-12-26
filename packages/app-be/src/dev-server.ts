@@ -6,15 +6,19 @@ import { InMemoryEmailGateway } from "./email/in-memory-email-gateway.js";
 import { createServer } from "./http/create-server.js";
 import { InMemorySessionStore } from "./http/in-memory-session-store.js";
 import { FileKnowledgeBaseGateway } from "./kb/file-knowledge-base-gateway.js";
+import { readMapSeed } from "./kb/map-seed.js";
 import { SqliteCampaignStore } from "./store/sqlite-campaign-store.js";
 import { SqliteCharacterCommitmentStore } from "./store/sqlite-character-commitment-store.js";
 import { openAppDatabase } from "./store/sqlite-database.js";
-import type { CampaignView, CharacterDetail, LocationSummary, User } from "./index.js";
+import type { CampaignView, CharacterDetail, User } from "./index.js";
 
 export const DEV_ADMIN_EMAIL = "gm@example.com";
 export const DEV_ADMIN_PASSWORD = "gm-password";
 
-const campaign: CampaignView = {
+/** The dev campaign, before its starting locations - those come from the map. */
+const campaignSettings: Omit<CampaignView, "characterRules"> & {
+  characterRules: Omit<CampaignView["characterRules"], "startingLocationIds">;
+} = {
   id: "western-reaches",
   name: "Western Reaches",
   gameSystem: "shadowdark",
@@ -22,26 +26,17 @@ const campaign: CampaignView = {
   characterRules: {
     maxRosterSize: 3,
     activationPolicy: "AUTOMATIC",
-    startingLocationIds: ["marins-hold"],
   },
   downtimeRules: {
     maxActivitiesBetweenExpeditions: 1,
   },
 };
 
-const marinsHold: LocationSummary = {
-  id: "marins-hold",
-  name: "Marin's Hold",
-  kind: "settlement",
-  scale: "village",
-  regionId: "gloaming",
-};
-
 function tordekOwnedBy(ownerUserId: string): CharacterDetail {
   return {
     id: "tordek",
     version: 0,
-    campaignId: campaign.id,
+    campaignId: campaignSettings.id,
     ownerUserId,
     name: "Tordek",
     gameSystem: "shadowdark",
@@ -76,6 +71,8 @@ export interface DevServerOptions {
   appDbPath: string;
   /** The stand-in KB's event log file. */
   kbFilePath: string;
+  /** The map transcription the stand-in KB and a new campaign are seeded from (ADR 005). */
+  mapPath: string;
   /** Defaults to the real clock in the campaign's timezone. */
   clock?: CampaignClock;
 }
@@ -87,23 +84,29 @@ export interface DevServer {
 }
 
 /**
- * The development server: the HTTP app wired to its stores, seeded with the
- * dev campaign, an Administrator and a draft character.
+ * The development server: the HTTP app wired to its stores. The stand-in KB is
+ * seeded with the map's regions and locations, and a new campaign with the
+ * map's starting settlements, plus an Administrator and a draft character.
  */
 export async function buildDevServer(options: DevServerOptions): Promise<DevServer> {
   // The app's own records persist in SQLite; sessions stay in memory (app ADR 008).
   const db = openAppDatabase(options.appDbPath);
   const campaignStore = new SqliteCampaignStore(db);
   const commitmentStore = new SqliteCharacterCommitmentStore(db);
-  const admin = await seedOnce(campaignStore);
+  const map = readMapSeed(options.mapPath);
+  const campaign: CampaignView = {
+    ...campaignSettings,
+    characterRules: { ...campaignSettings.characterRules, startingLocationIds: map.startingLocationIds },
+  };
+  const admin = await seedOnce(campaignStore, campaign);
 
   const kb = new FileKnowledgeBaseGateway({
     filePath: options.kbFilePath,
     seed: {
       campaign,
       characters: [tordekOwnedBy(admin.id)],
-      locations: [marinsHold],
-      regions: [{ id: "gloaming", name: "The Gloaming" }],
+      locations: map.locations,
+      regions: map.regions,
     },
   });
 
@@ -123,7 +126,7 @@ export async function buildDevServer(options: DevServerOptions): Promise<DevServ
  * restart keeps whatever was created since. Returns the Administrator either
  * way: the KB's seed character is owned by them.
  */
-async function seedOnce(campaignStore: SqliteCampaignStore): Promise<User> {
+async function seedOnce(campaignStore: SqliteCampaignStore, campaign: CampaignView): Promise<User> {
   if ((await campaignStore.getCampaign()) === null) {
     await campaignStore.importCampaign(campaign);
   }

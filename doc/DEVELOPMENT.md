@@ -36,6 +36,12 @@ Git ignores, so every machine has its own:
 Both are created and seeded on first start, with the campaign and the dev Administrator
 `gm@example.com` / `gm-password`. Login sessions are not kept, so a restart means logging in again.
 
+The world comes from the map transcription, `data/maps/western-reaches-surface.json` (`MAP_PATH`
+overrides): the stand-in KB is seeded with its regions and locations on every start, and a new
+campaign takes its starting locations from the map's flagged settlements. GM-only places are hidden
+from players. An existing `app.db` keeps the starting list it was created with, since campaign
+settings are seeded once; change it with `POST /campaign/edit`, or start afresh.
+
 **To start afresh, stop the server and delete both files.** Delete them together: the seeded
 character in the KB is owned by the Administrator in `app.db`, and a KB file from before `app.db`
 existed has that character owned by an id the new database does not have.
