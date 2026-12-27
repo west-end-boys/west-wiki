@@ -42,6 +42,13 @@ campaign takes its starting locations from the map's flagged settlements. GM-onl
 from players. An existing `app.db` keeps the starting list it was created with, since campaign
 settings are seeded once; change it with `POST /campaign/edit`, or start afresh.
 
+**The production server keeps its own data.** `npm start --workspace packages/app-be` uses
+`data/runtime/playtest/` (the same overrides apply), seeds no test character, and takes its first
+Administrator from `APP_ADMIN_EMAIL` and `APP_ADMIN_PASSWORD` (at least 12 characters), refusing to
+start a new database without them. It must never share the dev files: the dev Administrator's
+password is committed to this repository. Only the production server should ever be reachable from
+outside.
+
 **To start afresh, stop the server and delete both files.** Delete them together: the seeded
 character in the KB is owned by the Administrator in `app.db`, and a KB file from before `app.db`
 existed has that character owned by an id the new database does not have.
