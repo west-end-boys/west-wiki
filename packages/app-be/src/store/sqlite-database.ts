@@ -62,6 +62,12 @@ const MIGRATIONS: readonly string[] = [
      position     INTEGER NOT NULL,
      PRIMARY KEY (campaign_id, location_id)
    );`,
+
+  // 4: how long travel between settlements takes - campaign configuration
+  // (ADR 005 places affordances on the application side). Existing rows take
+  // the two-week default rather than NULL, so the column can be NOT NULL and
+  // no reader has to handle its absence.
+  `ALTER TABLE campaigns ADD COLUMN travel_duration_days INTEGER NOT NULL DEFAULT 14;`,
 ];
 
 /**

@@ -17,6 +17,7 @@ const campaign: CampaignView = {
     startingLocationIds: ["marins-hold"],
   },
   downtimeRules: { maxActivitiesBetweenExpeditions: 1 },
+  travelRules: { durationDays: 14 },
 };
 
 const village = (id: string, name: string): LocationSummary => ({
@@ -45,6 +46,26 @@ async function expectRefused(request: unknown, code: string, context: ActorConte
 }
 
 describe("CampaignService.editCampaign", () => {
+  it("changes how long travel takes", async () => {
+    const { store, service } = setUp();
+
+    const result = await service.editCampaign({ travelRules: { durationDays: 7 } }, admin);
+
+    expect(result.travelRules.durationDays).toBe(7);
+    expect((await store.getCampaign())?.travelRules.durationDays).toBe(7);
+  });
+
+  it("refuses a travel duration that is not at least one whole day", async () => {
+    // A zero-day trip would end before it began, and the commitment it creates
+    // is what stops the character joining an expedition meanwhile.
+    await expectRefused({ travelRules: { durationDays: 0 } }, "DOMAIN_VALIDATION_FAILED");
+    await expectRefused({ travelRules: { durationDays: 2.5 } }, "DOMAIN_VALIDATION_FAILED");
+  });
+
+  it("refuses an unknown field inside travelRules", async () => {
+    await expectRefused({ travelRules: { speed: "fast" } }, "DOMAIN_VALIDATION_FAILED");
+  });
+
   it("changes the settings given and keeps the rest", async () => {
     const { store, service } = setUp();
 

@@ -27,6 +27,7 @@ const campaignSettings: Omit<CampaignView, "characterRules"> & {
   downtimeRules: {
     maxActivitiesBetweenExpeditions: 1,
   },
+  travelRules: { durationDays: 14 },
 };
 
 /** Who the campaign's first Administrator is. */

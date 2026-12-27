@@ -20,6 +20,7 @@ const CAMPAIGN: CreateCampaignInput = {
     startingLocationIds: ["wardenwood", "marins-hold"],
   },
   downtimeRules: { maxActivitiesBetweenExpeditions: 1 },
+  travelRules: { durationDays: 14 },
 };
 
 /**
@@ -71,6 +72,7 @@ export function describeCampaignStoreContract(
           startingLocationIds: ["reme", "wardenwood", "alkesh"],
         },
         downtimeRules: { maxActivitiesBetweenExpeditions: 2 },
+  travelRules: { durationDays: 14 },
       };
 
       const returned = await store.updateCampaign(updated);

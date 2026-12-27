@@ -24,6 +24,7 @@ const campaign: CampaignView = {
   downtimeRules: {
     maxActivitiesBetweenExpeditions: 1,
   },
+  travelRules: { durationDays: 14 },
 };
 
 const marinsHold: LocationSummary = {

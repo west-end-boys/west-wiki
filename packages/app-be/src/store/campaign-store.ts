@@ -14,6 +14,7 @@ export interface CreateCampaignInput {
   timezone: string;
   characterRules: CampaignView["characterRules"];
   downtimeRules: CampaignView["downtimeRules"];
+  travelRules: CampaignView["travelRules"];
 }
 
 export interface CreateUserInput {

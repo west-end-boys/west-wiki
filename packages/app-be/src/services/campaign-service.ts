@@ -15,12 +15,15 @@ const ACTIVATION_POLICIES: ReadonlySet<string> = new Set<ActivationPolicy>([
 ]);
 const MIN_ROSTER_SIZE = 1;
 const MIN_DOWNTIME_ALLOWANCE = 0;
+/** A journey has to span at least the day it starts on. */
+const MIN_TRAVEL_DAYS = 1;
 
 /** The settings an edit may name, by group. Anything else is refused. */
 const EDITABLE_FIELDS = {
-  campaign: new Set(["name", "characterRules", "downtimeRules"]),
+  campaign: new Set(["name", "characterRules", "downtimeRules", "travelRules"]),
   characterRules: new Set(["maxRosterSize", "activationPolicy", "startingLocationIds"]),
   downtimeRules: new Set(["maxActivitiesBetweenExpeditions"]),
+  travelRules: new Set(["durationDays"]),
 };
 
 /**
@@ -60,6 +63,7 @@ export class CampaignService {
       name: edit.name ?? campaign.name,
       characterRules: { ...campaign.characterRules, ...edit.characterRules },
       downtimeRules: { ...campaign.downtimeRules, ...edit.downtimeRules },
+      travelRules: { ...campaign.travelRules, ...edit.travelRules },
     });
   }
 
@@ -134,6 +138,17 @@ function parseEdit(request: unknown): EditCampaignRequest {
         downtime.maxActivitiesBetweenExpeditions,
         MIN_DOWNTIME_ALLOWANCE,
         "downtimeRules.maxActivitiesBetweenExpeditions",
+      );
+    }
+  }
+  if (fields.travelRules !== undefined) {
+    const travel = fieldsOf(fields.travelRules, "travelRules");
+    edit.travelRules = {};
+    if (travel.durationDays !== undefined) {
+      edit.travelRules.durationDays = wholeNumberAtLeast(
+        travel.durationDays,
+        MIN_TRAVEL_DAYS,
+        "travelRules.durationDays",
       );
     }
   }

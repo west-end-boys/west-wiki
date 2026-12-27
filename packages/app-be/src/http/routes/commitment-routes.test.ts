@@ -148,7 +148,16 @@ describe("commitment, downtime and availability routes", () => {
     });
   });
 
-  it("schedules travel as downtime with a destination", async () => {
+  /** An active character at Marin's Hold, with Wardenwood to travel to. */
+  const wardenwood: LocationSummary = {
+    id: "wardenwood",
+    name: "Wardenwood",
+    kind: "settlement",
+    scale: "village",
+    regionId: "gloaming",
+  };
+
+  async function travelSetUp() {
     const campaignStore = new InMemoryCampaignStore({ campaign });
     const sessionStore = new InMemorySessionStore();
     const { userId, authHeader } = await loginAs(
@@ -157,13 +166,6 @@ describe("commitment, downtime and availability routes", () => {
       "player@example.com",
       "PLAYER",
     );
-    const wardenwood: LocationSummary = {
-      id: "wardenwood",
-      name: "Wardenwood",
-      kind: "settlement",
-      scale: "village",
-      regionId: "gloaming",
-    };
     const kb = new InMemoryKnowledgeBaseGateway({
       campaign,
       characters: [character("tordek", userId, "ACTIVE")],
@@ -177,6 +179,33 @@ describe("commitment, downtime and availability routes", () => {
       commitmentStore: new InMemoryCharacterCommitmentStore(),
       clock: testClock,
     });
+    return { app, authHeader };
+  }
+
+  it("schedules travel as downtime with a destination", async () => {
+    const { app, authHeader } = await travelSetUp();
+
+    const response = await request(app)
+      .post("/characters/tordek/downtime")
+      .set("Authorization", authHeader)
+      .send({
+        type: "TRAVEL",
+        startDate: "2026-11-12",
+        activityData: { destinationLocationId: wardenwood.id },
+      });
+
+    expect(response.status).toBe(201);
+    expect(response.body.type).toBe("TRAVEL");
+    // The campaign's two weeks, counted inclusively from the start date, not
+    // anything the request asked for.
+    expect(response.body.endDate).toBe("2026-11-25");
+    expect(response.body.activityData).toEqual({
+      destinationLocationId: wardenwood.id,
+    });
+  });
+
+  it("refuses travel that names its own end date", async () => {
+    const { app, authHeader } = await travelSetUp();
 
     const response = await request(app)
       .post("/characters/tordek/downtime")
@@ -188,11 +217,8 @@ describe("commitment, downtime and availability routes", () => {
         activityData: { destinationLocationId: wardenwood.id },
       });
 
-    expect(response.status).toBe(201);
-    expect(response.body.type).toBe("TRAVEL");
-    expect(response.body.activityData).toEqual({
-      destinationLocationId: wardenwood.id,
-    });
+    expect(response.status).toBe(422);
+    expect(response.body.details).toMatchObject({ durationDays: 14 });
   });
 
   it("cancels scheduled downtime and releases the reserved dates", async () => {

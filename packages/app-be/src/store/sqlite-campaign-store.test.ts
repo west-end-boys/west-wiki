@@ -36,6 +36,7 @@ describe("SqliteCampaignStore", () => {
       timezone: "America/Chicago",
       characterRules: { maxRosterSize: 3, activationPolicy: "GM_APPROVAL", startingLocationIds: ["marins-hold"] },
       downtimeRules: { maxActivitiesBetweenExpeditions: 2 },
+  travelRules: { durationDays: 14 },
     });
     const user = await store.createUser({ email: "gm@example.com", passwordHash: "hash" });
     const membership = await store.createMembership({
@@ -65,6 +66,7 @@ describe("SqliteCampaignStore", () => {
       timezone: "America/Chicago",
       characterRules: { maxRosterSize: 3, activationPolicy: "AUTOMATIC" as const, startingLocationIds: ["marins-hold"] },
       downtimeRules: { maxActivitiesBetweenExpeditions: 1 },
+  travelRules: { durationDays: 14 },
     };
 
     await store.importCampaign(campaign);
