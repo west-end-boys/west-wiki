@@ -11,5 +11,8 @@
   "engines": {
     "node": ">=26 <27",
     "npm": ">=11"
+  },
+  "devDependencies": {
+    "jsdom": "^31.3.0"
   }
 }

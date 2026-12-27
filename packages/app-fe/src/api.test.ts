@@ -1,0 +1,72 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { api, ApiError } from "./api.js";
+
+/** Replace fetch with one answering `status` and `body`, and return the stub. */
+function answerWith(status: number, body?: unknown) {
+  const stub = vi.fn(async () =>
+    body === undefined
+      ? new Response(null, { status })
+      : new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } }),
+  );
+  vi.stubGlobal("fetch", stub);
+  return stub;
+}
+
+/** The URL and options of the stub's first call. */
+function firstCall(stub: ReturnType<typeof answerWith>) {
+  const [url, init] = stub.mock.calls[0] as unknown as [string, RequestInit];
+  return { url, init, headers: new Headers(init.headers) };
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe("api", () => {
+  it("logs in by posting the credentials as JSON", async () => {
+    const stub = answerWith(200, { sessionId: "session-1", userId: "user-1" });
+
+    const result = await api.login("player@example.com", "hunter2");
+
+    const { url, init, headers } = firstCall(stub);
+    expect(url).toBe("/api/auth/login");
+    expect(init.method).toBe("POST");
+    expect(headers.get("Content-Type")).toBe("application/json");
+    expect(JSON.parse(init.body as string)).toEqual({ email: "player@example.com", password: "hunter2" });
+    expect(result).toEqual({ sessionId: "session-1", userId: "user-1" });
+  });
+
+  it("sends the session as a bearer token on authenticated reads", async () => {
+    const stub = answerWith(200, []);
+
+    await api.getCharacters("session-1");
+
+    const { url, headers } = firstCall(stub);
+    expect(url).toBe("/api/characters");
+    expect(headers.get("Authorization")).toBe("Bearer session-1");
+  });
+
+  it("turns an error response into an ApiError with its status, code and message", async () => {
+    answerWith(409, { code: "ROSTER_LIMIT_REACHED", message: "No roster slots left." });
+
+    const failure = api.getCharacters("session-1");
+
+    await expect(failure).rejects.toBeInstanceOf(ApiError);
+    await expect(failure).rejects.toMatchObject({
+      status: 409,
+      code: "ROSTER_LIMIT_REACHED",
+      message: "No roster slots left.",
+    });
+  });
+
+  it("still reports an error response that has no JSON body", async () => {
+    answerWith(502);
+
+    await expect(api.getCampaign("session-1")).rejects.toMatchObject({
+      status: 502,
+      code: undefined,
+      message: "Request failed with status 502.",
+    });
+  });
+});
