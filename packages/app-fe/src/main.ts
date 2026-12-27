@@ -7,6 +7,8 @@ import {
 } from "./api.js";
 
 const SESSION_KEY = "west-wiki.session-id";
+const MIN_ABILITY_SCORE = 1;
+const MAX_ABILITY_SCORE = 20;
 
 function requireAppRoot(): HTMLElement {
   const element = document.querySelector<HTMLElement>("#app");
@@ -385,20 +387,54 @@ function renderStatInput(
   score: number,
   editable: boolean,
 ): string {
+  const stepButton = (step: number, action: string, symbol: string): string =>
+    editable
+      ? `<button class="stat-step" type="button" data-stat-step="${step}" aria-label="${action} ${label}">${symbol}</button>`
+      : "";
   return `
-    <label class="stat-card">
-      <span class="stat-label">${label}</span>
-      <input
-        name="${key}"
-        type="number"
-        min="1"
-        max="20"
-        value="${score}"
-        ${editable ? "" : "disabled"}
-      />
-      <span class="stat-mod">${shadowdarkModifier(score)}</span>
-    </label>
+    <div class="stat-card">
+      <label class="stat-label" for="stat-${key}">${label}</label>
+      <div class="stat-stepper">
+        ${stepButton(-1, "Decrease", "−")}
+        <input
+          id="stat-${key}"
+          name="${key}"
+          type="number"
+          min="${MIN_ABILITY_SCORE}"
+          max="${MAX_ABILITY_SCORE}"
+          value="${score}"
+          data-stat="${key}"
+          ${editable ? "" : "disabled"}
+        />
+        ${stepButton(1, "Increase", "+")}
+      </div>
+      <span class="stat-mod" data-stat-mod="${key}">${shadowdarkModifier(score)}</span>
+    </div>
   `;
+}
+
+/**
+ * Wire the ability-score steppers: − and + move a score by one within its
+ * range, and the modifier follows the score however it was changed.
+ */
+function bindStatSteppers(form: HTMLFormElement): void {
+  form.addEventListener("click", (event) => {
+    const button = (event.target as Element).closest<HTMLButtonElement>("[data-stat-step]");
+    const input = button?.parentElement?.querySelector<HTMLInputElement>("input[data-stat]");
+    if (!button || !input) return;
+    const stepped = (Number(input.value) || MIN_ABILITY_SCORE) + Number(button.dataset.statStep);
+    input.value = String(Math.min(MAX_ABILITY_SCORE, Math.max(MIN_ABILITY_SCORE, stepped)));
+    refreshStatModifier(form, input);
+  });
+  form.addEventListener("input", (event) => {
+    const input = event.target as HTMLInputElement;
+    if (input.dataset.stat !== undefined) refreshStatModifier(form, input);
+  });
+}
+
+function refreshStatModifier(form: HTMLFormElement, input: HTMLInputElement): void {
+  const modifier = form.querySelector(`[data-stat-mod="${input.dataset.stat ?? ""}"]`);
+  if (modifier) modifier.textContent = shadowdarkModifier(Number(input.value));
 }
 
 function renderCharacterEditor(
@@ -580,6 +616,7 @@ function renderCharacterEditor(
   });
 
   const form = document.querySelector<HTMLFormElement>("#edit-character-form");
+  if (form) bindStatSteppers(form);
   form?.addEventListener("submit", (event) => {
     event.preventDefault();
     void handleEditDraft(sessionId, character, form);
