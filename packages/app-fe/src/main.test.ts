@@ -16,6 +16,7 @@ const CAMPAIGN = {
   timezone: "America/Chicago",
   characterRules: { maxRosterSize: 3, activationPolicy: "AUTOMATIC" },
   downtimeRules: { maxActivitiesBetweenExpeditions: 1 },
+  travelRules: { durationDays: 14 },
 };
 
 const MARINS_HOLD = { id: "marins-hold", name: "Marin's Hold", kind: "settlement", scale: "village", regionId: "gloaming" };

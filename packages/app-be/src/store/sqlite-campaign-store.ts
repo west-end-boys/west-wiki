@@ -27,6 +27,7 @@ interface CampaignRow {
   max_roster_size: number;
   activation_policy: string;
   max_activities_between_expeditions: number;
+  travel_duration_days: number;
 }
 
 interface UserRow {
@@ -44,7 +45,7 @@ interface MembershipRow {
 
 const CAMPAIGN_COLUMNS =
   "id, name, game_system, timezone, max_roster_size, activation_policy, " +
-  "max_activities_between_expeditions";
+  "max_activities_between_expeditions, travel_duration_days";
 
 /**
  * CampaignStore backed by SQLite (app ADR 008): campaign configuration, users,
@@ -86,7 +87,8 @@ export class SqliteCampaignStore implements CampaignStore {
       const result = this.db
         .prepare(
           "UPDATE campaigns SET name = ?, game_system = ?, timezone = ?, max_roster_size = ?, " +
-            "activation_policy = ?, max_activities_between_expeditions = ? WHERE id = ?",
+            "activation_policy = ?, max_activities_between_expeditions = ?, " +
+            "travel_duration_days = ? WHERE id = ?",
         )
         .run(
           campaign.name,
@@ -95,6 +97,7 @@ export class SqliteCampaignStore implements CampaignStore {
           campaign.characterRules.maxRosterSize,
           campaign.characterRules.activationPolicy,
           campaign.downtimeRules.maxActivitiesBetweenExpeditions,
+          campaign.travelRules.durationDays,
           campaign.id,
         );
       if (result.changes === 0) {
@@ -190,7 +193,7 @@ export class SqliteCampaignStore implements CampaignStore {
       this.db
         .prepare(
           `INSERT INTO campaigns (${CAMPAIGN_COLUMNS}, created_seq) ` +
-            "VALUES (?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(created_seq), 0) + 1 FROM campaigns))",
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(created_seq), 0) + 1 FROM campaigns))",
         )
         .run(
           campaign.id,
@@ -200,6 +203,7 @@ export class SqliteCampaignStore implements CampaignStore {
           campaign.characterRules.maxRosterSize,
           campaign.characterRules.activationPolicy,
           campaign.downtimeRules.maxActivitiesBetweenExpeditions,
+          campaign.travelRules.durationDays,
         );
       this.writeStartingLocations(campaign);
     });
@@ -253,6 +257,7 @@ export class SqliteCampaignStore implements CampaignStore {
       downtimeRules: {
         maxActivitiesBetweenExpeditions: row.max_activities_between_expeditions,
       },
+      travelRules: { durationDays: row.travel_duration_days },
     };
   }
 }

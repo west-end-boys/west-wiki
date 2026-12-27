@@ -173,10 +173,23 @@ Exceptional starting-location requests, or campaigns configured for `GM_APPROVAL
 
 ## Travel Workflow
 
-1. Player chooses an owned character and destination.
-2. Application validates that travel can begin and destination is valid.
-3. Game-system/campaign resolver determines duration and required consequences.
-4. Application creates a blocking travel commitment.
+1. Player chooses an owned character, a destination, and the date they leave.
+2. Application validates that travel can begin and the destination is valid. A destination must be
+   a **settlement**: [ADR 005](../adr/005-map-data-ownership-and-location-taxonomy.md) defines one
+   by that affordance -- somewhere a character can rest, shop, and travel to or from -- while a
+   point of interest is somewhere to explore, reached on an expedition rather than declared as a
+   destination.
+3. Duration comes from campaign configuration: `travelRules.durationDays`, a flat per-trip length
+   defaulting to 14, which an Administrator may change. The end date is derived from it, inclusive
+   of the start date, and a request that names its own end date is refused rather than overwritten.
+   Distance plays no part yet, so the far side of the map costs what the next valley does; duration
+   derived from the hexes crossed is where terrain difficulty will attach.
+
+   Example, matching the downtime convention below: a fourteen-day journey departing November 12
+   blocks November 12 through November 25, and the character is available again -- and at their
+   destination -- on November 26. Travel is counted in whole days in the campaign's timezone; the
+   time of day a journey is requested plays no part.
+4. Application creates a blocking travel commitment. Travel does not consume a downtime allowance.
 5. While the commitment overlaps a date, the character is unavailable for conflicting expeditions.
 6. On successful resolution, the application asserts the new location to the KB. The application computes the duration and decides when the period has elapsed; the KB records what it is told.
 7. Action and resulting state change remain auditable.

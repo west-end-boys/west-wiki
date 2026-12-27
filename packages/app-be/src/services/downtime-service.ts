@@ -2,6 +2,7 @@ import type {
   CharacterCommitment,
   CharacterId,
   ScheduleDowntimeRequest,
+  LocalDate,
 } from "../index.js";
 import { DomainError } from "../domain/domain-error.js";
 import type {
@@ -61,13 +62,14 @@ export class DowntimeService {
     }
 
     await this.validateTravelRequest(request, context);
-    await this.validateAllowance(characterId, request);
+    const endDate = await this.endDateFor(request);
+    await this.validateAllowance(characterId, { ...request, endDate });
 
     return this.commitments.createCommitment({
       characterId,
       type: request.type,
       startDate: request.startDate,
-      endDate: request.endDate,
+      endDate,
       status: "SCHEDULED",
       description: request.description,
       sourceType: "DOWNTIME_REQUEST",
@@ -166,12 +168,69 @@ export class DowntimeService {
     }
 
     const locations = await this.kb.listLocations(context);
-    if (!locations.some((location) => location.id === destinationLocationId)) {
+    const destination = locations.find(
+      (location) => location.id === destinationLocationId,
+    );
+    if (!destination) {
       throw new DomainError(
         "INVALID_LOCATION",
         "Travel destination was not found.",
         { locationId: destinationLocationId },
       );
     }
+
+    // ADR 005 defines a settlement by this affordance - somewhere a character
+    // can rest, shop, and travel to or from. A point of interest is somewhere
+    // to explore, reached on an expedition rather than declared a destination.
+    if (destination.kind !== "settlement") {
+      throw new DomainError(
+        "INVALID_LOCATION",
+        "A character may only travel to a settlement.",
+        { locationId: destinationLocationId, kind: destination.kind },
+      );
+    }
   }
+
+  /**
+   * When the commitment ends.
+   *
+   * Travel takes as long as the campaign says, so the player chooses only when
+   * to leave; every other downtime type is the player's to bound. A travel
+   * request that names its own end date is refused rather than quietly
+   * overwritten, because a client that computed one would otherwise display
+   * dates the server did not use.
+   */
+  private async endDateFor(request: ScheduleDowntimeRequest): Promise<LocalDate> {
+    if (request.type !== "TRAVEL") {
+      if (request.endDate === undefined) {
+        throw new DomainError(
+          "DOMAIN_VALIDATION_FAILED",
+          "Downtime requires an end date.",
+          { field: "endDate", type: request.type },
+        );
+      }
+      return request.endDate;
+    }
+
+    const campaign = await this.campaignStore.getCampaign();
+    const durationDays = campaign?.travelRules.durationDays ?? DEFAULT_TRAVEL_DAYS;
+    if (request.endDate !== undefined) {
+      throw new DomainError(
+        "DOMAIN_VALIDATION_FAILED",
+        "Travel length is campaign configuration, so it cannot be given on the request.",
+        { field: "endDate", durationDays },
+      );
+    }
+    return addDays(request.startDate, durationDays - 1);
+  }
+}
+
+/** Fallback when no campaign record exists yet; the stored value governs. */
+const DEFAULT_TRAVEL_DAYS = 14;
+
+/** `date` plus `days`, as a LocalDate. Inclusive ranges, so a 14-day trip adds 13. */
+function addDays(date: LocalDate, days: number): LocalDate {
+  const moved = new Date(`${date}T00:00:00Z`);
+  moved.setUTCDate(moved.getUTCDate() + days);
+  return moved.toISOString().slice(0, 10) as LocalDate;
 }

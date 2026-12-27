@@ -92,6 +92,7 @@ export interface EditCampaignRequest {
   name?: string;
   characterRules?: Partial<CampaignView["characterRules"]>;
   downtimeRules?: Partial<CampaignView["downtimeRules"]>;
+  travelRules?: Partial<CampaignView["travelRules"]>;
 }
 
 /**
@@ -152,6 +153,17 @@ export interface CampaignView {
   };
   downtimeRules: {
     maxActivitiesBetweenExpeditions: number;
+  };
+  /**
+   * What the rules let a character do, which ADR 005 places on the application
+   * side as campaign configuration rather than world knowledge. A flat
+   * per-trip duration for now: distance plays no part, so the far side of the
+   * map costs what the next valley does. Duration derived from the hexes
+   * crossed is where terrain difficulty eventually attaches.
+   */
+  travelRules: {
+    /** Days a journey between settlements takes, inclusive of its start date. */
+    durationDays: number;
   };
 }
 
@@ -232,7 +244,13 @@ export interface RetireCharacterRequest {
 export interface ScheduleDowntimeRequest {
   type: DowntimeType;
   startDate: LocalDate;
-  endDate: LocalDate;
+  /**
+   * Required for every downtime type except `TRAVEL`, whose length is campaign
+   * configuration (`CampaignView.travelRules.durationDays`) rather than the
+   * player's to choose. Supplying one for travel is refused rather than
+   * ignored, so a client cannot show dates the server did not use.
+   */
+  endDate?: LocalDate;
   description?: string;
   activityData?: Record<string, unknown>;
 }

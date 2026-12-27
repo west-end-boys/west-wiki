@@ -22,6 +22,7 @@ const campaign: CampaignView = {
   timezone: "America/Chicago",
   characterRules: { maxRosterSize: 3, activationPolicy: "AUTOMATIC", startingLocationIds: ["marins-hold"] },
   downtimeRules: { maxActivitiesBetweenExpeditions: 1 },
+  travelRules: { durationDays: 14 },
 };
 
 const marinsHold: LocationSummary = {
@@ -37,6 +38,14 @@ const wardenwood: LocationSummary = {
   name: "Wardenwood",
   kind: "settlement",
   scale: "village",
+  regionId: "gloaming",
+};
+
+/** Somewhere to explore, not somewhere to travel to (ADR 005). */
+const castleRuins: LocationSummary = {
+  id: "myre-castle-ruins",
+  name: "Myre Castle Ruins",
+  kind: "point-of-interest",
   regionId: "gloaming",
 };
 
@@ -75,7 +84,7 @@ function serviceFor(
   const kb = new InMemoryKnowledgeBaseGateway({
     campaign,
     characters: [characterProjection],
-    locations: [marinsHold, wardenwood],
+    locations: [marinsHold, wardenwood, castleRuins],
   });
   return new DowntimeService(
     kb,
@@ -211,7 +220,6 @@ describe("downtime allowance", () => {
       {
         type: "TRAVEL",
         startDate: "2026-11-20",
-        endDate: "2026-11-22",
         activityData: { destinationLocationId: "wardenwood" },
       },
       context,
@@ -250,7 +258,6 @@ describe("DowntimeService", () => {
       {
         type: "TRAVEL",
         startDate: "2026-11-12",
-        endDate: "2026-11-14",
         activityData: { destinationLocationId: wardenwood.id },
       },
       context,
@@ -260,6 +267,91 @@ describe("DowntimeService", () => {
     expect(result.activityData).toEqual({
       destinationLocationId: wardenwood.id,
     });
+  });
+
+  it("sets travel's end date from the campaign's configured duration", async () => {
+    // The player chooses when to leave; the campaign decides how long it takes.
+    // 14 days from the 12th is inclusive of the 12th, matching the downtime
+    // example in doc/app-be/SPECS.md.
+    const result = await serviceFor().scheduleDowntime(
+      "tordek",
+      {
+        type: "TRAVEL",
+        startDate: "2026-11-12",
+        activityData: { destinationLocationId: wardenwood.id },
+      },
+      context,
+    );
+
+    expect(result.startDate).toBe("2026-11-12");
+    expect(result.endDate).toBe("2026-11-25");
+  });
+
+  it("follows the configured duration rather than a fixed two weeks", async () => {
+    // Without this, a hardcoded 14 would pass the test above and the setting
+    // would do nothing.
+    const sevenDayCampaign = { ...campaign, travelRules: { durationDays: 7 } };
+    const kb = new InMemoryKnowledgeBaseGateway({
+      campaign: sevenDayCampaign,
+      characters: [character()],
+      locations: [marinsHold, wardenwood, castleRuins],
+    });
+    const service = new DowntimeService(
+      kb,
+      new CommitmentService(new InMemoryCharacterCommitmentStore(), { today: () => TODAY }),
+      new InMemoryCampaignStore({ campaign: sevenDayCampaign }),
+    );
+
+    const result = await service.scheduleDowntime(
+      "tordek",
+      {
+        type: "TRAVEL",
+        startDate: "2026-11-12",
+        activityData: { destinationLocationId: wardenwood.id },
+      },
+      context,
+    );
+
+    expect(result.endDate).toBe("2026-11-18");
+  });
+
+  it("refuses an end date that disagrees with the configured duration", async () => {
+    // Not silently corrected: a player's screen would otherwise show dates the
+    // server did not use.
+    const result = serviceFor().scheduleDowntime(
+      "tordek",
+      {
+        type: "TRAVEL",
+        startDate: "2026-11-12",
+        endDate: "2026-11-14",
+        activityData: { destinationLocationId: wardenwood.id },
+      },
+      context,
+    );
+
+    await expect(result).rejects.toBeInstanceOf(DomainError);
+    await expect(result).rejects.toMatchObject({
+      code: "DOMAIN_VALIDATION_FAILED",
+      details: expect.objectContaining({ durationDays: 14 }),
+    });
+  });
+
+  it("refuses travel to a point of interest", async () => {
+    // ADR 005 defines a settlement by this very affordance - somewhere a
+    // character can rest, shop and travel to. A dungeon is somewhere to
+    // explore, reached on an expedition rather than declared as a destination.
+    const result = serviceFor().scheduleDowntime(
+      "tordek",
+      {
+        type: "TRAVEL",
+        startDate: "2026-11-12",
+        endDate: "2026-11-25",
+        activityData: { destinationLocationId: castleRuins.id },
+      },
+      context,
+    );
+
+    await expect(result).rejects.toMatchObject({ code: "INVALID_LOCATION" });
   });
 
   it("rejects travel without a destination", async () => {

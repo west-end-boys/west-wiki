@@ -19,6 +19,7 @@ const campaign: CampaignView = {
   timezone: "America/Chicago",
   characterRules: { maxRosterSize: 3, activationPolicy: "AUTOMATIC", startingLocationIds: ["marins-hold"] },
   downtimeRules: { maxActivitiesBetweenExpeditions: 1 },
+  travelRules: { durationDays: 14 },
 };
 
 const marinsHold: LocationSummary = {
