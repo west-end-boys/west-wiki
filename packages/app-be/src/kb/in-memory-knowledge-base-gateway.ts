@@ -36,6 +36,45 @@ export interface InMemoryKnowledgeBaseSeed {
  * It is not intended to model KB internals; it only provides deterministic
  * behavior for application-service tests until the real KB adapter exists.
  */
+/**
+ * Who may see that a character exists.
+ *
+ * The file stand-in derives this from an `entity.discoverability` fact; this
+ * one keeps current projections rather than a log, so it derives the same
+ * answer from the lifecycle. Both must agree, which is what the shared contract
+ * suite is for - they did not, and nothing caught it: this gateway used to hand
+ * any character, with its full gameData, to any viewer at all.
+ *
+ * A draft is the owner's alone, a GM included. An activated character is
+ * campaign-wide but never public: redacting gameData does not make it harmless
+ * to publish, since a viewer still learns where the character is and who owns
+ * it.
+ */
+function canDiscover(character: CharacterDetail, context: ViewerContext): boolean {
+  if (context.viewerRole === "ANONYMOUS") return false;
+  if (character.lifecycleStatus === "DRAFT") {
+    return context.userId === character.ownerUserId;
+  }
+  return true;
+}
+
+/**
+ * What a viewer sees of a character they may discover. The second axis of
+ * ADR 004's hybrid rule: the effect is visible, the detail may not be. Another
+ * player sees that a character exists and where it is, not its sheet.
+ */
+function toViewerDetail(character: CharacterDetail, context: ViewerContext): CharacterDetail {
+  const seesOwnerData =
+    context.viewerRole === "ADMINISTRATOR" ||
+    context.viewerRole === "GM" ||
+    (context.viewerRole !== "ANONYMOUS" && context.userId === character.ownerUserId);
+
+  return structuredClone({
+    ...character,
+    gameData: seesOwnerData ? character.gameData : {},
+  });
+}
+
 export class InMemoryKnowledgeBaseGateway implements KnowledgeBaseGateway {
   /**
    * Not exposed via KnowledgeBaseGateway - Campaign is application-owned
@@ -68,19 +107,25 @@ export class InMemoryKnowledgeBaseGateway implements KnowledgeBaseGateway {
 
   async listCharacters(
     ownerUserId: UserId,
-    _context: ViewerContext,
+    context: ViewerContext,
   ): Promise<CharacterSummary[]> {
     return [...this.characters.values()]
-      .filter((character) => character.ownerUserId === ownerUserId)
+      .filter(
+        (character) =>
+          character.ownerUserId === ownerUserId && canDiscover(character, context),
+      )
       .map((character) => this.toSummary(character));
   }
 
   async getCharacter(
     characterId: CharacterId,
-    _context: ViewerContext,
+    context: ViewerContext,
   ): Promise<CharacterDetail | null> {
     const character = this.characters.get(characterId);
-    return character ? structuredClone(character) : null;
+    if (!character || !canDiscover(character, context)) {
+      return null;
+    }
+    return toViewerDetail(character, context);
   }
 
   async listLocations(context: ViewerContext): Promise<LocationSummary[]> {

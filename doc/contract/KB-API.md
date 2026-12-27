@@ -117,8 +117,12 @@ example.
 | `location.position` | location | hex, region id | -- | `PUBLIC` / `PUBLIC` | imports, GMs |
 
 Default veracity is `CANON` for all of these: each is asserted by the subject's owner, an application
-workflow, or a GM (ADR 006). Character entities are created discoverable at `OWNER` and become
-publicly discoverable on activation unless restricted. Locations are seeded publicly discoverable
+workflow, or a GM (ADR 006). Character entities are created discoverable at `OWNER` and become discoverable at
+`CAMPAIGN` on activation unless restricted -- campaign members, not anonymous visitors. Redacting
+`character.gameData` does not make a character safe to publish: a viewer who can discover one still
+learns its `character.location` and its owner, which is live play information. `OWNER` means the
+owner alone; a GM reads a character's `gameData` through detail visibility, not by discovering the
+entity. Locations are seeded publicly discoverable
 until fog of war is decided.
 
 ## How the application gateway maps onto batches
@@ -127,7 +131,7 @@ until fog of war is decided.
 |---|---|---|
 | `recordCharacterCreated` | `APP_WORKFLOW` | `EntityCreated` (character, owner, discoverable at `OWNER`); `character.name`; `character.gameData` with the whole object |
 | `recordCharacterEdited` | `APP_WORKFLOW` | `character.name` and/or `character.gameData` with only the changes; expected version |
-| `recordCharacterActivated` | `APP_WORKFLOW` | `character.lifecycle` `ACTIVE`; `character.location`; `entity.discoverability` `PUBLIC` unless restricted |
+| `recordCharacterActivated` | `APP_WORKFLOW` | `character.lifecycle` `ACTIVE`; `character.location`; `entity.discoverability` `CAMPAIGN` unless restricted |
 | `recordCharacterRetired` | `APP_WORKFLOW` | `character.lifecycle` `RETIRED`; `character.location`; any narrative as detail |
 | `recordCharacterLifecycleOverridden` | `GM_ACTION` | `character.lifecycle` with the GM's reason as GM-only detail |
 

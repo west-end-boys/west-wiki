@@ -276,7 +276,7 @@ export class FileKnowledgeBaseGateway implements KnowledgeBaseGateway {
         this.unpositionedFact(
           input.characterId,
           "entity.discoverability",
-          "PUBLIC",
+          "CAMPAIGN",
           occurredAt,
         ),
       ],
@@ -491,10 +491,12 @@ export class FileKnowledgeBaseGateway implements KnowledgeBaseGateway {
     character: InternalCharacterProjection,
     context: ViewerContext,
   ): boolean {
-    if (context.viewerRole === "ADMINISTRATOR" || context.viewerRole === "GM") {
-      return true;
-    }
-
+    // Each level means exactly what it says, with no blanket tier override.
+    // A GM once short-circuited this and saw everything, which made OWNER
+    // unable to express the one thing it is for: an unfinished draft is the
+    // owner's alone. GMs reach a character *sheet* through detail redaction in
+    // toViewerDetail, which is a separate axis (ADR 004) - so nothing a GM
+    // needs to run the game depends on discovering drafts.
     switch (character.discoverability) {
       case "PUBLIC":
         return true;
@@ -506,7 +508,7 @@ export class FileKnowledgeBaseGateway implements KnowledgeBaseGateway {
           context.userId === character.ownerUserId
         );
       case "GM_ONLY":
-        return false;
+        return context.viewerRole === "GM" || context.viewerRole === "ADMINISTRATOR";
     }
   }
 
@@ -688,7 +690,7 @@ export class FileKnowledgeBaseGateway implements KnowledgeBaseGateway {
         this.unpositionedFact(
           character.id,
           "entity.discoverability",
-          "PUBLIC",
+          "CAMPAIGN",
           occurredAt,
         ),
       );

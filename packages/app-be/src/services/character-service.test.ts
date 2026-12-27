@@ -281,8 +281,13 @@ describe("CharacterService", () => {
       context,
     );
 
+    // Not FORBIDDEN: a draft is discoverable only by its owner, so the KB
+    // answers "no such character" before ownership is considered. That is the
+    // better answer - FORBIDDEN would confirm the draft exists. The service's
+    // own ownership check stays as defence in depth for a gateway that hands
+    // back more than this one does.
     await expect(result).rejects.toBeInstanceOf(DomainError);
-    await expect(result).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(result).rejects.toMatchObject({ code: "NOT_FOUND" });
     expect(kb.activationWrites).toHaveLength(0);
   });
 
@@ -462,10 +467,12 @@ describe("CharacterService.editCharacter", () => {
   });
 
   it("rejects a non-owner without writing an edit event", async () => {
+    // ACTIVE, so the viewer can discover it: this is the case where ownership
+    // is what refuses the edit, and FORBIDDEN is the honest answer.
     const kb = new InMemoryKnowledgeBaseGateway({
       campaign,
       characters: [
-        { ...character("tordek", "DRAFT"), ownerUserId: "someone-else" },
+        { ...character("tordek", "ACTIVE"), ownerUserId: "someone-else" },
       ],
     });
     const service = new CharacterService(kb, campaignStore);
@@ -603,10 +610,14 @@ describe("CharacterService.overrideCharacterLifecycle", () => {
   });
 
   it("rejects marking a character missing when it has no location", async () => {
-    const draft = character("tordek", "DRAFT");
+    // Explicitly an ACTIVE character with no location, not a draft. The guard
+    // is defensive against a KB that reports a character without one; a draft
+    // used to stand in for that state, but a GM can no longer discover one, so
+    // the subject has to say what it means.
+    const located = { ...character("tordek", "ACTIVE"), currentLocation: undefined };
     const kb = new InMemoryKnowledgeBaseGateway({
       campaign,
-      characters: [draft],
+      characters: [located],
     });
     const service = new CharacterService(kb, campaignStore);
 
