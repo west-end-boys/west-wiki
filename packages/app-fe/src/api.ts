@@ -10,7 +10,12 @@ export interface CampaignView {
   timezone: string;
 }
 
-export interface LocationSummary {
+/** A location, as the back end projects it (ADR 005's kind and scale; #100's region). */
+export type LocationSummary =
+  | { id: string; name: string; kind: "settlement"; scale: string; regionId: string }
+  | { id: string; name: string; kind: "point-of-interest"; regionId: string };
+
+export interface RegionSummary {
   id: string;
   name: string;
 }
@@ -112,6 +117,30 @@ export const api = {
 
   getCharacters(sessionId: string): Promise<CharacterSummary[]> {
     return request<CharacterSummary[]>("/characters", {}, sessionId);
+  },
+
+  /** Where a new character may start: campaign configuration (ADR 005). */
+  listStartingLocations(sessionId: string): Promise<LocationSummary[]> {
+    return request<LocationSummary[]>("/locations?startingLocation=true", {}, sessionId);
+  },
+
+  listRegions(sessionId: string): Promise<RegionSummary[]> {
+    return request<RegionSummary[]>("/regions", {}, sessionId);
+  },
+
+  activateCharacter(
+    sessionId: string,
+    characterId: string,
+    startingLocationId: string,
+  ): Promise<CharacterCommandResult> {
+    return request<CharacterCommandResult>(
+      `/characters/${encodeURIComponent(characterId)}/activate`,
+      {
+        method: "POST",
+        body: JSON.stringify({ startingLocationId }),
+      },
+      sessionId,
+    );
   },
 
   getCharacter(sessionId: string, characterId: string): Promise<CharacterDetail> {

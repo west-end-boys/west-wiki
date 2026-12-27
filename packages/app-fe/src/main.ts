@@ -424,6 +424,7 @@ function renderCharacterEditor(
 
     <main class="editor-shell character-sheet">
       ${message ? `<p class="notice ${messageKind}">${escapeHtml(message)}</p>` : ""}
+      ${editable ? renderActivationPanel(character) : ""}
 
       <form id="edit-character-form">
         <section class="sheet-section panel">
@@ -571,11 +572,122 @@ function renderCharacterEditor(
 
   if (!editable) return;
 
+  void loadStartingLocations(sessionId);
+  const activateForm = document.querySelector<HTMLFormElement>("#activate-form");
+  activateForm?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    void handleActivate(sessionId, character.id, activateForm);
+  });
+
   const form = document.querySelector<HTMLFormElement>("#edit-character-form");
   form?.addEventListener("submit", (event) => {
     event.preventDefault();
     void handleEditDraft(sessionId, character, form);
   });
+}
+
+/**
+ * The draft's activation panel. Its choices load after the page renders
+ * (loadStartingLocations), so the sheet appears at once.
+ */
+function renderActivationPanel(character: CharacterDetail): string {
+  return `
+    <section id="activate-panel" class="sheet-section panel">
+      <div class="section-heading compact">
+        <div>
+          <p class="eyebrow">Ready to adventure?</p>
+          <h2>Activate ${escapeHtml(character.name)}</h2>
+        </div>
+      </div>
+      <p>Choose the settlement where ${escapeHtml(character.name)} enters the Western Reaches.</p>
+      <form id="activate-form">
+        <label>
+          Starting settlement
+          <select id="starting-location" name="startingLocation" required disabled>
+            <option>Loading settlements…</option>
+          </select>
+        </label>
+        <button type="submit" disabled>Activate</button>
+      </form>
+      <p id="activation-message" class="notice error" hidden></p>
+    </section>
+  `;
+}
+
+/** Fill the activation choice: each starting settlement, named with its region. */
+async function loadStartingLocations(sessionId: string): Promise<void> {
+  const select = document.querySelector<HTMLSelectElement>("#starting-location");
+  const submit = document.querySelector<HTMLButtonElement>('#activate-form button[type="submit"]');
+  try {
+    const [locations, regions] = await Promise.all([
+      api.listStartingLocations(sessionId),
+      api.listRegions(sessionId),
+    ]);
+    const regionName = new Map(regions.map((region) => [region.id, region.name]));
+    if (!select) return;
+    select.innerHTML = locations
+      .map((location) => {
+        const label = `${location.name} — ${regionName.get(location.regionId) ?? location.regionId}`;
+        return `<option value="${escapeHtml(location.id)}">${escapeHtml(label)}</option>`;
+      })
+      .join("");
+    select.disabled = locations.length === 0;
+    if (submit) submit.disabled = locations.length === 0;
+    if (locations.length === 0) showActivationMessage("This campaign has no starting settlements yet.");
+  } catch (error) {
+    showActivationMessage(errorMessage(error));
+  }
+}
+
+async function handleActivate(
+  sessionId: string,
+  characterId: string,
+  form: HTMLFormElement,
+): Promise<void> {
+  const select = form.querySelector<HTMLSelectElement>("#starting-location");
+  const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+  if (!select) return;
+
+  submit?.setAttribute("disabled", "true");
+  try {
+    const result = await api.activateCharacter(sessionId, characterId, select.value);
+    const where = result.character.currentLocation?.name ?? "the campaign";
+    renderCharacterEditor(
+      sessionId,
+      result.character,
+      `${result.character.name} has entered the Western Reaches at ${where}.`,
+      "success",
+    );
+  } catch (error) {
+    showActivationMessage(activationErrorMessage(error));
+    submit?.removeAttribute("disabled");
+  }
+}
+
+function showActivationMessage(text: string): void {
+  const message = document.querySelector<HTMLElement>("#activation-message");
+  if (!message) return;
+  message.textContent = text;
+  message.hidden = false;
+}
+
+/** Activation refusals, in words a player can act on. */
+function activationErrorMessage(error: unknown): string {
+  if (!(error instanceof ApiError)) return errorMessage(error);
+  switch (error.code) {
+    case "ROSTER_LIMIT_REACHED":
+      return "Your roster is full. Retire one of your active characters before activating another.";
+    case "INVALID_GAME_DATA":
+      return "The character sheet is not complete yet. Fill in the missing details and save the draft first.";
+    case "INVALID_STARTING_LOCATION":
+      return "That is not one of the campaign's starting settlements. Choose another.";
+    case "DOMAIN_VALIDATION_FAILED":
+      return "This campaign asks a GM to approve new characters, so you cannot activate this one yourself.";
+    case "CHARACTER_NOT_DRAFT":
+      return "This character has already been activated.";
+    default:
+      return errorMessage(error);
+  }
 }
 
 function formString(form: FormData, key: string): string {
