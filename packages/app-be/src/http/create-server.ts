@@ -17,6 +17,9 @@ import { CampaignService } from "../services/campaign-service.js";
 import { CharacterService } from "../services/character-service.js";
 import { CommitmentService } from "../services/commitment-service.js";
 import { DowntimeService } from "../services/downtime-service.js";
+import type { ItemCatalog } from "../game-system/item-catalog.js";
+import { shadowdarkCatalog } from "../game-system/shadowdark-catalog.js";
+import { registerItemRoutes } from "./routes/item-routes.js";
 import { TravelArrivalService } from "../services/travel-arrival-service.js";
 import type { CampaignStore } from "../store/campaign-store.js";
 import type { CharacterCommitmentStore } from "../store/character-commitment-store.js";
@@ -35,6 +38,12 @@ export interface CreateServerDependencies {
   emailGateway: EmailGateway;
   sessionStore: SessionStore;
   commitmentStore: CharacterCommitmentStore;
+  /**
+   * The game system's item catalog. Defaults to the Shadowdark catalog that
+   * ships with the application, which is rules data rather than deployment
+   * configuration - see game-system/shadowdark-catalog.ts.
+   */
+  itemCatalog?: ItemCatalog;
   /** Today's date in the campaign timezone; tests pass a fixed date. */
   clock: CampaignClock;
 }
@@ -58,7 +67,10 @@ export function createServer(deps: CreateServerDependencies): Express {
   const app = express();
 
   app.use(express.json());
+  // Public, like login: both are registered before the auth middleware, which
+  // 401s anything without a valid session.
   registerLoginRoute(app, authService);
+  registerItemRoutes(app, deps.itemCatalog ?? shadowdarkCatalog());
 
   app.use(createAuthMiddleware(sessionStore, campaignStore));
   registerAccountRoutes(app, authService);
