@@ -22,16 +22,17 @@ const COINS_PER_SLOT = 100;
 /** The class that gets Hauler (Shadowdark p. 18). `class` is free text. */
 const HAULER_CLASS = "fighter";
 
-/**
- * Both spellings of an ability score, because both exist in live data. The
- * sheet writes `stats.str` and `stats.con`; characters seeded by the dev
- * server (`packages/app-be/src/dev-server.ts`) carry `strength` and
- * `constitution`. Reading only one would silently give a 14-Strength Tordek
- * the 10-slot minimum, and capacity failing quietly is worse than either
- * spelling winning.
- */
-const STRENGTH_KEYS = ["str", "strength"] as const;
-const CONSTITUTION_KEYS = ["con", "constitution"] as const;
+/** The six ability scores, in the order the sheet shows them. */
+export const ABILITIES = [
+  "strength",
+  "dexterity",
+  "constitution",
+  "intelligence",
+  "wisdom",
+  "charisma",
+] as const;
+
+export type Ability = (typeof ABILITIES)[number];
 
 /**
  * One item a character carries. Self-contained by ADR 008: it holds what is
@@ -50,6 +51,29 @@ export interface GearEntry {
   catalogId?: string;
 }
 
+/**
+ * One ability score, under whichever of its names this character carries.
+ *
+ * The canonical key is the long name, written by the sheet since #131. Two
+ * older spellings are still in stored data and are read, never written: the
+ * three-letter form the sheet used to save, and the upper-case form that the
+ * raw game-data box let people type. A character is corrected the first time
+ * anyone saves them, so this fallback shrinks over time rather than being a
+ * permanent second vocabulary.
+ */
+export function abilityScore(
+  gameData: Record<string, unknown>,
+  ability: Ability,
+): number | undefined {
+  const stats = asRecord(gameData.stats);
+  const short = ability.slice(0, 3);
+  for (const key of [ability, short, short.toUpperCase()]) {
+    const value = stats[key];
+    if (typeof value === "number" && Number.isFinite(value)) return value;
+  }
+  return undefined;
+}
+
 /** Shadowdark's ability modifier. A missing or unreadable score is a 0. */
 export function abilityModifier(score: unknown): number {
   return typeof score === "number" && Number.isFinite(score)
@@ -64,12 +88,13 @@ export function abilityModifier(score: unknown): number {
  * anyone of their Strength carries, rather than less.
  */
 export function carryCapacity(gameData: Record<string, unknown>): number {
-  const stats = asRecord(gameData.stats);
-  const base = Math.max(MINIMUM_CAPACITY, score(stats, STRENGTH_KEYS) ?? 0);
+  const base = Math.max(MINIMUM_CAPACITY, abilityScore(gameData, "strength") ?? 0);
   const isHauler =
     typeof gameData.class === "string" &&
     gameData.class.trim().toLowerCase() === HAULER_CLASS;
-  const hauler = isHauler ? Math.max(0, abilityModifier(score(stats, CONSTITUTION_KEYS))) : 0;
+  const hauler = isHauler
+    ? Math.max(0, abilityModifier(abilityScore(gameData, "constitution")))
+    : 0;
   return base + hauler;
 }
 
@@ -119,15 +144,6 @@ export function readGear(gameData: Record<string, unknown>): GearEntry[] {
     entries.push(entry);
   }
   return entries;
-}
-
-/** An ability score under whichever of its names this character uses. */
-function score(stats: Record<string, unknown>, keys: readonly string[]): number | undefined {
-  for (const key of keys) {
-    const value = stats[key];
-    if (typeof value === "number" && Number.isFinite(value)) return value;
-  }
-  return undefined;
 }
 
 /** Every coin the character carries, of any denomination. */

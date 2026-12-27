@@ -6,6 +6,8 @@ import {
   type CharacterSummary,
 } from "./api.js";
 
+import { ABILITIES, abilityScore } from "./gear.js";
+
 const SESSION_KEY = "west-wiki.session-id";
 const MIN_ABILITY_SCORE = 1;
 const MAX_ABILITY_SCORE = 20;
@@ -445,7 +447,6 @@ function renderCharacterEditor(
 ): void {
   const editable = character.lifecycleStatus === "DRAFT";
   const data = character.gameData;
-  const stats = getRecord(data, "stats");
   const hp = getRecord(data, "hp");
   const coins = getRecord(data, "coins");
 
@@ -515,12 +516,14 @@ function renderCharacterEditor(
         <section class="sheet-section panel">
           <p class="eyebrow">Core mechanics</p>
           <div class="stats-grid">
-            ${renderStatInput("str", "STR", getNumber(stats, "str", 10), editable)}
-            ${renderStatInput("dex", "DEX", getNumber(stats, "dex", 10), editable)}
-            ${renderStatInput("con", "CON", getNumber(stats, "con", 10), editable)}
-            ${renderStatInput("int", "INT", getNumber(stats, "int", 10), editable)}
-            ${renderStatInput("wis", "WIS", getNumber(stats, "wis", 10), editable)}
-            ${renderStatInput("cha", "CHA", getNumber(stats, "cha", 10), editable)}
+            ${ABILITIES.map((ability) =>
+              renderStatInput(
+                ability,
+                ability.slice(0, 3).toUpperCase(),
+                abilityScore(data, ability) ?? 10,
+                editable,
+              ),
+            ).join("")}
           </div>
 
           <div class="combat-grid">
@@ -797,15 +800,14 @@ async function handleEditDraft(
       alignment: formString(values, "alignment"),
       background: formString(values, "background"),
       deity: formString(values, "deity"),
-      stats: {
-        ...getRecord(raw, "stats"),
-        str: formNumber(values, "str"),
-        dex: formNumber(values, "dex"),
-        con: formNumber(values, "con"),
-        int: formNumber(values, "int"),
-        wis: formNumber(values, "wis"),
-        cha: formNumber(values, "cha"),
-      },
+      // No spread of the stored stats, unlike the sections below. The six
+      // abilities are all `stats` holds, so there is no unknown field to
+      // preserve - and leaving the old keys in is what let `str`, `STR` and
+      // `strength` accumulate (#131). Omitting them makes createMergePatch
+      // emit `null` for each, so saving a character corrects it.
+      stats: Object.fromEntries(
+        ABILITIES.map((ability) => [ability, formNumber(values, ability)]),
+      ),
       hp: {
         ...getRecord(raw, "hp"),
         current: formNumber(values, "hpCurrent"),

@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  ABILITIES,
   abilityModifier,
+  abilityScore,
   carryCapacity,
   readGear,
   slotsUsed,
@@ -16,8 +18,10 @@ const entry = (overrides: Partial<GearEntry> = {}): GearEntry => ({
   ...overrides,
 });
 
-/** The spelling the sheet writes. */
-const stats = (str: number, con = 10) => ({ stats: { str, con } });
+/** The canonical spelling the sheet writes after #131. */
+const stats = (strength: number, constitution = 10) => ({
+  stats: { strength, constitution },
+});
 
 describe("abilityModifier", () => {
   it("is Shadowdark's (score - 10) / 2, rounded down", () => {
@@ -32,6 +36,42 @@ describe("abilityModifier", () => {
   it("is zero for a score that is missing or not a number", () => {
     expect(abilityModifier(undefined)).toBe(0);
     expect(abilityModifier(Number.NaN)).toBe(0);
+  });
+});
+
+describe("abilityScore", () => {
+  it("reads the canonical long name", () => {
+    expect(abilityScore({ stats: { strength: 14 } }, "strength")).toBe(14);
+  });
+
+  it("reads the three-letter form a sheet saved before #131", () => {
+    expect(abilityScore({ stats: { str: 14 } }, "strength")).toBe(14);
+  });
+
+  it("reads the upper-case form typed into the raw game-data box", () => {
+    expect(abilityScore({ stats: { STR: 17 } }, "strength")).toBe(17);
+  });
+
+  it("prefers the canonical name when a character carries more than one", () => {
+    // Every character in the dev log carries two sets that disagree. Until a
+    // save cleans them up, the canonical one is the answer.
+    expect(abilityScore({ stats: { strength: 14, str: 12, STR: 9 } }, "strength")).toBe(14);
+  });
+
+  it("is undefined when the character has no such score", () => {
+    expect(abilityScore({ stats: {} }, "strength")).toBeUndefined();
+    expect(abilityScore({}, "charisma")).toBeUndefined();
+  });
+
+  it("names all six abilities, in sheet order", () => {
+    expect(ABILITIES).toEqual([
+      "strength",
+      "dexterity",
+      "constitution",
+      "intelligence",
+      "wisdom",
+      "charisma",
+    ]);
   });
 });
 
@@ -70,12 +110,12 @@ describe("carryCapacity", () => {
     expect(carryCapacity({})).toBe(10);
   });
 
-  it("reads the long spelling too, which seeded characters use", () => {
-    // The sheet writes stats.str; packages/app-be/src/dev-server.ts seeds
-    // stats.strength. Reading only one would quietly give a 14-Strength
-    // character the 10-slot minimum.
-    expect(carryCapacity({ stats: { strength: 14 }, class: "wizard" })).toBe(14);
-    expect(carryCapacity({ stats: { strength: 14, constitution: 16 }, class: "fighter" })).toBe(17);
+  it("reads a character the sheet has not saved since #131", () => {
+    // Their only scores are the short form. Capacity must still be right, or
+    // the sheet would show every unmigrated character the 10-slot minimum.
+    expect(carryCapacity({ stats: { str: 14 }, class: "wizard" })).toBe(14);
+    expect(carryCapacity({ stats: { str: 14, con: 16 }, class: "fighter" })).toBe(17);
+    expect(carryCapacity({ stats: { STR: 17 }, class: "wizard" })).toBe(17);
   });
 });
 

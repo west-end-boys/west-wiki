@@ -158,8 +158,8 @@ describe("stepping an ability score", () => {
     step("Increase STR");
     step("Increase STR");
 
-    expect(scoreInput("str").value).toBe("12");
-    expect(modifier("str")).toBe("+1");
+    expect(scoreInput("strength").value).toBe("12");
+    expect(modifier("strength")).toBe("+1");
   });
 
   it("lowers a score with −", async () => {
@@ -168,31 +168,31 @@ describe("stepping an ability score", () => {
 
     step("Decrease DEX");
 
-    expect(scoreInput("dex").value).toBe("9");
-    expect(modifier("dex")).toBe("-1");
+    expect(scoreInput("dexterity").value).toBe("9");
+    expect(modifier("dexterity")).toBe("-1");
   });
 
   it("keeps a score within its range", async () => {
     await loadApp({ loggedIn: true });
     await openCharacter("mira");
-    scoreInput("con").value = "20";
-    scoreInput("wis").value = "1";
+    scoreInput("constitution").value = "20";
+    scoreInput("wisdom").value = "1";
 
     step("Increase CON");
     step("Decrease WIS");
 
-    expect(scoreInput("con").value).toBe("20");
-    expect(scoreInput("wis").value).toBe("1");
+    expect(scoreInput("constitution").value).toBe("20");
+    expect(scoreInput("wisdom").value).toBe("1");
   });
 
   it("updates the modifier when a score is typed", async () => {
     await loadApp({ loggedIn: true });
     await openCharacter("mira");
 
-    scoreInput("int").value = "16";
-    scoreInput("int").dispatchEvent(new Event("input", { bubbles: true }));
+    scoreInput("intelligence").value = "16";
+    scoreInput("intelligence").dispatchEvent(new Event("input", { bubbles: true }));
 
-    expect(modifier("int")).toBe("+3");
+    expect(modifier("intelligence")).toBe("+3");
   });
 
   it("saves the stepped score with the draft", async () => {
@@ -205,7 +205,51 @@ describe("stepping an ability score", () => {
     await settle();
 
     const edit = calls.find((c) => c.key === "POST /api/characters/mira/edit");
-    expect(edit?.body).toMatchObject({ gameData: { stats: { cha: 11 } } });
+    expect(edit?.body).toMatchObject({ gameData: { stats: { charisma: 11 } } });
+  });
+
+  it("clears the old ability-score keys when a character is saved", async () => {
+    // #131: three spellings accumulated, because `stats` was spread back into
+    // the patch. Saving must now emit null for each old key, which is how
+    // merge patch deletes - so a character is corrected simply by being saved.
+    const legacy = {
+      ...MIRA,
+      gameData: { stats: { str: 14, dex: 10, CON: 11, intelligence: 9 } },
+    };
+    routes["GET /api/characters/mira"] = () => ({ status: 200, body: legacy });
+    routes["POST /api/characters/mira/edit"] = () => ({
+      status: 200,
+      body: { character: { ...legacy, version: 2 } },
+    });
+    await loadApp({ loggedIn: true });
+    await openCharacter("mira");
+
+    query<HTMLFormElement>("#edit-character-form").requestSubmit();
+    await settle();
+
+    const edit = calls.find((c) => c.key === "POST /api/characters/mira/edit");
+    const stats = (edit?.body as { gameData: { stats: Record<string, unknown> } }).gameData.stats;
+
+    expect(stats.str).toBeNull();
+    expect(stats.dex).toBeNull();
+    expect(stats.CON).toBeNull();
+    // The scores themselves survive, under their canonical names.
+    expect(stats.strength).toBe(14);
+    expect(stats.dexterity).toBe(10);
+    expect(stats.constitution).toBe(11);
+  });
+
+  it("shows a character saved before #131 their real scores", async () => {
+    // Otherwise every unmigrated sheet would read 10 across the board.
+    routes["GET /api/characters/mira"] = () => ({
+      status: 200,
+      body: { ...MIRA, gameData: { stats: { str: 14, WIS: 7 } } },
+    });
+    await loadApp({ loggedIn: true });
+    await openCharacter("mira");
+
+    expect(scoreInput("strength").value).toBe("14");
+    expect(scoreInput("wisdom").value).toBe("7");
   });
 
   it("offers no step buttons on an active character's sheet", async () => {
