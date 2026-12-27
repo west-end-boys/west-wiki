@@ -308,3 +308,197 @@ describe("activating a draft", () => {
     expect(calls.map((c) => c.key)).not.toContain("GET /api/locations?startingLocation=true");
   });
 });
+
+describe("gear and carrying capacity", () => {
+  const rows = () => Array.from(document.querySelectorAll("[data-gear-row]"));
+  const named = (selector: string) => Array.from(document.querySelectorAll<HTMLInputElement>(selector));
+  const readout = () => query("#gear-slots").textContent ?? "";
+
+  /** A draft whose gear and stats the test chooses. */
+  function draftWith(gameData: Record<string, unknown>) {
+    const character = { ...MIRA, gameData };
+    routes["GET /api/characters/mira"] = () => ({ status: 200, body: character });
+    routes["POST /api/characters/mira/edit"] = () => ({
+      status: 200,
+      body: { character: { ...character, version: 2 } },
+    });
+    return character;
+  }
+
+  it("lists each gear entry as a row", async () => {
+    draftWith({
+      gear: [
+        { name: "Chainmail", quantity: 1, slots: 2, perSlot: 1 },
+        { name: "Arrows", quantity: 20, slots: 1, perSlot: 20 },
+      ],
+    });
+    await loadApp({ loggedIn: true });
+    await openCharacter("mira");
+
+    expect(rows()).toHaveLength(2);
+    expect(named('input[name="gearName"]').map((i) => i.value)).toEqual(["Chainmail", "Arrows"]);
+  });
+
+  it("shows a legacy line-per-item list as one-slot rows", async () => {
+    // Drafts written before gear was structured still have to open.
+    draftWith({ gear: ["longsword", "shield"] });
+    await loadApp({ loggedIn: true });
+    await openCharacter("mira");
+
+    expect(named('input[name="gearName"]').map((i) => i.value)).toEqual(["longsword", "shield"]);
+    expect(named('input[name="gearSlots"]').map((i) => i.value)).toEqual(["1", "1"]);
+  });
+
+  it("shows slots used against capacity", async () => {
+    draftWith({
+      stats: { strength: 14 },
+      class: "wizard",
+      gear: [{ name: "Chainmail", quantity: 1, slots: 2, perSlot: 1 }],
+    });
+    await loadApp({ loggedIn: true });
+    await openCharacter("mira");
+
+    expect(readout()).toContain("2");
+    expect(readout()).toContain("14");
+  });
+
+  it("counts a Fighter's Hauler bonus in the capacity it shows", async () => {
+    draftWith({ stats: { strength: 14, constitution: 16 }, class: "fighter", gear: [] });
+    await loadApp({ loggedIn: true });
+    await openCharacter("mira");
+
+    expect(readout()).toContain("17");
+  });
+
+  it("recounts as gear changes, without a save", async () => {
+    draftWith({ stats: { strength: 10 }, gear: [{ name: "Rope", quantity: 1, slots: 1, perSlot: 1 }] });
+    await loadApp({ loggedIn: true });
+    await openCharacter("mira");
+    expect(readout()).toContain("1");
+
+    const slots = named('input[name="gearSlots"]')[0]!;
+    slots.value = "3";
+    slots.dispatchEvent(new Event("input", { bubbles: true }));
+
+    expect(readout()).toContain("3");
+  });
+
+  it("recounts when a score that changes capacity is stepped", async () => {
+    draftWith({ stats: { strength: 11 }, class: "wizard", gear: [] });
+    await loadApp({ loggedIn: true });
+    await openCharacter("mira");
+
+    query<HTMLButtonElement>('button[aria-label="Increase STR"]').click();
+
+    expect(readout()).toContain("12");
+  });
+
+  it("warns when gear is over capacity", async () => {
+    draftWith({
+      stats: { strength: 10 },
+      gear: [{ name: "Anvil", quantity: 1, slots: 11, perSlot: 1 }],
+    });
+    await loadApp({ loggedIn: true });
+    await openCharacter("mira");
+
+    expect(query("#gear-slots").classList.contains("over-capacity")).toBe(true);
+  });
+
+  it("does not warn at exactly capacity", async () => {
+    draftWith({
+      stats: { strength: 10 },
+      gear: [{ name: "Anvil", quantity: 1, slots: 10, perSlot: 1 }],
+    });
+    await loadApp({ loggedIn: true });
+    await openCharacter("mira");
+
+    expect(query("#gear-slots").classList.contains("over-capacity")).toBe(false);
+  });
+
+  it("still saves a character who is over capacity", async () => {
+    // Warn, not block: magic items and GM rulings bend the rules (ADR 008).
+    draftWith({
+      stats: { strength: 10 },
+      gear: [{ name: "Anvil", quantity: 1, slots: 11, perSlot: 1 }],
+    });
+    await loadApp({ loggedIn: true });
+    await openCharacter("mira");
+
+    query<HTMLFormElement>("#edit-character-form").requestSubmit();
+    await settle();
+
+    expect(calls.find((c) => c.key === "POST /api/characters/mira/edit")).toBeDefined();
+  });
+
+  it("adds a row", async () => {
+    draftWith({ gear: [] });
+    await loadApp({ loggedIn: true });
+    await openCharacter("mira");
+
+    query<HTMLButtonElement>("#add-gear").click();
+
+    expect(rows()).toHaveLength(1);
+  });
+
+  it("removes a row", async () => {
+    draftWith({ gear: [{ name: "Rope", quantity: 1, slots: 1, perSlot: 1 }] });
+    await loadApp({ loggedIn: true });
+    await openCharacter("mira");
+
+    query<HTMLButtonElement>("[data-gear-remove]").click();
+
+    expect(rows()).toHaveLength(0);
+    expect(readout()).toContain("0");
+  });
+
+  it("saves gear as structured entries", async () => {
+    draftWith({ gear: ["longsword"] });
+    await loadApp({ loggedIn: true });
+    await openCharacter("mira");
+
+    query<HTMLFormElement>("#edit-character-form").requestSubmit();
+    await settle();
+
+    const edit = calls.find((c) => c.key === "POST /api/characters/mira/edit");
+    const gear = (edit?.body as { gameData: { gear: unknown[] } }).gameData.gear;
+
+    expect(gear).toEqual([{ name: "longsword", quantity: 1, slots: 1, perSlot: 1 }]);
+  });
+
+  it("keeps a catalog reference through a save", async () => {
+    // ADR 008: the entry is a self-contained copy, with a reference to where
+    // it came from. #121 sets that reference; editing the row must not lose it.
+    draftWith({
+      gear: [{ name: "Chainmail", quantity: 1, slots: 2, perSlot: 1, catalogId: "chainmail" }],
+    });
+    await loadApp({ loggedIn: true });
+    await openCharacter("mira");
+    const quantity = named('input[name="gearQuantity"]')[0]!;
+    quantity.value = "2";
+
+    query<HTMLFormElement>("#edit-character-form").requestSubmit();
+    await settle();
+
+    const edit = calls.find((c) => c.key === "POST /api/characters/mira/edit");
+    const gear = (edit?.body as { gameData: { gear: Array<{ catalogId?: string }> } }).gameData.gear;
+
+    expect(gear[0]?.catalogId).toBe("chainmail");
+  });
+
+  it("drops a row whose name was left blank", async () => {
+    draftWith({ gear: [] });
+    await loadApp({ loggedIn: true });
+    await openCharacter("mira");
+    query<HTMLButtonElement>("#add-gear").click();
+    query<HTMLButtonElement>("#add-gear").click();
+    named('input[name="gearName"]')[0]!.value = "Rope";
+
+    query<HTMLFormElement>("#edit-character-form").requestSubmit();
+    await settle();
+
+    const edit = calls.find((c) => c.key === "POST /api/characters/mira/edit");
+    const gear = (edit?.body as { gameData: { gear: Array<{ name: string }> } }).gameData.gear;
+
+    expect(gear.map((g) => g.name)).toEqual(["Rope"]);
+  });
+});

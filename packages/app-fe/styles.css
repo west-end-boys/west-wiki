@@ -470,3 +470,84 @@ label small {
     grid-template-columns: repeat(2, minmax(90px, 1fr));
   }
 }
+
+/* --- Gear, with its slot count (#119) --- */
+
+.gear-field {
+  display: grid;
+  gap: 0.5rem;
+  align-content: start;
+}
+
+.gear-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+/*
+ * Over capacity is marked, not blocked: magic items and GM rulings bend the
+ * rules (ADR 008). Weight and a border carry it as well as colour, so the
+ * warning survives a greyscale print and a colour-blind reader.
+ */
+.gear-slots {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.85rem;
+  opacity: 0.75;
+  white-space: nowrap;
+}
+
+.gear-slots.over-capacity {
+  opacity: 1;
+  font-weight: 600;
+  color: var(--danger, #b3261e);
+  border-bottom: 2px solid currentColor;
+}
+
+.gear-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(3, minmax(0, 5rem)) 2rem;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+/* Said once, above the rows, rather than on every input. */
+.gear-column-headers {
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.65;
+}
+
+.gear-row input[type="number"] {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.gear-remove {
+  padding: 0.3rem 0.5rem;
+  line-height: 1;
+}
+
+/* Sits with the rows rather than spanning the panel like a form action. */
+#add-gear {
+  justify-self: start;
+  padding: 0.35rem 0.8rem;
+  font-size: 0.85rem;
+}
+
+/* Too narrow for five columns: the name takes a line of its own. */
+@media (max-width: 640px) {
+  .gear-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) 2rem;
+  }
+
+  .gear-row input[name="gearName"] {
+    grid-column: 1 / -1;
+  }
+
+  .gear-column-headers {
+    display: none;
+  }
+}
