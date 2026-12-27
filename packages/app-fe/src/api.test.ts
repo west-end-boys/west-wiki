@@ -47,6 +47,37 @@ describe("api", () => {
     expect(headers.get("Authorization")).toBe("Bearer session-1");
   });
 
+  it("lists the campaign's starting locations", async () => {
+    const marinsHold = { id: "marins-hold", name: "Marin's Hold", kind: "settlement", scale: "village", regionId: "gloaming" };
+    const stub = answerWith(200, [marinsHold]);
+
+    const locations = await api.listStartingLocations("session-1");
+
+    expect(firstCall(stub).url).toBe("/api/locations?startingLocation=true");
+    expect(locations).toEqual([marinsHold]);
+  });
+
+  it("lists the campaign's regions", async () => {
+    const stub = answerWith(200, [{ id: "gloaming", name: "The Gloaming" }]);
+
+    const regions = await api.listRegions("session-1");
+
+    expect(firstCall(stub).url).toBe("/api/regions");
+    expect(regions).toEqual([{ id: "gloaming", name: "The Gloaming" }]);
+  });
+
+  it("activates a character at the chosen starting location", async () => {
+    const stub = answerWith(200, { character: { id: "mira", lifecycleStatus: "ACTIVE" } });
+
+    await api.activateCharacter("session-1", "mira", "marins-hold");
+
+    const { url, init, headers } = firstCall(stub);
+    expect(url).toBe("/api/characters/mira/activate");
+    expect(init.method).toBe("POST");
+    expect(headers.get("Authorization")).toBe("Bearer session-1");
+    expect(JSON.parse(init.body as string)).toEqual({ startingLocationId: "marins-hold" });
+  });
+
   it("turns an error response into an ApiError with its status, code and message", async () => {
     answerWith(409, { code: "ROSTER_LIMIT_REACHED", message: "No roster slots left." });
 
