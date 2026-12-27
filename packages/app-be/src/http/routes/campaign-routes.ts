@@ -49,6 +49,16 @@ export function registerCampaignRoutes(app: Express, deps: CampaignRouteDependen
     }
   });
 
+  // Regions are KB-owned (KB-PROJECTIONS.md, Region); clients need them to name
+  // the region a location's regionId points at.
+  app.get("/regions", async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      res.status(200).json(await kb.listRegions(requireViewerContext(req)));
+    } catch (error) {
+      next(error);
+    }
+  });
+
   app.get("/locations", async (req: Request, res: Response, next: NextFunction) => {
     try {
       const context = requireViewerContext(req);

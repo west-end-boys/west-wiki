@@ -116,6 +116,31 @@ describe("campaign and locations", () => {
   });
 });
 
+describe("GET /regions", () => {
+  it("lists the campaign's regions to a member", async () => {
+    const campaignStore = new InMemoryCampaignStore({ campaign });
+    const sessionStore = new InMemorySessionStore();
+    const { authHeader } = await loginAs(campaignStore, sessionStore, "player@example.com", "PLAYER");
+    const regions = [
+      { id: "gloaming", name: "The Gloaming" },
+      { id: "myre", name: "Myre Swamp" },
+    ];
+    const app = createServer({
+      kb: new InMemoryKnowledgeBaseGateway({ campaign, locations: [marinsHold], regions }),
+      campaignStore,
+      emailGateway: new InMemoryEmailGateway(),
+      sessionStore,
+      commitmentStore: new InMemoryCharacterCommitmentStore(),
+      clock: testClock,
+    });
+
+    const response = await request(app).get("/regions").set("Authorization", authHeader);
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual(regions);
+  });
+});
+
 describe("POST /campaign/edit", () => {
   async function serverWith(role: "ADMINISTRATOR" | "GM") {
     const campaignStore = new InMemoryCampaignStore({ campaign });
