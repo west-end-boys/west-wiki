@@ -145,6 +145,76 @@ describe("the app", () => {
   });
 });
 
+describe("stepping an ability score", () => {
+  const scoreInput = (stat: string) => query<HTMLInputElement>(`input[name="${stat}"]`);
+  const modifier = (stat: string) => query(`[data-stat-mod="${stat}"]`).textContent;
+  const step = (label: string) => query<HTMLButtonElement>(`button[aria-label="${label}"]`).click();
+
+  it("raises a score with + and shows the new modifier", async () => {
+    await loadApp({ loggedIn: true });
+    await openCharacter("mira");
+
+    step("Increase STR");
+    step("Increase STR");
+
+    expect(scoreInput("str").value).toBe("12");
+    expect(modifier("str")).toBe("+1");
+  });
+
+  it("lowers a score with −", async () => {
+    await loadApp({ loggedIn: true });
+    await openCharacter("mira");
+
+    step("Decrease DEX");
+
+    expect(scoreInput("dex").value).toBe("9");
+    expect(modifier("dex")).toBe("-1");
+  });
+
+  it("keeps a score within its range", async () => {
+    await loadApp({ loggedIn: true });
+    await openCharacter("mira");
+    scoreInput("con").value = "20";
+    scoreInput("wis").value = "1";
+
+    step("Increase CON");
+    step("Decrease WIS");
+
+    expect(scoreInput("con").value).toBe("20");
+    expect(scoreInput("wis").value).toBe("1");
+  });
+
+  it("updates the modifier when a score is typed", async () => {
+    await loadApp({ loggedIn: true });
+    await openCharacter("mira");
+
+    scoreInput("int").value = "16";
+    scoreInput("int").dispatchEvent(new Event("input", { bubbles: true }));
+
+    expect(modifier("int")).toBe("+3");
+  });
+
+  it("saves the stepped score with the draft", async () => {
+    routes["POST /api/characters/mira/edit"] = () => ({ status: 200, body: { character: { ...MIRA, version: 2 } } });
+    await loadApp({ loggedIn: true });
+    await openCharacter("mira");
+
+    step("Increase CHA");
+    query<HTMLFormElement>("#edit-character-form").requestSubmit();
+    await settle();
+
+    const edit = calls.find((c) => c.key === "POST /api/characters/mira/edit");
+    expect(edit?.body).toMatchObject({ gameData: { stats: { cha: 11 } } });
+  });
+
+  it("offers no step buttons on an active character's sheet", async () => {
+    await loadApp({ loggedIn: true });
+    await openCharacter("tordek");
+
+    expect(document.querySelector('button[aria-label="Increase STR"]')).toBeNull();
+  });
+});
+
 describe("activating a draft", () => {
   it("offers the campaign's starting settlements, each with its region", async () => {
     await loadApp({ loggedIn: true });
