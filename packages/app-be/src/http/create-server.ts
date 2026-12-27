@@ -17,6 +17,7 @@ import { CampaignService } from "../services/campaign-service.js";
 import { CharacterService } from "../services/character-service.js";
 import { CommitmentService } from "../services/commitment-service.js";
 import { DowntimeService } from "../services/downtime-service.js";
+import { TravelArrivalService } from "../services/travel-arrival-service.js";
 import type { CampaignStore } from "../store/campaign-store.js";
 import type { CharacterCommitmentStore } from "../store/character-commitment-store.js";
 import { createAuthMiddleware } from "./auth-middleware.js";
@@ -51,6 +52,7 @@ export function createServer(deps: CreateServerDependencies): Express {
   const commitmentService = new CommitmentService(commitmentStore, clock);
   const availabilityService = new AvailabilityService(kb, commitmentService);
   const downtimeService = new DowntimeService(kb, commitmentService, campaignStore);
+  const travelArrivalService = new TravelArrivalService(kb, commitmentStore, clock);
   const authService = new AuthService(campaignStore, emailGateway, sessionStore);
   const announcementService = new AnnouncementService(campaignStore, emailGateway);
   const app = express();
@@ -61,8 +63,14 @@ export function createServer(deps: CreateServerDependencies): Express {
   app.use(createAuthMiddleware(sessionStore, campaignStore));
   registerAccountRoutes(app, authService);
   registerCampaignRoutes(app, { kb, campaignStore, campaignService });
-  registerCharacterRoutes(app, { kb, characterService });
-  registerCommitmentRoutes(app, { kb, availabilityService, commitmentService, downtimeService });
+  registerCharacterRoutes(app, { kb, characterService, travelArrivalService });
+  registerCommitmentRoutes(app, {
+    kb,
+    availabilityService,
+    commitmentService,
+    downtimeService,
+    travelArrivalService,
+  });
   registerAnnouncementRoutes(app, announcementService);
 
   app.use(handleError);

@@ -133,6 +133,7 @@ until fog of war is decided.
 | `recordCharacterEdited` | `APP_WORKFLOW` | `character.name` and/or `character.gameData` with only the changes; expected version |
 | `recordCharacterActivated` | `APP_WORKFLOW` | `character.lifecycle` `ACTIVE`; `character.location`; `entity.discoverability` `CAMPAIGN` unless restricted |
 | `recordCharacterRetired` | `APP_WORKFLOW` | `character.lifecycle` `RETIRED`; `character.location`; any narrative as detail |
+| `recordCharacterTraveled` | `APP_WORKFLOW` | `character.location` alone -- the character has finished a journey and is somewhere else |
 | `recordCharacterLifecycleOverridden` | `GM_ACTION` | `character.lifecycle` with the GM's reason as GM-only detail |
 
 Reads used for validation take the system context; reads returned to a client take the caller's

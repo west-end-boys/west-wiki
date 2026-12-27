@@ -65,6 +65,34 @@ export class SqliteCharacterCommitmentStore implements CharacterCommitmentStore 
     return rows.map(fromRow);
   }
 
+  async listTravelAwaitingArrival(characterId: CharacterId): Promise<CharacterCommitment[]> {
+    const rows = this.db
+      .prepare(
+        `SELECT ${COLUMNS} FROM character_commitments ` +
+          "WHERE character_id = ? AND type = 'TRAVEL' AND travel_arrived_at IS NULL " +
+          "ORDER BY start_date, id",
+      )
+      .all(characterId) as unknown as CommitmentRow[];
+    return rows.map(fromRow);
+  }
+
+  async recordTravelArrival(commitmentId: CommitmentId): Promise<void> {
+    // Only sets the marker when it is still unset, so a repeat is a no-op
+    // rather than a rewrite - but an unknown id must still be an error, which
+    // `changes` alone cannot distinguish from an already-marked row.
+    const existing = this.db
+      .prepare("SELECT travel_arrived_at FROM character_commitments WHERE id = ?")
+      .get(commitmentId) as { travel_arrived_at: string | null } | undefined;
+    if (!existing) {
+      throw new Error(`Unknown commitment ${commitmentId}`);
+    }
+    if (existing.travel_arrived_at !== null) return;
+
+    this.db
+      .prepare("UPDATE character_commitments SET travel_arrived_at = ? WHERE id = ?")
+      .run(new Date().toISOString(), commitmentId);
+  }
+
   async updateCommitment(commitment: CharacterCommitment): Promise<CharacterCommitment> {
     // Every column but the id is assigned; the id selects the row.
     const assignments = COLUMNS.split(", ")

@@ -16,6 +16,8 @@ export class InMemoryCharacterCommitmentStore
   implements CharacterCommitmentStore
 {
   private readonly commitments = new Map<CommitmentId, CharacterCommitment>();
+  /** Trips whose destination has been asserted; the SQLite store keeps a timestamp. */
+  private readonly arrived = new Set<CommitmentId>();
   private sequence = 0;
 
   constructor(seed: InMemoryCharacterCommitmentStoreSeed = {}) {
@@ -48,6 +50,26 @@ export class InMemoryCharacterCommitmentStore
     return [...this.commitments.values()]
       .filter((commitment) => commitment.characterId === characterId)
       .map((commitment) => structuredClone(commitment));
+  }
+
+  async listTravelAwaitingArrival(
+    characterId: CharacterId,
+  ): Promise<CharacterCommitment[]> {
+    return [...this.commitments.values()]
+      .filter(
+        (commitment) =>
+          commitment.characterId === characterId &&
+          commitment.type === "TRAVEL" &&
+          !this.arrived.has(commitment.id),
+      )
+      .map((commitment) => structuredClone(commitment));
+  }
+
+  async recordTravelArrival(commitmentId: CommitmentId): Promise<void> {
+    if (!this.commitments.has(commitmentId)) {
+      throw new Error(`Unknown commitment ${commitmentId}`);
+    }
+    this.arrived.add(commitmentId);
   }
 
   async updateCommitment(

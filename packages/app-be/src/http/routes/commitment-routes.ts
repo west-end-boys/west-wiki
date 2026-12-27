@@ -1,6 +1,7 @@
 import type { Express, NextFunction, Request, Response } from "express";
 
 import type { ApiError, ScheduleDowntimeRequest } from "../../index.js";
+import type { TravelArrivalService } from "../../services/travel-arrival-service.js";
 import { DomainError } from "../../domain/domain-error.js";
 import { hasAtLeast } from "../../domain/role.js";
 import type { KnowledgeBaseGateway } from "../../kb/knowledge-base-gateway.js";
@@ -15,11 +16,12 @@ export interface CommitmentRouteDependencies {
   availabilityService: AvailabilityService;
   commitmentService: CommitmentService;
   downtimeService: DowntimeService;
+  travelArrivalService: TravelArrivalService;
 }
 
 /** A character's commitments, downtime and derived availability. */
 export function registerCommitmentRoutes(app: Express, deps: CommitmentRouteDependencies): void {
-  const { kb, availabilityService, commitmentService, downtimeService } = deps;
+  const { kb, availabilityService, commitmentService, downtimeService, travelArrivalService } = deps;
 
   app.get(
     "/characters/:characterId/availability",
@@ -77,6 +79,9 @@ export function registerCommitmentRoutes(app: Express, deps: CommitmentRouteDepe
           );
         }
 
+        // Apply any finished journey before listing, so a completed TRAVEL
+        // commitment and the character's location never disagree on screen.
+        await travelArrivalService.applyArrivals(characterId, requireViewerContext(req));
         res.status(200).json(await commitmentService.listForCharacter(characterId, date));
       } catch (error) {
         next(error);

@@ -62,6 +62,20 @@ export interface LifecycleOverrideAuditRecord {
   reason?: string;
 }
 
+/**
+ * A character has finished travelling and is now somewhere else.
+ *
+ * Asserts the existing `character.location` fact type (doc/contract/KB-API.md),
+ * exactly as activation and retirement do, so this needs no new fact type and
+ * no KB registry decision. SPECS' Travel Workflow step 6 puts every judgement
+ * on the application: it decides the duration and when the period has elapsed,
+ * and the KB records what it is told.
+ */
+export interface TravelCharacterEventInput {
+  characterId: CharacterId;
+  destinationLocationId: LocationId;
+}
+
 export interface RetireCharacterEventInput {
   characterId: CharacterId;
   locationId: LocationId;
@@ -112,6 +126,11 @@ export interface KnowledgeBaseGateway {
 
   recordCharacterRetired(
     input: RetireCharacterEventInput,
+    context: ActorContext,
+  ): Promise<CharacterCommandResult>;
+
+  recordCharacterTraveled(
+    input: TravelCharacterEventInput,
     context: ActorContext,
   ): Promise<CharacterCommandResult>;
 }

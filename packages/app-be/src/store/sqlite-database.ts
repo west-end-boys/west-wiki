@@ -68,6 +68,11 @@ const MIGRATIONS: readonly string[] = [
   // the two-week default rather than NULL, so the column can be NOT NULL and
   // no reader has to handle its absence.
   `ALTER TABLE campaigns ADD COLUMN travel_duration_days INTEGER NOT NULL DEFAULT 14;`,
+
+  // 5: when a trip's destination was asserted to the knowledge base. NULL means
+  // not yet, which is every row that already exists - correct, because nothing
+  // before this migration ever asserted one.
+  `ALTER TABLE character_commitments ADD COLUMN travel_arrived_at TEXT;`,
 ];
 
 /**
