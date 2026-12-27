@@ -191,7 +191,7 @@ Exceptional starting-location requests, or campaigns configured for `GM_APPROVAL
    time of day a journey is requested plays no part.
 4. Application creates a blocking travel commitment. Travel does not consume a downtime allowance.
 5. While the commitment overlaps a date, the character is unavailable for conflicting expeditions.
-6. On successful resolution, the application asserts the new location to the KB. The application computes the duration and decides when the period has elapsed; the KB records what it is told.
+6. On successful resolution, the application asserts the new location to the KB. The application computes the duration and decides when the period has elapsed; the KB records what it is told. Commitment status is **derived from dates rather than stored**, so nothing runs at the moment a journey ends: the arrival is applied lazily, the next time anyone reads the character or its commitments. It is asserted once, recorded against the commitment -- which trip has already been applied cannot be derived, because a character may travel back to where they started, and activation and retirement set the location independently.
 7. Action and resulting state change remain auditable.
 
 ## Downtime Scheduling Semantics

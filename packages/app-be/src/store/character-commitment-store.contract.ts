@@ -128,6 +128,62 @@ export function describeCharacterCommitmentStoreContract(
       ).rejects.toThrow("no-such-commitment");
     });
 
+    // The arrival marker is deliberately not a field on CharacterCommitment:
+    // that type is a projection clients receive, and this is the store's own
+    // bookkeeping. These two methods are its whole surface.
+    describe("travel awaiting arrival", () => {
+      it("lists travel whose destination has not been written yet", async () => {
+        const store = await freshStore();
+        const trip = await store.createCommitment(input());
+
+        const waiting = await store.listTravelAwaitingArrival("tordek");
+
+        expect(waiting.map((c) => c.id)).toEqual([trip.id]);
+      });
+
+      it("stops listing travel once its arrival is recorded", async () => {
+        const store = await freshStore();
+        const trip = await store.createCommitment(input());
+
+        await store.recordTravelArrival(trip.id);
+
+        expect(await store.listTravelAwaitingArrival("tordek")).toEqual([]);
+      });
+
+      it("lists no downtime that is not travel", async () => {
+        const store = await freshStore();
+        await store.createCommitment(input({ type: "CAROUSING" }));
+        await store.createCommitment(input({ type: "EXPEDITION" }));
+
+        expect(await store.listTravelAwaitingArrival("tordek")).toEqual([]);
+      });
+
+      it("lists no other character's travel", async () => {
+        const store = await freshStore();
+        await store.createCommitment(input({ characterId: "mira" }));
+
+        expect(await store.listTravelAwaitingArrival("tordek")).toEqual([]);
+      });
+
+      it("recording an arrival twice is not an error", async () => {
+        // Resolution is lazy and can run from concurrent reads; a second call
+        // must be a no-op rather than a failure.
+        const store = await freshStore();
+        const trip = await store.createCommitment(input());
+
+        await store.recordTravelArrival(trip.id);
+        await store.recordTravelArrival(trip.id);
+
+        expect(await store.listTravelAwaitingArrival("tordek")).toEqual([]);
+      });
+
+      it("refuses to record an arrival for a commitment it does not have", async () => {
+        const store = await freshStore();
+
+        await expect(store.recordTravelArrival("ghost")).rejects.toThrow();
+      });
+    });
+
     it("hands out copies, so changing a returned commitment changes nothing stored", async () => {
       const store = await freshStore();
       const created = await store.createCommitment(input());

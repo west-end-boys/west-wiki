@@ -14,6 +14,7 @@ import type {
 } from "../index.js";
 import type {
   ActivateCharacterEventInput,
+  TravelCharacterEventInput,
   ActorContext,
   CreateCharacterEventInput,
   EditCharacterEventInput,
@@ -94,6 +95,7 @@ export class InMemoryKnowledgeBaseGateway implements KnowledgeBaseGateway {
   readonly editWrites: EditCharacterEventInput[] = [];
   readonly lifecycleOverrideWrites: LifecycleOverrideAuditRecord[] = [];
   readonly retirementWrites: RetireCharacterEventInput[] = [];
+  readonly travelWrites: TravelCharacterEventInput[] = [];
 
   constructor(seed: InMemoryKnowledgeBaseSeed) {
     this.campaign = structuredClone(seed.campaign);
@@ -272,6 +274,35 @@ export class InMemoryKnowledgeBaseGateway implements KnowledgeBaseGateway {
       character: structuredClone(updated),
       eventIds: [eventId],
     };
+  }
+
+  async recordCharacterTraveled(
+    input: TravelCharacterEventInput,
+    _context: ActorContext,
+  ): Promise<CharacterCommandResult> {
+    const character = this.characters.get(input.characterId);
+    if (!character) {
+      throw new Error(`Unknown character ${input.characterId}`);
+    }
+
+    const location = this.locations.find(
+      (candidate) => candidate.id === input.destinationLocationId,
+    );
+    if (!location) {
+      throw new Error(`Unknown location ${input.destinationLocationId}`);
+    }
+
+    this.travelWrites.push(structuredClone(input));
+
+    const updated: CharacterDetail = {
+      ...character,
+      version: character.version + 1,
+      currentLocation: structuredClone(location),
+    };
+    this.characters.set(updated.id, updated);
+
+    const eventId = `event-${++this.eventSequence}` as EventId;
+    return { character: structuredClone(updated), eventIds: [eventId] };
   }
 
   async recordCharacterRetired(

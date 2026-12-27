@@ -204,6 +204,55 @@ describe("commitment, downtime and availability routes", () => {
     });
   });
 
+  it("moves the character once the journey is over, and only once", async () => {
+    // The wiring test. Arrival is applied lazily on read, so a unit-tested
+    // service that nothing calls would look perfectly healthy - this asserts
+    // the real route does the calling.
+    const campaignStore = new InMemoryCampaignStore({ campaign });
+    const sessionStore = new InMemorySessionStore();
+    const { userId, authHeader } = await loginAs(
+      campaignStore,
+      sessionStore,
+      "player@example.com",
+      "PLAYER",
+    );
+    const kb = new InMemoryKnowledgeBaseGateway({
+      campaign,
+      characters: [character("tordek", userId, "ACTIVE")],
+      locations: [marinsHold, wardenwood],
+    });
+    const commitmentStore = new InMemoryCharacterCommitmentStore();
+    // A journey that finished the day before "today".
+    await commitmentStore.createCommitment({
+      characterId: "tordek",
+      type: "TRAVEL",
+      startDate: "2026-01-01",
+      endDate: "2026-01-14",
+      status: "SCHEDULED",
+      activityData: { destinationLocationId: wardenwood.id },
+    });
+    const app = createServer({
+      kb,
+      campaignStore,
+      emailGateway: new InMemoryEmailGateway(),
+      sessionStore,
+      commitmentStore,
+      clock: testClock,
+    });
+
+    const first = await request(app)
+      .get("/characters/tordek")
+      .set("Authorization", authHeader);
+    const second = await request(app)
+      .get("/characters/tordek")
+      .set("Authorization", authHeader);
+
+    expect(first.status).toBe(200);
+    expect(first.body.currentLocation.id).toBe(wardenwood.id);
+    expect(second.body.currentLocation.id).toBe(wardenwood.id);
+    expect(kb.travelWrites).toHaveLength(1);
+  });
+
   it("refuses travel that names its own end date", async () => {
     const { app, authHeader } = await travelSetUp();
 

@@ -12,16 +12,18 @@ import type { KnowledgeBaseGateway } from "../../kb/knowledge-base-gateway.js";
 import type { CharacterService } from "../../services/character-service.js";
 import { requireViewerContext } from "../auth-middleware.js";
 import { requireRole } from "../require-role.js";
+import type { TravelArrivalService } from "../../services/travel-arrival-service.js";
 import { requireCharacterId } from "../route-params.js";
 
 export interface CharacterRouteDependencies {
   kb: KnowledgeBaseGateway;
   characterService: CharacterService;
+  travelArrivalService: TravelArrivalService;
 }
 
 /** Character projections and the character lifecycle workflows. */
 export function registerCharacterRoutes(app: Express, deps: CharacterRouteDependencies): void {
-  const { kb, characterService } = deps;
+  const { kb, characterService, travelArrivalService } = deps;
 
   app.get("/characters", async (req: Request, res: Response, next: NextFunction) => {
     try {
@@ -41,6 +43,9 @@ export function registerCharacterRoutes(app: Express, deps: CharacterRouteDepend
         if (!characterId) return;
 
         const context = requireViewerContext(req);
+        // Travel has no moment of its own - commitment status is derived from
+        // dates - so a finished journey is applied the next time anyone looks.
+        await travelArrivalService.applyArrivals(characterId, context);
         const character = await kb.getCharacter(characterId, context);
         if (!character) {
           res.status(404).json({

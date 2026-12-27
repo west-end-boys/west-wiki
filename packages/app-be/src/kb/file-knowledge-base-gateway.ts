@@ -25,6 +25,7 @@ import type {
 } from "../index.js";
 import type {
   ActivateCharacterEventInput,
+  TravelCharacterEventInput,
   ActorContext,
   CreateCharacterEventInput,
   EditCharacterEventInput,
@@ -306,6 +307,31 @@ export class FileKnowledgeBaseGateway implements KnowledgeBaseGateway {
           ),
           detail: input.reason ? { reason: input.reason } : undefined,
         },
+      ],
+    });
+
+    return this.commandResult(input.characterId, context, batch.entries);
+  }
+
+  async recordCharacterTraveled(
+    input: TravelCharacterEventInput,
+    context: ActorContext,
+  ): Promise<CharacterCommandResult> {
+    const character = this.requireCharacter(input.characterId);
+    this.requireLocation(input.destinationLocationId);
+
+    const batch = this.appendBatch({
+      idempotencyKey: this.idempotencyKeyFactory(),
+      actor: context,
+      source: { type: "APP_WORKFLOW", workflow: "travel-character" },
+      expectedVersions: { [input.characterId]: character.version },
+      entries: [
+        this.unpositionedFact(
+          input.characterId,
+          "character.location",
+          input.destinationLocationId,
+          new Date().toISOString(),
+        ),
       ],
     });
 

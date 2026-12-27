@@ -31,7 +31,24 @@ describe("openAppDatabase", () => {
     const path = join(dir, "app.db");
     try {
       const old = new DatabaseSync(path);
+      // A real version-3 database has everything migrations 1-3 made, so the
+      // fixture has to as well: migration 5 alters character_commitments, and
+      // a fixture holding only `campaigns` would fail for the wrong reason.
       old.exec(`
+        CREATE TABLE character_commitments (
+          id                 TEXT PRIMARY KEY,
+          character_id       TEXT NOT NULL,
+          type               TEXT NOT NULL,
+          start_date         TEXT NOT NULL,
+          end_date           TEXT NOT NULL,
+          effective_end_date TEXT,
+          status             TEXT NOT NULL,
+          location_id        TEXT,
+          description        TEXT,
+          source_type        TEXT,
+          source_id          TEXT,
+          activity_data      TEXT
+        );
         CREATE TABLE campaigns (
           id                                  TEXT PRIMARY KEY,
           name                                TEXT NOT NULL,

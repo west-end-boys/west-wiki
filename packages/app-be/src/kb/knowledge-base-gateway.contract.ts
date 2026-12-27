@@ -503,6 +503,57 @@ export function describeKnowledgeBaseGatewayContract(
         expect(retired, "retirement").toBeGreaterThan(overridden);
       });
 
+      it("moves a character to where they travelled", async () => {
+        const kb = await gatewayFrom(SEED);
+        await activate(kb);
+
+        const { character } = await kb.recordCharacterTraveled(
+          { characterId: "tordek", destinationLocationId: "swamp-siren" },
+          actor,
+        );
+
+        expect(character.currentLocation?.id).toBe("swamp-siren");
+        expect(character.currentLocation?.regionId).toBe("myre");
+      });
+
+      it("leaves everything but the location alone when a character travels", async () => {
+        const kb = await gatewayFrom(SEED);
+        await activate(kb);
+
+        const { character } = await kb.recordCharacterTraveled(
+          { characterId: "tordek", destinationLocationId: "swamp-siren" },
+          actor,
+        );
+
+        expect(character.lifecycleStatus).toBe("ACTIVE");
+        expect(character.countsAgainstRosterLimit).toBe(true);
+        expect(character.name).toBe("Tordek");
+      });
+
+      it("advances the version when a character travels", async () => {
+        const kb = await gatewayFrom(SEED);
+        const activated = (await activate(kb)).character.version;
+
+        const { character } = await kb.recordCharacterTraveled(
+          { characterId: "tordek", destinationLocationId: "swamp-siren" },
+          actor,
+        );
+
+        expect(character.version).toBeGreaterThan(activated);
+      });
+
+      it("refuses travel to a location it does not have", async () => {
+        const kb = await gatewayFrom(SEED);
+        await activate(kb);
+
+        await expect(
+          kb.recordCharacterTraveled(
+            { characterId: "tordek", destinationLocationId: "nowhere" },
+            actor,
+          ),
+        ).rejects.toThrow();
+      });
+
       it("rejects every write against a character it does not have", async () => {
         const kb = await gatewayFrom(SEED);
 
@@ -522,6 +573,12 @@ export function describeKnowledgeBaseGatewayContract(
           kb.recordCharacterLifecycleOverridden(
             { characterId: "ghost", lifecycleStatus: "ARCHIVED" },
             gm,
+          ),
+        ).rejects.toThrow();
+        await expect(
+          kb.recordCharacterTraveled(
+            { characterId: "ghost", destinationLocationId: "marins-hold" },
+            actor,
           ),
         ).rejects.toThrow();
       });
