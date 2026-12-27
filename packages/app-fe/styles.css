@@ -361,13 +361,15 @@ textarea:disabled {
 
 .stat-card {
   border: 1px solid #8f8976;
-  padding: 0.75rem;
+  padding: 0.75rem 0.5rem;
   background: #f8f2df;
   text-align: center;
 }
 
 .stat-card input {
-  min-width: 0;
+  flex: 1 1 0;
+  min-width: 2.2rem;
+  padding: 0.4rem 0.1rem;
   text-align: center;
   font-size: 1.35rem;
   font-weight: 700;
@@ -389,8 +391,8 @@ textarea:disabled {
 
 .stat-step {
   flex: 0 0 auto;
-  width: 1.6rem;
-  height: 1.6rem;
+  width: 1.4rem;
+  height: 1.4rem;
   padding: 0;
   line-height: 1;
   font-size: 1rem;
