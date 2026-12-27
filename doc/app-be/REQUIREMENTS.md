@@ -217,7 +217,7 @@ Initial campaign-knowledge visibility levels are:
 
 - `PUBLIC` - visible to anonymous visitors;
 - `CAMPAIGN` - visible to authenticated campaign members;
-- `OWNER` - visible to the player who owns the subject, such as their own character, and to GMs. The UI does not offer `OWNER` for a subject with no owner; if it occurs, it is treated as `GM_ONLY`;
+- `OWNER` - visible to the player who owns the subject, such as their own character, and to nobody else: an unfinished draft is the owner's alone, a GM included. A GM reaches a character *sheet* through detail redaction, which is the separate axis described below, never through discoverability. The UI does not offer `OWNER` for a subject with no owner; if it occurs, it is treated as `GM_ONLY`;
 - `GM_ONLY` - visible only to authorized GMs.
 
 The application must never rely on client-side filtering to protect GM-only content.

@@ -16,7 +16,11 @@ import type {
   RegionSummary,
   ViewerRole,
 } from "../index.js";
-import type { ActorContext, KnowledgeBaseGateway } from "./knowledge-base-gateway.js";
+import type {
+  ActorContext,
+  KnowledgeBaseGateway,
+  ViewerContext,
+} from "./knowledge-base-gateway.js";
 import type { SeedLocation } from "./stand-in-seed.js";
 
 export interface GatewaySeed {
@@ -64,7 +68,7 @@ const draft: CharacterDetail = {
   ownerUserId: actor.userId,
   name: "Tordek",
   gameSystem: "shadowdark",
-  gameData: {},
+  gameData: { strength: 16, gear: ["backpack"] },
   lifecycleStatus: "DRAFT",
   countsAgainstRosterLimit: false,
   createdAt: "2026-08-24T00:00:00Z",
@@ -95,6 +99,8 @@ const SEED: GatewaySeed = {
   regions,
 };
 
+const otherPlayer: ActorContext = { userId: "player-2", viewerRole: "PLAYER" };
+const anonymous: ViewerContext = { viewerRole: "ANONYMOUS" };
 const gm: ActorContext = { userId: "gm-1", viewerRole: "GM" };
 const admin: ActorContext = { userId: "admin-1", viewerRole: "ADMINISTRATOR" };
 const ids = (locations: LocationSummary[]) => locations.map((location) => location.id);
@@ -164,6 +170,360 @@ export function describeKnowledgeBaseGatewayContract(
 
       expect(result.character.currentLocation).toEqual(marinsHold);
       expect((await kb.getCharacter("tordek", actor))?.currentLocation?.regionId).toBe("gloaming");
+    });
+
+    // Reads resolve on two independent axes (ADR 004): discoverability decides
+    // whether a viewer sees the character at all, detail decides whether they
+    // see its gameData. A GM reaches a sheet through the second, never the
+    // first - which is why a draft stays private from one.
+    describe("character reads", () => {
+      const activate = async (kb: KnowledgeBaseGateway) =>
+        kb.recordCharacterActivated(
+          { characterId: "tordek", startingLocationId: "marins-hold" },
+          actor,
+        );
+
+      it("shows an owner their own draft", async () => {
+        const kb = await gatewayFrom(SEED);
+
+        expect((await kb.getCharacter("tordek", actor))?.name).toBe("Tordek");
+      });
+
+      it("hides a draft from another player", async () => {
+        const kb = await gatewayFrom(SEED);
+
+        expect(await kb.getCharacter("tordek", otherPlayer)).toBeNull();
+      });
+
+      it("hides a draft from a GM and an Administrator", async () => {
+        // Deliberate, and the reason REQUIREMENTS' OWNER definition was
+        // amended: an unfinished draft is nobody else's business, and a GM has
+        // no action to take on one - lifecycle overrides target MISSING, DEAD
+        // and ARCHIVED, which only happen to a character in play.
+        const kb = await gatewayFrom(SEED);
+
+        expect(await kb.getCharacter("tordek", gm)).toBeNull();
+        expect(await kb.getCharacter("tordek", admin)).toBeNull();
+      });
+
+      it("hides a draft from an anonymous viewer", async () => {
+        const kb = await gatewayFrom(SEED);
+
+        expect(await kb.getCharacter("tordek", anonymous)).toBeNull();
+      });
+
+      it("shows an activated character to every campaign member", async () => {
+        const kb = await gatewayFrom(SEED);
+        await activate(kb);
+
+        expect((await kb.getCharacter("tordek", otherPlayer))?.name).toBe("Tordek");
+        expect((await kb.getCharacter("tordek", gm))?.name).toBe("Tordek");
+        expect((await kb.getCharacter("tordek", admin))?.name).toBe("Tordek");
+      });
+
+      it("still hides an activated character from an anonymous viewer", async () => {
+        // Activation makes a character CAMPAIGN-discoverable, not PUBLIC. With
+        // gameData redacted an anonymous viewer would still learn the
+        // character's current location and its owner's id, which is live play
+        // information in a West Marches campaign.
+        const kb = await gatewayFrom(SEED);
+        await activate(kb);
+
+        expect(await kb.getCharacter("tordek", anonymous)).toBeNull();
+      });
+
+      it("gives gameData to the owner, a GM and an Administrator", async () => {
+        const kb = await gatewayFrom(SEED);
+        await activate(kb);
+
+        for (const viewer of [actor, gm, admin]) {
+          expect((await kb.getCharacter("tordek", viewer))?.gameData, viewer.viewerRole).toEqual(
+            draft.gameData,
+          );
+        }
+      });
+
+      it("redacts gameData from another player who can see the character", async () => {
+        // The hybrid rule: the effect is visible, the detail is not. Another
+        // player sees that Tordek exists and where he is, not his sheet.
+        const kb = await gatewayFrom(SEED);
+        await activate(kb);
+
+        const seen = await kb.getCharacter("tordek", otherPlayer);
+
+        expect(seen?.gameData).toEqual({});
+        expect(seen?.currentLocation).toEqual(marinsHold);
+      });
+
+      it("returns null for a character that does not exist", async () => {
+        const kb = await gatewayFrom(SEED);
+
+        expect(await kb.getCharacter("nobody", actor)).toBeNull();
+      });
+
+      it("lists only the owner's characters, and resolves them for the viewer", async () => {
+        const kb = await gatewayFrom(SEED);
+        await activate(kb);
+
+        const own = await kb.listCharacters(actor.userId, actor);
+        expect(own.map((character) => character.id)).toEqual(["tordek"]);
+
+        // A summary carries no gameData, so listing is safe for a member; what
+        // must hold is that the owner filter is not mistaken for authorization.
+        expect((await kb.listCharacters(actor.userId, otherPlayer)).map((c) => c.id)).toEqual([
+          "tordek",
+        ]);
+      });
+
+      it("lists nothing for an owner with no characters", async () => {
+        const kb = await gatewayFrom(SEED);
+
+        expect(await kb.listCharacters("player-2", actor)).toEqual([]);
+      });
+
+      it("hides a draft from another player's listing", async () => {
+        const kb = await gatewayFrom(SEED);
+
+        expect(await kb.listCharacters(actor.userId, otherPlayer)).toEqual([]);
+      });
+    });
+
+    // Written from doc/contract/KB-API.md's gateway-to-batch table and the
+    // interface types, not from either implementation, so that neither one's
+    // current behaviour is mistaken for the specification.
+    describe("character writes", () => {
+      const activate = async (kb: KnowledgeBaseGateway) =>
+        kb.recordCharacterActivated(
+          { characterId: "tordek", startingLocationId: "marins-hold" },
+          actor,
+        );
+
+      it("creates a draft that does not count against the roster", async () => {
+        const kb = await gatewayFrom(SEED);
+
+        const { character, eventIds } = await kb.recordCharacterCreated(
+          { name: "Rogar", gameData: { strength: 12 }, ownerUserId: actor.userId },
+          actor,
+        );
+
+        expect(character.lifecycleStatus).toBe("DRAFT");
+        expect(character.countsAgainstRosterLimit).toBe(false);
+        expect(character.ownerUserId).toBe(actor.userId);
+        expect(character.campaignId).toBe(campaign.id);
+        expect(character.gameSystem).toBe(campaign.gameSystem);
+        expect(character.currentLocation).toBeUndefined();
+        // `eventIds` is optional by declaration - index.ts says the ids come
+        // back "when available" - so the contract is that it is never an empty
+        // array claiming nothing happened, not that it is always present.
+        if (eventIds !== undefined) expect(eventIds.length).toBeGreaterThan(0);
+      });
+
+      it("stores a new character's gameData whole", async () => {
+        const kb = await gatewayFrom(SEED);
+
+        const { character } = await kb.recordCharacterCreated(
+          { name: "Rogar", gameData: { strength: 12, gear: ["rope"] }, ownerUserId: actor.userId },
+          actor,
+        );
+
+        expect(character.gameData).toEqual({ strength: 12, gear: ["rope"] });
+      });
+
+      it("gives a new character an id nothing else holds", async () => {
+        const kb = await gatewayFrom(SEED);
+
+        const first = await kb.recordCharacterCreated(
+          { name: "Rogar", gameData: {}, ownerUserId: actor.userId },
+          actor,
+        );
+        const second = await kb.recordCharacterCreated(
+          { name: "Rogar", gameData: {}, ownerUserId: actor.userId },
+          actor,
+        );
+
+        expect(second.character.id).not.toBe(first.character.id);
+      });
+
+      it("advances the version on an edit", async () => {
+        const kb = await gatewayFrom(SEED);
+        const before = (await kb.getCharacter("tordek", actor))!;
+
+        const { character } = await kb.recordCharacterEdited(
+          { characterId: "tordek", expectedVersion: before.version, name: "Tordek Ironhand" },
+          actor,
+        );
+
+        expect(character.name).toBe("Tordek Ironhand");
+        expect(character.version).toBeGreaterThan(before.version);
+      });
+
+      it("merges a gameData patch rather than replacing the object", async () => {
+        const kb = await gatewayFrom(SEED);
+        const before = (await kb.getCharacter("tordek", actor))!;
+
+        const { character } = await kb.recordCharacterEdited(
+          {
+            characterId: "tordek",
+            expectedVersion: before.version,
+            gameDataPatch: { ancestry: "dwarf" },
+          },
+          actor,
+        );
+
+        expect(character.gameData).toEqual({ ...draft.gameData, ancestry: "dwarf" });
+      });
+
+      it("deletes a gameData key the patch sets to null", async () => {
+        // JSON Merge Patch (RFC 7386), which doc/contract/KB-API.md names as
+        // the payload for character.gameData. Without this, a player could add
+        // a field and never remove it.
+        const kb = await gatewayFrom(SEED);
+        const before = (await kb.getCharacter("tordek", actor))!;
+
+        const { character } = await kb.recordCharacterEdited(
+          {
+            characterId: "tordek",
+            expectedVersion: before.version,
+            gameDataPatch: { strength: null } as unknown as Record<string, unknown>,
+          },
+          actor,
+        );
+
+        expect(character.gameData).not.toHaveProperty("strength");
+        expect(character.gameData).toHaveProperty("gear");
+      });
+
+      it("refuses a stale expected version, naming the actual one", async () => {
+        const kb = await gatewayFrom(SEED);
+        const before = (await kb.getCharacter("tordek", actor))!;
+        await kb.recordCharacterEdited(
+          { characterId: "tordek", expectedVersion: before.version, name: "First" },
+          actor,
+        );
+
+        const stale = kb.recordCharacterEdited(
+          { characterId: "tordek", expectedVersion: before.version, name: "Second" },
+          actor,
+        );
+
+        await expect(stale).rejects.toMatchObject({
+          code: "KB_CONFLICT",
+          details: expect.objectContaining({ actualVersion: expect.any(Number) }),
+        });
+      });
+
+      it("does not apply an edit it refused", async () => {
+        const kb = await gatewayFrom(SEED);
+        const before = (await kb.getCharacter("tordek", actor))!;
+        await kb.recordCharacterEdited(
+          { characterId: "tordek", expectedVersion: before.version, name: "First" },
+          actor,
+        );
+
+        await kb
+          .recordCharacterEdited(
+            { characterId: "tordek", expectedVersion: before.version, name: "Second" },
+            actor,
+          )
+          .catch(() => undefined);
+
+        expect((await kb.getCharacter("tordek", actor))?.name).toBe("First");
+      });
+
+      it("counts an activated character against the roster", async () => {
+        const kb = await gatewayFrom(SEED);
+
+        const { character } = await activate(kb);
+
+        expect(character.lifecycleStatus).toBe("ACTIVE");
+        expect(character.countsAgainstRosterLimit).toBe(true);
+      });
+
+      it("refuses activation at a location it does not have", async () => {
+        const kb = await gatewayFrom(SEED);
+
+        await expect(
+          kb.recordCharacterActivated(
+            { characterId: "tordek", startingLocationId: "nowhere" },
+            actor,
+          ),
+        ).rejects.toThrow();
+      });
+
+      it("stops a retired character counting against the roster", async () => {
+        const kb = await gatewayFrom(SEED);
+        await activate(kb);
+
+        const { character } = await kb.recordCharacterRetired(
+          { characterId: "tordek", locationId: "marins-hold", narrative: "Hung up the axe." },
+          actor,
+        );
+
+        expect(character.lifecycleStatus).toBe("RETIRED");
+        expect(character.countsAgainstRosterLimit).toBe(false);
+      });
+
+      it("applies a lifecycle override", async () => {
+        const kb = await gatewayFrom(SEED);
+        await activate(kb);
+
+        const { character } = await kb.recordCharacterLifecycleOverridden(
+          { characterId: "tordek", lifecycleStatus: "MISSING", reason: "Lost in the Gloaming." },
+          gm,
+        );
+
+        expect(character.lifecycleStatus).toBe("MISSING");
+      });
+
+      it("advances the version on every write, not only on edits", async () => {
+        // Optimistic concurrency rests on this. If activation left the version
+        // alone, a client holding the pre-activation number could edit straight
+        // over it and `expectedVersion` would never notice.
+        const kb = await gatewayFrom(SEED);
+        const created = (await kb.getCharacter("tordek", actor))!.version;
+
+        const activated = (await activate(kb)).character.version;
+        expect(activated, "activation").toBeGreaterThan(created);
+
+        const overridden = (
+          await kb.recordCharacterLifecycleOverridden(
+            { characterId: "tordek", lifecycleStatus: "MISSING" },
+            gm,
+          )
+        ).character.version;
+        expect(overridden, "lifecycle override").toBeGreaterThan(activated);
+
+        const retired = (
+          await kb.recordCharacterRetired(
+            { characterId: "tordek", locationId: "marins-hold" },
+            actor,
+          )
+        ).character.version;
+        expect(retired, "retirement").toBeGreaterThan(overridden);
+      });
+
+      it("rejects every write against a character it does not have", async () => {
+        const kb = await gatewayFrom(SEED);
+
+        await expect(
+          kb.recordCharacterEdited({ characterId: "ghost", expectedVersion: 1, name: "X" }, actor),
+        ).rejects.toThrow();
+        await expect(
+          kb.recordCharacterActivated(
+            { characterId: "ghost", startingLocationId: "marins-hold" },
+            actor,
+          ),
+        ).rejects.toThrow();
+        await expect(
+          kb.recordCharacterRetired({ characterId: "ghost", locationId: "marins-hold" }, actor),
+        ).rejects.toThrow();
+        await expect(
+          kb.recordCharacterLifecycleOverridden(
+            { characterId: "ghost", lifecycleStatus: "ARCHIVED" },
+            gm,
+          ),
+        ).rejects.toThrow();
+      });
     });
   });
 }

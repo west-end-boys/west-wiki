@@ -338,7 +338,9 @@ describe("character routes", () => {
     );
     const kb = new InMemoryKnowledgeBaseGateway({
       campaign,
-      characters: [character("tordek", "someone-else", "DRAFT")],
+      // ACTIVE, so the caller can discover it and ownership is what refuses.
+      // A draft would 404 instead, which is covered below.
+      characters: [character("tordek", "someone-else", "ACTIVE")],
     });
     const app = createServer({
       kb,
@@ -356,6 +358,41 @@ describe("character routes", () => {
 
     expect(response.status).toBe(403);
     expect(response.body.code).toBe("FORBIDDEN");
+    expect(kb.editWrites).toHaveLength(0);
+  });
+
+  it("does not reveal another player's draft over HTTP", async () => {
+    // 404, not 403: a draft is discoverable only by its owner, so the response
+    // must not confirm that it exists. The distinction is worth a test of its
+    // own - 403 here would leak exactly what owner-scoping is for.
+    const campaignStore = new InMemoryCampaignStore({ campaign });
+    const sessionStore = new InMemorySessionStore();
+    const { authHeader } = await loginAs(
+      campaignStore,
+      sessionStore,
+      "player@example.com",
+      "PLAYER",
+    );
+    const kb = new InMemoryKnowledgeBaseGateway({
+      campaign,
+      characters: [character("tordek", "someone-else", "DRAFT")],
+    });
+    const app = createServer({
+      kb,
+      campaignStore,
+      emailGateway: new InMemoryEmailGateway(),
+      sessionStore,
+      commitmentStore: new InMemoryCharacterCommitmentStore(),
+      clock: testClock,
+    });
+
+    const response = await request(app)
+      .post("/characters/tordek/edit")
+      .set("Authorization", authHeader)
+      .send({ expectedVersion: 1, name: "Stolen Name" });
+
+    expect(response.status).toBe(404);
+    expect(response.body.code).toBe("NOT_FOUND");
     expect(kb.editWrites).toHaveLength(0);
   });
 
