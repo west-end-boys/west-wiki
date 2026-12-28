@@ -611,6 +611,31 @@ describe("adding gear from the catalog", () => {
     ]);
   });
 
+  it("leaves no trace of the kit itself", async () => {
+    // A kit is a way to buy several things at once. Once bought it is not a
+    // possession, so nothing on the sheet refers back to it - each row carries
+    // its own item's reference, and dropping the rope does not half-own a kit.
+    await openDraft();
+
+    search().value = "Crawling kit";
+    add();
+
+    const references = Array.from(
+      document.querySelectorAll<HTMLInputElement>('[name="gearCatalogId"]'),
+    ).map((input) => input.value);
+
+    expect(references).not.toContain("crawling-kit");
+    expect(references).toEqual([
+      "backpack",
+      "flint-and-steel",
+      "torch",
+      "rations",
+      "iron-spikes",
+      "grappling-hook",
+      "rope",
+    ]);
+  });
+
   it("gives a kit's contents the book's seven slots", async () => {
     await openDraft();
 
