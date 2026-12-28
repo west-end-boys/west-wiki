@@ -4,6 +4,7 @@ import {
   type CampaignView,
   type CatalogItem,
   type CharacterDetail,
+  type CharacterOption,
   type CharacterSummary,
 } from "./api.js";
 
@@ -542,6 +543,50 @@ function entryFrom(item: CatalogItem, quantity: number): GearEntry {
 }
 
 /**
+ * The alignment dropdown's options.
+ *
+ * Rendered with the character's stored value before the served options arrive,
+ * and again once they do. A stored value the options do not contain is kept and
+ * stays selected: characters predate this dropdown and hold free text, and
+ * defaulting to the first option would quietly rewrite one on the next save.
+ * The empty option is always offered so the field can be left unset.
+ */
+function renderAlignmentOptions(stored: string, offered: readonly CharacterOption[]): string {
+  const names = offered.map((option) => option.name);
+  const unrecognised = stored !== "" && !names.includes(stored) ? [stored] : [];
+  return ["", ...unrecognised, ...names]
+    .map((name) => {
+      const selected = name === stored ? " selected" : "";
+      const label = name === "" ? "\u2014" : escapeHtml(name);
+      return `<option value="${escapeHtml(name)}"${selected}>${label}</option>`;
+    })
+    .join("");
+}
+
+/**
+ * Fill the alignment dropdown from the game system's served options.
+ *
+ * Like the item catalog, these are reference data the sheet asks for without a
+ * session, and like the catalog a failure must not cost the field: the stored
+ * value is already rendered, so an unanswered request leaves the sheet showing
+ * and saving exactly what the character had.
+ */
+function bindAlignment(form: HTMLFormElement): void {
+  const select = form.querySelector<HTMLSelectElement>('select[name="alignment"]');
+  if (!select) return;
+  const stored = select.value;
+
+  void api
+    .listCharacterOptions()
+    .then((options) => {
+      select.innerHTML = renderAlignmentOptions(stored, options.alignments);
+    })
+    .catch(() => {
+      /* the sheet keeps the alignment the character already had */
+    });
+}
+
+/**
  * Keep "slots used / capacity" true as the sheet is edited.
  *
  * Capacity depends on Strength, Constitution and class, which are edited on
@@ -680,7 +725,9 @@ function renderCharacterEditor(
             </label>
             <label>
               Alignment
-              <input name="alignment" type="text" value="${escapeHtml(getString(data, "alignment"))}" ${editable ? "" : "disabled"} />
+              <select name="alignment" ${editable ? "" : "disabled"}>
+                ${renderAlignmentOptions(getString(data, "alignment"), [])}
+              </select>
             </label>
             <label>
               Background
@@ -826,6 +873,7 @@ function renderCharacterEditor(
   const form = document.querySelector<HTMLFormElement>("#edit-character-form");
   if (form) {
     bindStatSteppers(form);
+    bindAlignment(form);
     bindGear(form, character.gameData);
   }
   form?.addEventListener("submit", (event) => {

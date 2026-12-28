@@ -1,0 +1,10 @@
+{
+  "gameSystem": "shadowdark",
+  "source": "Shadowdark RPG p. 27",
+  "note": "Values the rules close off, offered to the character sheet as a fixed set. Names only: these are vocabulary, not mechanics, so there is no rulebook prose to paraphrase (doc/adr/008-game-system-item-catalog.md). A character stores the name; the id is the stable handle for code that has to recognise a particular option.",
+  "alignments": [
+    { "id": "lawful", "name": "Lawful" },
+    { "id": "neutral", "name": "Neutral" },
+    { "id": "chaotic", "name": "Chaotic" }
+  ]
+}

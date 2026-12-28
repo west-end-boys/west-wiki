@@ -41,6 +41,16 @@ const TORDEK = {
 };
 const MIRA = { ...TORDEK, id: "mira", version: 1, name: "Mira", lifecycleStatus: "DRAFT", currentLocation: undefined, countsAgainstRosterLimit: false };
 
+const CHARACTER_OPTIONS = {
+  gameSystem: "shadowdark",
+  source: "Shadowdark RPG p. 27",
+  alignments: [
+    { id: "lawful", name: "Lawful" },
+    { id: "neutral", name: "Neutral" },
+    { id: "chaotic", name: "Chaotic" },
+  ],
+};
+
 type Answer = { status: number; body?: unknown };
 type Route = (init: RequestInit | undefined) => Answer;
 
@@ -55,6 +65,7 @@ function defaultRoutes(): Record<string, Route> {
     "GET /api/characters/mira": ok(MIRA),
     "GET /api/locations?startingLocation=true": ok([MARINS_HOLD, REME]),
     "GET /api/regions": ok(REGIONS),
+    "GET /api/character-options": ok(CHARACTER_OPTIONS),
     "POST /api/characters/mira/activate": (init) => {
       const { startingLocationId } = JSON.parse(String(init?.body)) as { startingLocationId: string };
       const location = [MARINS_HOLD, REME].find((l) => l.id === startingLocationId);
@@ -723,5 +734,105 @@ describe("adding gear from the catalog", () => {
     expect(gear).toEqual([
       { name: "Chainmail", quantity: 1, slots: 2, perSlot: 1, catalogId: "chainmail" },
     ]);
+  });
+});
+
+describe("choosing an alignment", () => {
+  const field = () => query<HTMLSelectElement>('select[name="alignment"]');
+  const offered = () =>
+    Array.from(field().querySelectorAll<HTMLOptionElement>("option")).map((o) => o.value);
+
+  async function openDraft(alignment: unknown) {
+    const character = { ...MIRA, gameData: { alignment } };
+    routes["GET /api/characters/mira"] = () => ({ status: 200, body: character });
+    routes["POST /api/characters/mira/edit"] = () => ({
+      status: 200,
+      body: { character: { ...character, version: 2 } },
+    });
+    await loadApp({ loggedIn: true });
+    await openCharacter("mira");
+  }
+
+  /** The gameData merge patch the save sent, which omits unchanged fields. */
+  function savedPatch(): Record<string, unknown> {
+    const edit = calls.find((c) => c.key === "POST /api/characters/mira/edit");
+    return (edit?.body as { gameData: Record<string, unknown> }).gameData;
+  }
+
+  it("offers alignment as a dropdown rather than a free text field", async () => {
+    // Alignment is a closed rules vocabulary, so the sheet should not invite
+    // a player to invent one (#133).
+    await openDraft("Neutral");
+
+    expect(document.querySelector('input[name="alignment"]')).toBeNull();
+    expect(document.querySelector('select[name="alignment"]')).not.toBeNull();
+  });
+
+  it("offers the three alignments the back end serves, and an unset choice", async () => {
+    await openDraft("Neutral");
+
+    expect(offered()).toEqual(["", "Lawful", "Neutral", "Chaotic"]);
+  });
+
+  it("starts on the alignment the character already holds", async () => {
+    await openDraft("Chaotic");
+
+    expect(field().value).toBe("Chaotic");
+  });
+
+  it("starts unset when the character has no alignment", async () => {
+    await openDraft(undefined);
+
+    expect(field().value).toBe("");
+  });
+
+  it("keeps an alignment it does not recognise instead of replacing it", async () => {
+    // Characters predate the dropdown and hold free text. Defaulting to the
+    // first option would quietly rewrite a stored value on the next save.
+    await openDraft("Lawful Good");
+
+    expect(field().value).toBe("Lawful Good");
+    expect(offered()).toContain("Lawful");
+  });
+
+  it("leaves an unrecognised alignment out of the patch entirely", async () => {
+    // The save is a merge patch, so an untouched field is simply absent and
+    // the stored value survives. A dropdown that had defaulted to its first
+    // option would instead send `alignment: "Lawful"` and overwrite it.
+    await openDraft("Lawful Good");
+
+    query<HTMLFormElement>("#edit-character-form").requestSubmit();
+    await settle();
+
+    expect(savedPatch()).not.toHaveProperty("alignment");
+  });
+
+  it("saves the alignment the player chooses", async () => {
+    await openDraft("Lawful Good");
+    field().value = "Chaotic";
+
+    query<HTMLFormElement>("#edit-character-form").requestSubmit();
+    await settle();
+
+    expect(savedPatch().alignment).toBe("Chaotic");
+  });
+
+  it("keeps the stored alignment when the options cannot be fetched", async () => {
+    // The options are served by the same host as the page, so a failure here
+    // means something larger is wrong. It must still not lose the field.
+    routes["GET /api/character-options"] = () => ({ status: 500 });
+    await openDraft("Neutral");
+
+    query<HTMLFormElement>("#edit-character-form").requestSubmit();
+    await settle();
+
+    expect(field().value).toBe("Neutral");
+    expect(savedPatch()).not.toHaveProperty("alignment");
+  });
+
+  it("needs no session, so it is fetched alongside the item catalog", async () => {
+    await openDraft("Neutral");
+
+    expect(calls.some((c) => c.key === "GET /api/character-options")).toBe(true);
   });
 });
