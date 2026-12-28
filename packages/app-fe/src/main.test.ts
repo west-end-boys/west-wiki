@@ -49,6 +49,16 @@ const CHARACTER_OPTIONS = {
     { id: "neutral", name: "Neutral" },
     { id: "chaotic", name: "Chaotic" },
   ],
+  ancestries: [
+    { id: "dwarf", name: "Dwarf" },
+    { id: "elf", name: "Elf" },
+    { id: "human", name: "Human" },
+  ],
+  classes: [
+    { id: "fighter", name: "Fighter" },
+    { id: "thief", name: "Thief" },
+    { id: "wizard", name: "Wizard" },
+  ],
 };
 
 type Answer = { status: number; body?: unknown };
@@ -834,5 +844,91 @@ describe("choosing an alignment", () => {
     await openDraft("Neutral");
 
     expect(calls.some((c) => c.key === "GET /api/character-options")).toBe(true);
+  });
+});
+
+describe("choosing an ancestry and a class", () => {
+  const select = (name: string) => query<HTMLSelectElement>(`select[name="${name}"]`);
+  const offered = (name: string) =>
+    Array.from(select(name).querySelectorAll<HTMLOptionElement>("option")).map((o) => o.value);
+
+  async function openDraft(gameData: Record<string, unknown>) {
+    const character = { ...MIRA, gameData };
+    routes["GET /api/characters/mira"] = () => ({ status: 200, body: character });
+    routes["POST /api/characters/mira/edit"] = () => ({
+      status: 200,
+      body: { character: { ...character, version: 2 } },
+    });
+    await loadApp({ loggedIn: true });
+    await openCharacter("mira");
+  }
+
+  it("offers ancestry and class as dropdowns rather than free text", async () => {
+    await openDraft({ ancestry: "Elf", class: "Thief" });
+
+    expect(document.querySelector('input[name="ancestry"]')).toBeNull();
+    expect(document.querySelector('input[name="class"]')).toBeNull();
+    expect(document.querySelector('select[name="ancestry"]')).not.toBeNull();
+    expect(document.querySelector('select[name="class"]')).not.toBeNull();
+  });
+
+  it("offers the definitions the back end serves", async () => {
+    await openDraft({ ancestry: "Elf", class: "Thief" });
+
+    expect(offered("ancestry")).toEqual(["", "Dwarf", "Elf", "Human"]);
+    expect(offered("class")).toEqual(["", "Fighter", "Thief", "Wizard"]);
+  });
+
+  it("starts on the ancestry and class the character already holds", async () => {
+    await openDraft({ ancestry: "Elf", class: "Thief" });
+
+    expect(select("ancestry").value).toBe("Elf");
+    expect(select("class").value).toBe("Thief");
+  });
+
+  it("keeps an ancestry and a class it does not recognise", async () => {
+    // Characters predate these dropdowns and hold free text, and a regional
+    // class is not served at all yet (#61). Neither may be quietly replaced.
+    await openDraft({ ancestry: "Gnome", class: "Sea Wolf" });
+
+    expect(select("ancestry").value).toBe("Gnome");
+    expect(select("class").value).toBe("Sea Wolf");
+    expect(offered("class")).toContain("Fighter");
+  });
+
+  it("saves the class the player chooses", async () => {
+    await openDraft({ ancestry: "Elf", class: "Thief" });
+    select("class").value = "Wizard";
+
+    query<HTMLFormElement>("#edit-character-form").requestSubmit();
+    await settle();
+
+    const edit = calls.find((c) => c.key === "POST /api/characters/mira/edit");
+    expect((edit?.body as { gameData: Record<string, unknown> }).gameData.class).toBe("Wizard");
+  });
+
+  it("gives a character who picks Fighter the Hauler carrying bonus", async () => {
+    // gear.ts matches the Hauler rule on the stored class, lowercased. A
+    // dropdown storing exactly "Fighter" is what makes that reliable, where
+    // free text such as "Fighter (1)" silently loses the bonus.
+    await openDraft({
+      stats: { strength: 16, constitution: 14 },
+      class: "Thief",
+      gear: [],
+    });
+    expect(query("#gear-slots").textContent).toContain("/ 16 slots");
+
+    select("class").value = "Fighter";
+    select("class").dispatchEvent(new Event("input", { bubbles: true }));
+
+    expect(query("#gear-slots").textContent).toContain("/ 18 slots");
+  });
+
+  it("keeps the stored class when the definitions cannot be fetched", async () => {
+    routes["GET /api/character-options"] = () => ({ status: 500 });
+    await openDraft({ ancestry: "Elf", class: "Thief" });
+
+    expect(select("class").value).toBe("Thief");
+    expect(select("ancestry").value).toBe("Elf");
   });
 });

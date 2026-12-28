@@ -40,10 +40,15 @@ and is the same for every viewer. They are therefore registered ahead of the aut
 middleware, which answers `401` to every other route without a valid session. Neither is a KB
 gateway call: the knowledge base does not hold reference data.
 
-`GET /character-options` serves only alignments today. Ancestry and class belong here too, but only
-once campaign availability is resolved -- a definition set with no availability layer in front of it
-would offer every player a regional class from the Player's Guide. See
+`GET /character-options` serves alignments, ancestries and classes -- the values a character sheet
+offers in a dropdown. Classes are the **core four only**. The Player's Guide to the Western Reaches
+adds regional classes, but those are conditional on where a character starts and what the campaign
+has unlocked, so serving them from a definition set with no availability layer in front of it would
+offer every player a Sea Wolf. They arrive with the campaign eligibility service; see
 [app ADR 006](../app-be/adr/006-campaign-capabilities-and-unlockable-content.md).
+
+A character stores an option's `name`, which is what older free-text records already hold. The `id`
+is the stable handle for code that must recognise one particular option.
 
 Writes use explicit operations on resources.
 

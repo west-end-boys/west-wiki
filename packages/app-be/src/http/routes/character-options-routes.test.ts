@@ -48,6 +48,40 @@ describe("GET /character-options", () => {
     ]);
   });
 
+  it("offers the base rulebook's ancestries and classes", async () => {
+    const { app } = setUp();
+
+    const response = await request(app).get("/character-options");
+    const names = (list: Array<{ name: string }>) => list.map((option) => option.name);
+
+    expect(names(response.body.ancestries)).toEqual([
+      "Dwarf",
+      "Elf",
+      "Goblin",
+      "Half-Orc",
+      "Halfling",
+      "Human",
+    ]);
+    expect(names(response.body.classes)).toEqual(["Fighter", "Priest", "Thief", "Wizard"]);
+  });
+
+  it("offers no regional class to anyone", async () => {
+    // The Player's Guide classes are conditional on region and on what the
+    // campaign has unlocked. Serving them from a definition set with no
+    // availability layer would offer every player a Sea Wolf, which is what
+    // app ADR 006 forbids. They arrive with the eligibility service (#61).
+    const { app } = setUp();
+
+    const response = await request(app).get("/character-options");
+    const names = response.body.classes.map((option: { name: string }) => option.name);
+
+    expect(names).not.toContain("Warlock");
+    expect(names).not.toContain("Witch");
+    expect(names).not.toContain("Knight of St. Ydris");
+    expect(names).not.toContain("Pit Fighter");
+    expect(names).not.toContain("Sea Wolf");
+  });
+
   it("serves the same options to a member", async () => {
     const { app, campaignStore, sessionStore } = setUp();
     const { authHeader } = await loginAs(

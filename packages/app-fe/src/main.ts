@@ -5,6 +5,7 @@ import {
   type CatalogItem,
   type CharacterDetail,
   type CharacterOption,
+  type CharacterOptions,
   type CharacterSummary,
 } from "./api.js";
 
@@ -542,16 +543,29 @@ function entryFrom(item: CatalogItem, quantity: number): GearEntry {
   return entry;
 }
 
+/** The sheet fields whose values the rules close off. */
+const OPTION_FIELDS = ["ancestry", "class", "alignment"] as const;
+
+type OptionField = (typeof OPTION_FIELDS)[number];
+
+const OPTION_LISTS: Record<OptionField, (options: CharacterOptions) => readonly CharacterOption[]> =
+  {
+    ancestry: (options) => options.ancestries,
+    class: (options) => options.classes,
+    alignment: (options) => options.alignments,
+  };
+
 /**
- * The alignment dropdown's options.
+ * One dropdown's options.
  *
  * Rendered with the character's stored value before the served options arrive,
  * and again once they do. A stored value the options do not contain is kept and
- * stays selected: characters predate this dropdown and hold free text, and
- * defaulting to the first option would quietly rewrite one on the next save.
- * The empty option is always offered so the field can be left unset.
+ * stays selected: characters predate these dropdowns and hold free text, a
+ * regional class is not served at all yet (#61), and defaulting to the first
+ * option would quietly rewrite either on the next save. The empty option is
+ * always offered so a field can be left unset.
  */
-function renderAlignmentOptions(stored: string, offered: readonly CharacterOption[]): string {
+function renderOptions(stored: string, offered: readonly CharacterOption[]): string {
   const names = offered.map((option) => option.name);
   const unrecognised = stored !== "" && !names.includes(stored) ? [stored] : [];
   return ["", ...unrecognised, ...names]
@@ -564,25 +578,29 @@ function renderAlignmentOptions(stored: string, offered: readonly CharacterOptio
 }
 
 /**
- * Fill the alignment dropdown from the game system's served options.
+ * Fill the sheet's dropdowns from the game system's served definitions.
  *
  * Like the item catalog, these are reference data the sheet asks for without a
- * session, and like the catalog a failure must not cost the field: the stored
- * value is already rendered, so an unanswered request leaves the sheet showing
- * and saving exactly what the character had.
+ * session, and like the catalog a failure must not cost the fields: the stored
+ * values are already rendered, so an unanswered request leaves the sheet
+ * showing and saving exactly what the character had.
  */
-function bindAlignment(form: HTMLFormElement): void {
-  const select = form.querySelector<HTMLSelectElement>('select[name="alignment"]');
-  if (!select) return;
-  const stored = select.value;
+function bindCharacterOptions(form: HTMLFormElement): void {
+  const fields = OPTION_FIELDS.flatMap((field) => {
+    const select = form.querySelector<HTMLSelectElement>(`select[name="${field}"]`);
+    return select ? [{ field, select, stored: select.value }] : [];
+  });
+  if (fields.length === 0) return;
 
   void api
     .listCharacterOptions()
     .then((options) => {
-      select.innerHTML = renderAlignmentOptions(stored, options.alignments);
+      for (const { field, select, stored } of fields) {
+        select.innerHTML = renderOptions(stored, OPTION_LISTS[field](options));
+      }
     })
     .catch(() => {
-      /* the sheet keeps the alignment the character already had */
+      /* the sheet keeps the values the character already had */
     });
 }
 
@@ -603,7 +621,7 @@ function bindGear(form: HTMLFormElement, gameData: Record<string, unknown>): voi
   const recount = (): void => {
     const capacity = carryCapacity({
       ...gameData,
-      class: form.querySelector<HTMLInputElement>('[name="class"]')?.value ?? gameData.class,
+      class: form.querySelector<HTMLSelectElement>('[name="class"]')?.value ?? gameData.class,
       stats: Object.fromEntries(
         ABILITIES.map((ability) => [
           ability,
@@ -705,11 +723,15 @@ function renderCharacterEditor(
             </label>
             <label>
               Ancestry
-              <input name="ancestry" type="text" value="${escapeHtml(getString(data, "ancestry"))}" ${editable ? "" : "disabled"} />
+              <select name="ancestry" ${editable ? "" : "disabled"}>
+                ${renderOptions(getString(data, "ancestry"), [])}
+              </select>
             </label>
             <label>
               Class
-              <input name="class" type="text" value="${escapeHtml(getString(data, "class"))}" ${editable ? "" : "disabled"} />
+              <select name="class" ${editable ? "" : "disabled"}>
+                ${renderOptions(getString(data, "class"), [])}
+              </select>
             </label>
             <label>
               Level
@@ -726,7 +748,7 @@ function renderCharacterEditor(
             <label>
               Alignment
               <select name="alignment" ${editable ? "" : "disabled"}>
-                ${renderAlignmentOptions(getString(data, "alignment"), [])}
+                ${renderOptions(getString(data, "alignment"), [])}
               </select>
             </label>
             <label>
@@ -873,7 +895,7 @@ function renderCharacterEditor(
   const form = document.querySelector<HTMLFormElement>("#edit-character-form");
   if (form) {
     bindStatSteppers(form);
-    bindAlignment(form);
+    bindCharacterOptions(form);
     bindGear(form, character.gameData);
   }
   form?.addEventListener("submit", (event) => {

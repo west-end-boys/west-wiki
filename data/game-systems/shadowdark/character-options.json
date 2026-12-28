@@ -1,10 +1,63 @@
 {
   "gameSystem": "shadowdark",
-  "source": "Shadowdark RPG p. 27",
-  "note": "Values the rules close off, offered to the character sheet as a fixed set. Names only: these are vocabulary, not mechanics, so there is no rulebook prose to paraphrase (doc/adr/008-game-system-item-catalog.md). A character stores the name; the id is the stable handle for code that has to recognise a particular option.",
+  "source": "Shadowdark RPG pp. 16-27",
+  "note": "Values the rules close off, offered to the character sheet as a fixed set. Names only: these are vocabulary, not mechanics, so there is no rulebook prose to paraphrase (doc/adr/008-game-system-item-catalog.md). A character stores the name; the id is the stable handle for code that has to recognise a particular option. Classes are the four core ones only. The Player's Guide to the Western Reaches adds regional classes, but those are conditional on where a character starts and what the campaign has unlocked, so they belong behind the campaign eligibility service rather than in this file (doc/app-be/adr/006-campaign-capabilities-and-unlockable-content.md).",
   "alignments": [
-    { "id": "lawful", "name": "Lawful" },
-    { "id": "neutral", "name": "Neutral" },
-    { "id": "chaotic", "name": "Chaotic" }
+    {
+      "id": "lawful",
+      "name": "Lawful"
+    },
+    {
+      "id": "neutral",
+      "name": "Neutral"
+    },
+    {
+      "id": "chaotic",
+      "name": "Chaotic"
+    }
+  ],
+  "ancestries": [
+    {
+      "id": "dwarf",
+      "name": "Dwarf"
+    },
+    {
+      "id": "elf",
+      "name": "Elf"
+    },
+    {
+      "id": "goblin",
+      "name": "Goblin"
+    },
+    {
+      "id": "half-orc",
+      "name": "Half-Orc"
+    },
+    {
+      "id": "halfling",
+      "name": "Halfling"
+    },
+    {
+      "id": "human",
+      "name": "Human"
+    }
+  ],
+  "classes": [
+    {
+      "id": "fighter",
+      "name": "Fighter"
+    },
+    {
+      "id": "priest",
+      "name": "Priest"
+    },
+    {
+      "id": "thief",
+      "name": "Thief"
+    },
+    {
+      "id": "wizard",
+      "name": "Wizard"
+    }
   ]
 }
