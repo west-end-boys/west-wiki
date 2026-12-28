@@ -530,11 +530,31 @@ label small {
   line-height: 1;
 }
 
-/* Sits with the rows rather than spanning the panel like a form action. */
+/*
+ * Search and custom entry are the same control: a name the catalog knows is
+ * copied from it, anything else is added as typed. So there is no mode to
+ * choose, and no separate "custom item" button.
+ */
+.gear-add {
+  display: grid;
+  grid-template-columns: minmax(0, 9rem) minmax(0, 1fr) auto;
+  gap: 0.4rem;
+  align-items: center;
+}
+
 #add-gear {
-  justify-self: start;
-  padding: 0.35rem 0.8rem;
+  padding: 0.35rem 0.9rem;
   font-size: 0.85rem;
+}
+
+@media (max-width: 640px) {
+  .gear-add {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  #gear-category {
+    grid-column: 1 / -1;
+  }
 }
 
 /* Too narrow for five columns: the name takes a line of its own. */

@@ -2,6 +2,7 @@ import {
   ApiError,
   api,
   type CampaignView,
+  type CatalogItem,
   type CharacterDetail,
   type CharacterSummary,
 } from "./api.js";
@@ -487,6 +488,59 @@ function gearFromForm(form: HTMLFormElement): GearEntry[] {
   });
 }
 
+/** The catalog names offered to search, narrowed to one category if chosen. */
+function fillCatalogList(
+  form: HTMLFormElement,
+  catalog: readonly CatalogItem[],
+  category: string,
+): void {
+  const list = form.querySelector<HTMLElement>("#gear-catalog");
+  if (!list) return;
+  list.innerHTML = catalog
+    .filter((item) => category === "" || item.category === category)
+    .map((item) => `<option value="${escapeHtml(item.name)}"></option>`)
+    .join("");
+}
+
+/**
+ * What adding `typed` should put on the sheet.
+ *
+ * A name the catalog knows is copied from it, mechanics and reference both; a
+ * kit becomes its contents rather than one lump, because a character carries
+ * seven things, not a bundle. Anything else is a plain one-slot item, which is
+ * how a custom item is added - there is no separate mode to choose.
+ */
+function entriesFor(typed: string, catalog: readonly CatalogItem[]): GearEntry[] {
+  const name = typed.trim();
+  if (name === "") return [{ name: "", quantity: 1, slots: 1, perSlot: 1 }];
+
+  const match = catalog.find(
+    (item) => item.name.toLowerCase() === name.toLowerCase(),
+  );
+  if (!match) return [{ name, quantity: 1, slots: 1, perSlot: 1 }];
+
+  if (match.kit) {
+    return match.kit.contents.flatMap((content) => {
+      const part = catalog.find((item) => item.id === content.itemId);
+      return part ? [entryFrom(part, content.quantity)] : [];
+    });
+  }
+  return [entryFrom(match, 1)];
+}
+
+/** A catalog entry copied onto a character, self-contained per ADR 008. */
+function entryFrom(item: CatalogItem, quantity: number): GearEntry {
+  const entry: GearEntry = {
+    name: item.name,
+    quantity,
+    slots: item.slots,
+    perSlot: item.perSlot,
+    catalogId: item.id,
+  };
+  if (item.firstFree === true) entry.firstFree = true;
+  return entry;
+}
+
 /**
  * Keep "slots used / capacity" true as the sheet is edited.
  *
@@ -496,6 +550,7 @@ function gearFromForm(form: HTMLFormElement): GearEntry[] {
  * rulings bend the rules (ADR 008).
  */
 function bindGear(form: HTMLFormElement, gameData: Record<string, unknown>): void {
+  let catalog: CatalogItem[] = [];
   const rows = form.querySelector<HTMLElement>("#gear-rows");
   const readout = form.querySelector<HTMLElement>("#gear-slots");
   if (!rows || !readout) return;
@@ -531,13 +586,31 @@ function bindGear(form: HTMLFormElement, gameData: Record<string, unknown>): voi
       return;
     }
     if (target.closest("#add-gear")) {
-      rows.insertAdjacentHTML(
-        "beforeend",
-        renderGearRow({ name: "", quantity: 1, slots: 1, perSlot: 1 }, true),
-      );
+      const search = form.querySelector<HTMLInputElement>("#gear-search");
+      for (const entry of entriesFor(search?.value ?? "", catalog)) {
+        rows.insertAdjacentHTML("beforeend", renderGearRow(entry, true));
+      }
+      if (search) search.value = "";
       recount();
     }
   });
+
+  const category = form.querySelector<HTMLSelectElement>("#gear-category");
+  category?.addEventListener("change", () => fillCatalogList(form, catalog, category.value));
+
+  // The catalog is a convenience, not a prerequisite: the sheet works without
+  // it, so a failure here only costs the search list. It is also the one
+  // request that needs no session (#120).
+  void api
+    .listItems()
+    .then((loaded) => {
+      catalog = loaded.items;
+      fillCatalogList(form, catalog, category?.value ?? "");
+    })
+    .catch(() => {
+      /* the sheet still takes items typed by hand */
+    });
+
   recount();
 }
 
@@ -688,7 +761,24 @@ function renderCharacterEditor(
             <div id="gear-rows">
               ${readGear(data).map((entry) => renderGearRow(entry, editable)).join("")}
             </div>
-            ${editable ? '<button id="add-gear" class="secondary" type="button">Add item</button>' : ""}
+            ${
+              editable
+                ? `<div class="gear-add">
+                     <select id="gear-category" aria-label="Filter by category">
+                       <option value="">All categories</option>
+                       <option value="gear">Gear</option>
+                       <option value="armor">Armor</option>
+                       <option value="weapon">Weapons</option>
+                       <option value="kit">Kits</option>
+                     </select>
+                     <input id="gear-search" list="gear-catalog" type="text"
+                            placeholder="Search the catalog, or type your own"
+                            aria-label="Item to add" />
+                     <datalist id="gear-catalog"></datalist>
+                     <button id="add-gear" class="secondary" type="button">Add</button>
+                   </div>`
+                : ""
+            }
             <small>Slots is what one fills; per slot is how many share one - 20 arrows, 3 rations.</small>
           </div>
 
