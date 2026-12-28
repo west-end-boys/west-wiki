@@ -15,6 +15,30 @@ export type LocationSummary =
   | { id: string; name: string; kind: "settlement"; scale: string; regionId: string }
   | { id: string; name: string; kind: "point-of-interest"; regionId: string };
 
+/**
+ * An item type from the game system's catalog - application-owned reference
+ * data (ADR 008). `costCp` is the book's price in copper pieces and is null
+ * where the book fixes none; `costQuantity` is how many units that price buys,
+ * and `perSlot` how many share one gear slot.
+ */
+export interface CatalogItem {
+  id: string;
+  name: string;
+  category: "gear" | "armor" | "weapon" | "kit";
+  costCp: number | null;
+  costQuantity: number;
+  slots: number;
+  perSlot: number;
+  firstFree?: boolean;
+  description: string;
+}
+
+export interface ItemCatalog {
+  gameSystem: string;
+  source: string;
+  items: CatalogItem[];
+}
+
 export interface RegionSummary {
   id: string;
   name: string;
@@ -122,6 +146,14 @@ export const api = {
   /** Where a new character may start: campaign configuration (ADR 005). */
   listStartingLocations(sessionId: string): Promise<LocationSummary[]> {
     return request<LocationSummary[]>("/locations?startingLocation=true", {}, sessionId);
+  },
+
+  /**
+   * The game system's item catalog. Takes no session: it is public rulebook
+   * reference data, and the sheet may want it before anyone has logged in.
+   */
+  listItems(): Promise<ItemCatalog> {
+    return request<ItemCatalog>("/items", {});
   },
 
   listRegions(sessionId: string): Promise<RegionSummary[]> {

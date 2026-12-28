@@ -101,3 +101,35 @@ describe("api", () => {
     });
   });
 });
+
+describe("api.listItems", () => {
+  it("asks for the item catalog", async () => {
+    const stub = answerWith(200, { gameSystem: "shadowdark", source: "x", items: [] });
+
+    await api.listItems();
+
+    expect(firstCall(stub).url).toContain("/items");
+  });
+
+  it("sends no session, because the catalog needs none", async () => {
+    // The catalog is public rulebook data. Sending a session would imply it is
+    // viewer-dependent, and a character sheet may need it before login.
+    const stub = answerWith(200, { gameSystem: "shadowdark", source: "x", items: [] });
+
+    await api.listItems();
+
+    expect(firstCall(stub).headers.has("Authorization")).toBe(false);
+  });
+
+  it("returns the catalog's items", async () => {
+    answerWith(200, {
+      gameSystem: "shadowdark",
+      source: "x",
+      items: [{ id: "torch", name: "Torch", category: "gear", slots: 1, perSlot: 1 }],
+    });
+
+    const catalog = await api.listItems();
+
+    expect(catalog.items.map((item) => item.id)).toEqual(["torch"]);
+  });
+});

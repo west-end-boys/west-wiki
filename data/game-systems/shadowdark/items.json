@@ -1,0 +1,587 @@
+{
+  "gameSystem": "shadowdark",
+  "source": "Shadowdark RPG pp. 33-37",
+  "note": "Mechanics only. Descriptions are written in our own words, never the rulebook's prose (doc/adr/008-game-system-item-catalog.md). costCp is the book's listed price in copper pieces, costQuantity how many units that price buys, and perSlot how many units share one gear slot. A null costCp means the book gives no fixed price.",
+  "items": [
+    {
+      "id": "arrows",
+      "name": "Arrows",
+      "category": "gear",
+      "costCp": 100,
+      "costQuantity": 20,
+      "slots": 1,
+      "perSlot": 20,
+      "description": "Ammunition for a shortbow or longbow."
+    },
+    {
+      "id": "backpack",
+      "name": "Backpack",
+      "category": "gear",
+      "costCp": 200,
+      "costQuantity": 1,
+      "slots": 1,
+      "perSlot": 1,
+      "firstFree": true,
+      "description": "Carries everything else. The first one costs no slot."
+    },
+    {
+      "id": "caltrops",
+      "name": "Caltrops",
+      "category": "gear",
+      "costCp": 50,
+      "costQuantity": 1,
+      "slots": 1,
+      "perSlot": 1,
+      "description": "A bag of iron spikes. Stepping on them costs 1 damage and halves speed for 10 rounds."
+    },
+    {
+      "id": "crossbow-bolts",
+      "name": "Crossbow bolts",
+      "category": "gear",
+      "costCp": 100,
+      "costQuantity": 20,
+      "slots": 1,
+      "perSlot": 20,
+      "description": "Ammunition for a crossbow."
+    },
+    {
+      "id": "crowbar",
+      "name": "Crowbar",
+      "category": "gear",
+      "costCp": 50,
+      "costQuantity": 1,
+      "slots": 1,
+      "perSlot": 1,
+      "description": "Advantage on checks to lever open something stuck."
+    },
+    {
+      "id": "flask",
+      "name": "Flask or bottle",
+      "category": "gear",
+      "costCp": 30,
+      "costQuantity": 1,
+      "slots": 1,
+      "perSlot": 1,
+      "description": "Glass, holding a single draught."
+    },
+    {
+      "id": "flint-and-steel",
+      "name": "Flint and steel",
+      "category": "gear",
+      "costCp": 50,
+      "costQuantity": 1,
+      "slots": 1,
+      "perSlot": 1,
+      "description": "Routine attempts to light a fire always succeed."
+    },
+    {
+      "id": "gem",
+      "name": "Gem",
+      "category": "gear",
+      "costCp": null,
+      "costQuantity": 1,
+      "slots": 1,
+      "perSlot": 10,
+      "description": "Valuable, and small enough that ten share a slot. Worth varies."
+    },
+    {
+      "id": "grappling-hook",
+      "name": "Grappling hook",
+      "category": "gear",
+      "costCp": 100,
+      "costQuantity": 1,
+      "slots": 1,
+      "perSlot": 1,
+      "description": "A three-tined anchor for a rope."
+    },
+    {
+      "id": "iron-spikes",
+      "name": "Iron spikes",
+      "category": "gear",
+      "costCp": 100,
+      "costQuantity": 10,
+      "slots": 1,
+      "perSlot": 10,
+      "description": "Threaded for rope, and driven in with whatever is to hand."
+    },
+    {
+      "id": "lantern",
+      "name": "Lantern",
+      "category": "gear",
+      "costCp": 500,
+      "costQuantity": 1,
+      "slots": 1,
+      "perSlot": 1,
+      "description": "Burns oil, lights a double-near radius, and shutters to hide the light."
+    },
+    {
+      "id": "mirror",
+      "name": "Mirror",
+      "category": "gear",
+      "costCp": 1000,
+      "costQuantity": 1,
+      "slots": 1,
+      "perSlot": 1,
+      "description": "Small and polished."
+    },
+    {
+      "id": "oil-flask",
+      "name": "Oil, flask",
+      "category": "gear",
+      "costCp": 50,
+      "costQuantity": 1,
+      "slots": 1,
+      "perSlot": 1,
+      "description": "An hour of lantern fuel, or a close-area fire for 4 rounds at 1d4 damage."
+    },
+    {
+      "id": "pole",
+      "name": "Pole",
+      "category": "gear",
+      "costCp": 50,
+      "costQuantity": 1,
+      "slots": 1,
+      "perSlot": 1,
+      "description": "Ten feet of wood."
+    },
+    {
+      "id": "rations",
+      "name": "Rations",
+      "category": "gear",
+      "costCp": 50,
+      "costQuantity": 3,
+      "slots": 1,
+      "perSlot": 3,
+      "description": "A day's food and water for one person."
+    },
+    {
+      "id": "rope",
+      "name": "Rope, 60'",
+      "category": "gear",
+      "costCp": 100,
+      "costQuantity": 1,
+      "slots": 1,
+      "perSlot": 1,
+      "description": "Sixty feet of hemp."
+    },
+    {
+      "id": "torch",
+      "name": "Torch",
+      "category": "gear",
+      "costCp": 50,
+      "costQuantity": 1,
+      "slots": 1,
+      "perSlot": 1,
+      "description": "Burns an hour, lighting a near radius."
+    },
+    {
+      "id": "leather-armor",
+      "name": "Leather armor",
+      "category": "armor",
+      "costCp": 1000,
+      "costQuantity": 1,
+      "slots": 1,
+      "perSlot": 1,
+      "armor": {
+        "ac": 11,
+        "addsDexModifier": true,
+        "properties": []
+      },
+      "description": "Light enough to keep your full Dexterity."
+    },
+    {
+      "id": "chainmail",
+      "name": "Chainmail",
+      "category": "armor",
+      "costCp": 6000,
+      "costQuantity": 1,
+      "slots": 2,
+      "perSlot": 1,
+      "armor": {
+        "ac": 13,
+        "addsDexModifier": true,
+        "properties": [
+          "disadvantage-stealth",
+          "disadvantage-swim"
+        ]
+      },
+      "description": "Heavier mail. Awkward to sneak or swim in."
+    },
+    {
+      "id": "plate-mail",
+      "name": "Plate mail",
+      "category": "armor",
+      "costCp": 13000,
+      "costQuantity": 1,
+      "slots": 3,
+      "perSlot": 1,
+      "armor": {
+        "ac": 15,
+        "addsDexModifier": false,
+        "properties": [
+          "disadvantage-stealth",
+          "no-swim"
+        ]
+      },
+      "description": "Full plate. Dexterity no longer helps, and you cannot swim in it."
+    },
+    {
+      "id": "shield",
+      "name": "Shield",
+      "category": "armor",
+      "costCp": 1000,
+      "costQuantity": 1,
+      "slots": 1,
+      "perSlot": 1,
+      "armor": {
+        "acBonus": 2,
+        "addsDexModifier": false,
+        "properties": [
+          "occupies-one-hand"
+        ]
+      },
+      "description": "Adds 2 to armor class, at the cost of a hand."
+    },
+    {
+      "id": "bastard-sword",
+      "name": "Bastard sword",
+      "category": "weapon",
+      "costCp": 1000,
+      "costQuantity": 1,
+      "slots": 2,
+      "perSlot": 1,
+      "weapon": {
+        "kind": "melee",
+        "ranges": [
+          "close"
+        ],
+        "damage": "1d8",
+        "versatileDamage": "1d10",
+        "properties": [
+          "versatile"
+        ]
+      },
+      "description": "A long blade usable in one hand or two."
+    },
+    {
+      "id": "club",
+      "name": "Club",
+      "category": "weapon",
+      "costCp": 5,
+      "costQuantity": 1,
+      "slots": 1,
+      "perSlot": 1,
+      "weapon": {
+        "kind": "melee",
+        "ranges": [
+          "close"
+        ],
+        "damage": "1d4",
+        "properties": []
+      },
+      "description": "A heavy stick."
+    },
+    {
+      "id": "crossbow",
+      "name": "Crossbow",
+      "category": "weapon",
+      "costCp": 800,
+      "costQuantity": 1,
+      "slots": 1,
+      "perSlot": 1,
+      "weapon": {
+        "kind": "ranged",
+        "ranges": [
+          "far"
+        ],
+        "damage": "1d6",
+        "properties": [
+          "two-handed",
+          "loading"
+        ]
+      },
+      "description": "Hits hard at distance, but you must stand still to reload."
+    },
+    {
+      "id": "dagger",
+      "name": "Dagger",
+      "category": "weapon",
+      "costCp": 100,
+      "costQuantity": 1,
+      "slots": 1,
+      "perSlot": 1,
+      "weapon": {
+        "kind": "melee-or-ranged",
+        "ranges": [
+          "close",
+          "near"
+        ],
+        "damage": "1d4",
+        "properties": [
+          "finesse",
+          "thrown"
+        ]
+      },
+      "description": "Short, quick, and throwable."
+    },
+    {
+      "id": "greataxe",
+      "name": "Greataxe",
+      "category": "weapon",
+      "costCp": 1000,
+      "costQuantity": 1,
+      "slots": 2,
+      "perSlot": 1,
+      "weapon": {
+        "kind": "melee",
+        "ranges": [
+          "close"
+        ],
+        "damage": "1d8",
+        "versatileDamage": "1d10",
+        "properties": [
+          "versatile"
+        ]
+      },
+      "description": "A heavy axe, better swung two-handed."
+    },
+    {
+      "id": "greatsword",
+      "name": "Greatsword",
+      "category": "weapon",
+      "costCp": 1200,
+      "costQuantity": 1,
+      "slots": 2,
+      "perSlot": 1,
+      "weapon": {
+        "kind": "melee",
+        "ranges": [
+          "close"
+        ],
+        "damage": "1d12",
+        "properties": [
+          "two-handed"
+        ]
+      },
+      "description": "The biggest blade you can carry."
+    },
+    {
+      "id": "javelin",
+      "name": "Javelin",
+      "category": "weapon",
+      "costCp": 50,
+      "costQuantity": 1,
+      "slots": 1,
+      "perSlot": 1,
+      "weapon": {
+        "kind": "melee-or-ranged",
+        "ranges": [
+          "close",
+          "far"
+        ],
+        "damage": "1d4",
+        "properties": [
+          "thrown"
+        ]
+      },
+      "description": "A throwing spear."
+    },
+    {
+      "id": "longbow",
+      "name": "Longbow",
+      "category": "weapon",
+      "costCp": 800,
+      "costQuantity": 1,
+      "slots": 1,
+      "perSlot": 1,
+      "weapon": {
+        "kind": "ranged",
+        "ranges": [
+          "far"
+        ],
+        "damage": "1d8",
+        "properties": [
+          "two-handed"
+        ]
+      },
+      "description": "Reaches far targets."
+    },
+    {
+      "id": "longsword",
+      "name": "Longsword",
+      "category": "weapon",
+      "costCp": 900,
+      "costQuantity": 1,
+      "slots": 1,
+      "perSlot": 1,
+      "weapon": {
+        "kind": "melee",
+        "ranges": [
+          "close"
+        ],
+        "damage": "1d8",
+        "properties": []
+      },
+      "description": "A soldier's blade."
+    },
+    {
+      "id": "mace",
+      "name": "Mace",
+      "category": "weapon",
+      "costCp": 500,
+      "costQuantity": 1,
+      "slots": 1,
+      "perSlot": 1,
+      "weapon": {
+        "kind": "melee",
+        "ranges": [
+          "close"
+        ],
+        "damage": "1d6",
+        "properties": []
+      },
+      "description": "A weighted head on a haft."
+    },
+    {
+      "id": "shortbow",
+      "name": "Shortbow",
+      "category": "weapon",
+      "costCp": 600,
+      "costQuantity": 1,
+      "slots": 1,
+      "perSlot": 1,
+      "weapon": {
+        "kind": "ranged",
+        "ranges": [
+          "far"
+        ],
+        "damage": "1d4",
+        "properties": [
+          "two-handed"
+        ]
+      },
+      "description": "Lighter than a longbow, and weaker."
+    },
+    {
+      "id": "shortsword",
+      "name": "Shortsword",
+      "category": "weapon",
+      "costCp": 700,
+      "costQuantity": 1,
+      "slots": 1,
+      "perSlot": 1,
+      "weapon": {
+        "kind": "melee",
+        "ranges": [
+          "close"
+        ],
+        "damage": "1d6",
+        "properties": []
+      },
+      "description": "A short, straight blade."
+    },
+    {
+      "id": "spear",
+      "name": "Spear",
+      "category": "weapon",
+      "costCp": 50,
+      "costQuantity": 1,
+      "slots": 1,
+      "perSlot": 1,
+      "weapon": {
+        "kind": "melee-or-ranged",
+        "ranges": [
+          "close",
+          "near"
+        ],
+        "damage": "1d6",
+        "properties": [
+          "thrown"
+        ]
+      },
+      "description": "Keeps an enemy at arm's length, or further."
+    },
+    {
+      "id": "staff",
+      "name": "Staff",
+      "category": "weapon",
+      "costCp": 50,
+      "costQuantity": 1,
+      "slots": 1,
+      "perSlot": 1,
+      "weapon": {
+        "kind": "melee",
+        "ranges": [
+          "close"
+        ],
+        "damage": "1d4",
+        "properties": [
+          "two-handed"
+        ]
+      },
+      "description": "A stout length of wood."
+    },
+    {
+      "id": "warhammer",
+      "name": "Warhammer",
+      "category": "weapon",
+      "costCp": 1000,
+      "costQuantity": 1,
+      "slots": 1,
+      "perSlot": 1,
+      "weapon": {
+        "kind": "melee",
+        "ranges": [
+          "close"
+        ],
+        "damage": "1d10",
+        "properties": [
+          "two-handed"
+        ]
+      },
+      "description": "A heavy hammer, swung with both hands."
+    },
+    {
+      "id": "crawling-kit",
+      "name": "Crawling kit",
+      "category": "kit",
+      "costCp": 700,
+      "costQuantity": 1,
+      "slots": 7,
+      "perSlot": 1,
+      "kit": {
+        "contents": [
+          {
+            "itemId": "backpack",
+            "quantity": 1
+          },
+          {
+            "itemId": "flint-and-steel",
+            "quantity": 1
+          },
+          {
+            "itemId": "torch",
+            "quantity": 2
+          },
+          {
+            "itemId": "rations",
+            "quantity": 3
+          },
+          {
+            "itemId": "iron-spikes",
+            "quantity": 10
+          },
+          {
+            "itemId": "grappling-hook",
+            "quantity": 1
+          },
+          {
+            "itemId": "rope",
+            "quantity": 1
+          }
+        ]
+      },
+      "description": "The standard dungeoneer's bundle, bought as one purchase."
+    }
+  ]
+}

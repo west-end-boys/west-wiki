@@ -28,7 +28,15 @@ GET /campaign
 GET /characters
 GET /characters/{characterId}
 GET /locations
+GET /items
 ```
+
+`GET /items` is the one read that takes **no session**. It serves the game system's item catalog --
+what a torch costs, how many arrows share a gear slot -- which is application-owned reference data
+rather than world state ([ADR 008](../adr/008-game-system-item-catalog.md)), holds nothing private,
+and is the same for every viewer. It is therefore registered ahead of the authentication
+middleware, which answers `401` to every other route without a valid session. It is also not a KB
+gateway call: the knowledge base does not hold the catalog.
 
 Writes use explicit operations on resources.
 
