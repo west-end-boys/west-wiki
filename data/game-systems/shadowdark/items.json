@@ -72,7 +72,7 @@
       "costQuantity": 1,
       "slots": 1,
       "perSlot": 1,
-      "description": "Routine attempts to light a fire always succeed."
+      "description": "No check needed to light a fire in ordinary conditions."
     },
     {
       "id": "gem",
