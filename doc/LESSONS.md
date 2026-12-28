@@ -27,7 +27,8 @@ Patterns specific to this codebase, architecture, or domain that would not gener
 
 | Date | Description | Applied? |
 |------|-------------|----------|
-| | | |
+| 2026-12-27 | **Render the front end and look at it before closing a task.** `packages/app-fe` builds hand-written DOM strings and tests them in jsdom, which asserts structure and never layout or computed style. Three tasks running have shipped a defect that every test passed and a glance caught: the stat stepper firing no `input` event (#116), the gear table squeezed to half width (#121), and `select` styled nowhere so a new dropdown rendered with browser defaults (#133). Dump the rendered page with the real `styles.css` and screenshot it. | Yes — practice, applied from #133 |
+| 2026-12-27 | **`createMergePatch` omits unchanged fields, so a test that a value is saved must change it first.** `handleEditDraft` sends `createMergePatch(character.gameData, gameData)`, so an untouched field is simply absent from the request and the stored value survives untouched. Asserting `patch.someField === "the old value"` after submitting an unedited form always fails. To pin that a field is *not* rewritten, assert the patch has no such key; to pin that it *is* saved, change it, then assert. Cost two wrong assertions in #121 and two more in #133. | Yes — in test comments at both sites |
 
 ---
 
