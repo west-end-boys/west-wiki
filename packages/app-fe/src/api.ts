@@ -21,6 +21,12 @@ export type LocationSummary =
  * where the book fixes none; `costQuantity` is how many units that price buys,
  * and `perSlot` how many share one gear slot.
  */
+/** What a kit holds. Quantities are of the referenced item's own units. */
+export interface KitContent {
+  itemId: string;
+  quantity: number;
+}
+
 export interface CatalogItem {
   id: string;
   name: string;
@@ -30,6 +36,8 @@ export interface CatalogItem {
   slots: number;
   perSlot: number;
   firstFree?: boolean;
+  /** Present on a kit: adding one adds each of these rather than the bundle. */
+  kit?: { contents: KitContent[] };
   description: string;
 }
 

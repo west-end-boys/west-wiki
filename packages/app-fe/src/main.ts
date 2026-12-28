@@ -2,9 +2,19 @@ import {
   ApiError,
   api,
   type CampaignView,
+  type CatalogItem,
   type CharacterDetail,
   type CharacterSummary,
 } from "./api.js";
+
+import {
+  ABILITIES,
+  abilityScore,
+  carryCapacity,
+  readGear,
+  slotsUsed,
+  type GearEntry,
+} from "./gear.js";
 
 const SESSION_KEY = "west-wiki.session-id";
 const MIN_ABILITY_SCORE = 1;
@@ -424,12 +434,184 @@ function bindStatSteppers(form: HTMLFormElement): void {
     if (!button || !input) return;
     const stepped = (Number(input.value) || MIN_ABILITY_SCORE) + Number(button.dataset.statStep);
     input.value = String(Math.min(MAX_ABILITY_SCORE, Math.max(MIN_ABILITY_SCORE, stepped)));
-    refreshStatModifier(form, input);
+    // Setting .value fires nothing, so anything else watching the form - the
+    // carrying-capacity readout, for one - would show a stale number until the
+    // next keystroke. Announce the change rather than updating one listener by
+    // hand.
+    input.dispatchEvent(new Event("input", { bubbles: true }));
   });
   form.addEventListener("input", (event) => {
     const input = event.target as HTMLInputElement;
     if (input.dataset.stat !== undefined) refreshStatModifier(form, input);
   });
+}
+
+/**
+ * One carried item. Repeated field names let FormData read the list back with
+ * getAll, so the rows need no index and removing one leaves no gap. The hidden
+ * fields carry what the player does not edit: where the item came from, and
+ * whether the first costs no slot.
+ */
+function renderGearRow(entry: GearEntry, editable: boolean): string {
+  const off = editable ? "" : "disabled";
+  return `
+    <div class="gear-row" data-gear-row>
+      <input name="gearName" type="text" value="${escapeHtml(entry.name)}" placeholder="Item" aria-label="Item name" ${off} />
+      <input name="gearQuantity" type="number" min="0" value="${entry.quantity}" aria-label="Quantity" ${off} />
+      <input name="gearSlots" type="number" min="0" value="${entry.slots}" aria-label="Slots each" ${off} />
+      <input name="gearPerSlot" type="number" min="1" value="${entry.perSlot}" aria-label="How many share a slot" ${off} />
+      <input name="gearCatalogId" type="hidden" value="${escapeHtml(entry.catalogId ?? "")}" />
+      <input name="gearFirstFree" type="hidden" value="${entry.firstFree === true ? "true" : ""}" />
+      ${editable ? '<button class="gear-remove secondary" type="button" data-gear-remove aria-label="Remove item">\u00d7</button>' : ""}
+    </div>
+  `;
+}
+
+/** The gear rows as entries, in the order they appear. */
+function gearFromForm(form: HTMLFormElement): GearEntry[] {
+  return Array.from(form.querySelectorAll<HTMLElement>("[data-gear-row]")).flatMap((row) => {
+    const field = (name: string) =>
+      row.querySelector<HTMLInputElement>(`[name="${name}"]`)?.value ?? "";
+    const name = field("gearName").trim();
+    if (name === "") return [];
+
+    const entry: GearEntry = {
+      name,
+      quantity: Number(field("gearQuantity")) || 0,
+      slots: Number(field("gearSlots")) || 0,
+      perSlot: Number(field("gearPerSlot")) || 1,
+    };
+    if (field("gearFirstFree") === "true") entry.firstFree = true;
+    const catalogId = field("gearCatalogId");
+    if (catalogId !== "") entry.catalogId = catalogId;
+    return [entry];
+  });
+}
+
+/** The catalog names offered to search, narrowed to one category if chosen. */
+function fillCatalogList(
+  form: HTMLFormElement,
+  catalog: readonly CatalogItem[],
+  category: string,
+): void {
+  const list = form.querySelector<HTMLElement>("#gear-catalog");
+  if (!list) return;
+  list.innerHTML = catalog
+    .filter((item) => category === "" || item.category === category)
+    .map((item) => `<option value="${escapeHtml(item.name)}"></option>`)
+    .join("");
+}
+
+/**
+ * What adding `typed` should put on the sheet.
+ *
+ * A name the catalog knows is copied from it, mechanics and reference both; a
+ * kit becomes its contents rather than one lump, because a character carries
+ * seven things, not a bundle. Anything else is a plain one-slot item, which is
+ * how a custom item is added - there is no separate mode to choose.
+ */
+function entriesFor(typed: string, catalog: readonly CatalogItem[]): GearEntry[] {
+  const name = typed.trim();
+  if (name === "") return [{ name: "", quantity: 1, slots: 1, perSlot: 1 }];
+
+  const match = catalog.find(
+    (item) => item.name.toLowerCase() === name.toLowerCase(),
+  );
+  if (!match) return [{ name, quantity: 1, slots: 1, perSlot: 1 }];
+
+  if (match.kit) {
+    return match.kit.contents.flatMap((content) => {
+      const part = catalog.find((item) => item.id === content.itemId);
+      return part ? [entryFrom(part, content.quantity)] : [];
+    });
+  }
+  return [entryFrom(match, 1)];
+}
+
+/** A catalog entry copied onto a character, self-contained per ADR 008. */
+function entryFrom(item: CatalogItem, quantity: number): GearEntry {
+  const entry: GearEntry = {
+    name: item.name,
+    quantity,
+    slots: item.slots,
+    perSlot: item.perSlot,
+    catalogId: item.id,
+  };
+  if (item.firstFree === true) entry.firstFree = true;
+  return entry;
+}
+
+/**
+ * Keep "slots used / capacity" true as the sheet is edited.
+ *
+ * Capacity depends on Strength, Constitution and class, which are edited on
+ * the same form, so this listens to the whole form rather than to the gear
+ * rows alone. Over capacity is marked, never blocked: magic items and GM
+ * rulings bend the rules (ADR 008).
+ */
+function bindGear(form: HTMLFormElement, gameData: Record<string, unknown>): void {
+  let catalog: CatalogItem[] = [];
+  const rows = form.querySelector<HTMLElement>("#gear-rows");
+  const readout = form.querySelector<HTMLElement>("#gear-slots");
+  if (!rows || !readout) return;
+
+  const recount = (): void => {
+    const capacity = carryCapacity({
+      ...gameData,
+      class: form.querySelector<HTMLInputElement>('[name="class"]')?.value ?? gameData.class,
+      stats: Object.fromEntries(
+        ABILITIES.map((ability) => [
+          ability,
+          Number(form.querySelector<HTMLInputElement>(`[name="${ability}"]`)?.value) || 0,
+        ]),
+      ),
+    });
+    const used = slotsUsed(gearFromForm(form), {
+      coins: {
+        gp: Number(form.querySelector<HTMLInputElement>('[name="gp"]')?.value) || 0,
+        sp: Number(form.querySelector<HTMLInputElement>('[name="sp"]')?.value) || 0,
+        cp: Number(form.querySelector<HTMLInputElement>('[name="cp"]')?.value) || 0,
+      },
+    });
+    readout.textContent = `${used} / ${capacity} slots`;
+    readout.classList.toggle("over-capacity", used > capacity);
+  };
+
+  form.addEventListener("input", recount);
+  form.addEventListener("click", (event) => {
+    const target = event.target as Element;
+    if (target.closest("[data-gear-remove]")) {
+      target.closest("[data-gear-row]")?.remove();
+      recount();
+      return;
+    }
+    if (target.closest("#add-gear")) {
+      const search = form.querySelector<HTMLInputElement>("#gear-search");
+      for (const entry of entriesFor(search?.value ?? "", catalog)) {
+        rows.insertAdjacentHTML("beforeend", renderGearRow(entry, true));
+      }
+      if (search) search.value = "";
+      recount();
+    }
+  });
+
+  const category = form.querySelector<HTMLSelectElement>("#gear-category");
+  category?.addEventListener("change", () => fillCatalogList(form, catalog, category.value));
+
+  // The catalog is a convenience, not a prerequisite: the sheet works without
+  // it, so a failure here only costs the search list. It is also the one
+  // request that needs no session (#120).
+  void api
+    .listItems()
+    .then((loaded) => {
+      catalog = loaded.items;
+      fillCatalogList(form, catalog, category?.value ?? "");
+    })
+    .catch(() => {
+      /* the sheet still takes items typed by hand */
+    });
+
+  recount();
 }
 
 function refreshStatModifier(form: HTMLFormElement, input: HTMLInputElement): void {
@@ -445,7 +627,6 @@ function renderCharacterEditor(
 ): void {
   const editable = character.lifecycleStatus === "DRAFT";
   const data = character.gameData;
-  const stats = getRecord(data, "stats");
   const hp = getRecord(data, "hp");
   const coins = getRecord(data, "coins");
 
@@ -515,12 +696,14 @@ function renderCharacterEditor(
         <section class="sheet-section panel">
           <p class="eyebrow">Core mechanics</p>
           <div class="stats-grid">
-            ${renderStatInput("str", "STR", getNumber(stats, "str", 10), editable)}
-            ${renderStatInput("dex", "DEX", getNumber(stats, "dex", 10), editable)}
-            ${renderStatInput("con", "CON", getNumber(stats, "con", 10), editable)}
-            ${renderStatInput("int", "INT", getNumber(stats, "int", 10), editable)}
-            ${renderStatInput("wis", "WIS", getNumber(stats, "wis", 10), editable)}
-            ${renderStatInput("cha", "CHA", getNumber(stats, "cha", 10), editable)}
+            ${ABILITIES.map((ability) =>
+              renderStatInput(
+                ability,
+                ability.slice(0, 3).toUpperCase(),
+                abilityScore(data, ability) ?? 10,
+                editable,
+              ),
+            ).join("")}
           </div>
 
           <div class="combat-grid">
@@ -567,18 +750,43 @@ function renderCharacterEditor(
             <label>CP<input name="cp" type="number" min="0" value="${getNumber(coins, "cp", 0)}" ${editable ? "" : "disabled"} /></label>
           </div>
 
-          <div class="two-column">
-            <label>
-              Gear
-              <textarea name="gear" rows="10" ${editable ? "" : "disabled"}>${escapeHtml(getStringArray(data, "gear").join("\n"))}</textarea>
-              <small>One carried item per line.</small>
-            </label>
-            <label>
-              Free to carry
-              <textarea name="freeToCarry" rows="10" ${editable ? "" : "disabled"}>${escapeHtml(getStringArray(data, "freeToCarry").join("\n"))}</textarea>
-              <small>Backpack, holy symbol, coin bag, and similar items.</small>
-            </label>
+          <div class="gear-field">
+            <div class="gear-header">
+              <span>Gear</span>
+              <span id="gear-slots" class="gear-slots"></span>
+            </div>
+            <div class="gear-row gear-column-headers" aria-hidden="true">
+              <span>Item</span><span>Qty</span><span>Slots</span><span>Per slot</span><span></span>
+            </div>
+            <div id="gear-rows">
+              ${readGear(data).map((entry) => renderGearRow(entry, editable)).join("")}
+            </div>
+            ${
+              editable
+                ? `<div class="gear-add">
+                     <select id="gear-category" aria-label="Filter by category">
+                       <option value="">All categories</option>
+                       <option value="gear">Gear</option>
+                       <option value="armor">Armor</option>
+                       <option value="weapon">Weapons</option>
+                       <option value="kit">Kits</option>
+                     </select>
+                     <input id="gear-search" list="gear-catalog" type="text"
+                            placeholder="Search the catalog, or type your own"
+                            aria-label="Item to add" />
+                     <datalist id="gear-catalog"></datalist>
+                     <button id="add-gear" class="secondary" type="button">Add</button>
+                   </div>`
+                : ""
+            }
+            <small>Slots is what one fills; per slot is how many share one - 20 arrows, 3 rations.</small>
           </div>
+
+          <label>
+            Free to carry
+            <textarea name="freeToCarry" rows="4" ${editable ? "" : "disabled"}>${escapeHtml(getStringArray(data, "freeToCarry").join("\n"))}</textarea>
+            <small>Holy symbol, coin pouch, and anything else the GM is not counting.</small>
+          </label>
         </section>
 
         <details class="panel advanced-panel">
@@ -616,7 +824,10 @@ function renderCharacterEditor(
   });
 
   const form = document.querySelector<HTMLFormElement>("#edit-character-form");
-  if (form) bindStatSteppers(form);
+  if (form) {
+    bindStatSteppers(form);
+    bindGear(form, character.gameData);
+  }
   form?.addEventListener("submit", (event) => {
     event.preventDefault();
     void handleEditDraft(sessionId, character, form);
@@ -797,15 +1008,14 @@ async function handleEditDraft(
       alignment: formString(values, "alignment"),
       background: formString(values, "background"),
       deity: formString(values, "deity"),
-      stats: {
-        ...getRecord(raw, "stats"),
-        str: formNumber(values, "str"),
-        dex: formNumber(values, "dex"),
-        con: formNumber(values, "con"),
-        int: formNumber(values, "int"),
-        wis: formNumber(values, "wis"),
-        cha: formNumber(values, "cha"),
-      },
+      // No spread of the stored stats, unlike the sections below. The six
+      // abilities are all `stats` holds, so there is no unknown field to
+      // preserve - and leaving the old keys in is what let `str`, `STR` and
+      // `strength` accumulate (#131). Omitting them makes createMergePatch
+      // emit `null` for each, so saving a character corrects it.
+      stats: Object.fromEntries(
+        ABILITIES.map((ability) => [ability, formNumber(values, ability)]),
+      ),
       hp: {
         ...getRecord(raw, "hp"),
         current: formNumber(values, "hpCurrent"),
@@ -821,7 +1031,7 @@ async function handleEditDraft(
         sp: formNumber(values, "sp"),
         cp: formNumber(values, "cp"),
       },
-      gear: splitLines(formString(values, "gear")),
+      gear: gearFromForm(form),
       freeToCarry: splitLines(formString(values, "freeToCarry")),
     };
 

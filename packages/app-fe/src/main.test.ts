@@ -158,8 +158,8 @@ describe("stepping an ability score", () => {
     step("Increase STR");
     step("Increase STR");
 
-    expect(scoreInput("str").value).toBe("12");
-    expect(modifier("str")).toBe("+1");
+    expect(scoreInput("strength").value).toBe("12");
+    expect(modifier("strength")).toBe("+1");
   });
 
   it("lowers a score with −", async () => {
@@ -168,31 +168,31 @@ describe("stepping an ability score", () => {
 
     step("Decrease DEX");
 
-    expect(scoreInput("dex").value).toBe("9");
-    expect(modifier("dex")).toBe("-1");
+    expect(scoreInput("dexterity").value).toBe("9");
+    expect(modifier("dexterity")).toBe("-1");
   });
 
   it("keeps a score within its range", async () => {
     await loadApp({ loggedIn: true });
     await openCharacter("mira");
-    scoreInput("con").value = "20";
-    scoreInput("wis").value = "1";
+    scoreInput("constitution").value = "20";
+    scoreInput("wisdom").value = "1";
 
     step("Increase CON");
     step("Decrease WIS");
 
-    expect(scoreInput("con").value).toBe("20");
-    expect(scoreInput("wis").value).toBe("1");
+    expect(scoreInput("constitution").value).toBe("20");
+    expect(scoreInput("wisdom").value).toBe("1");
   });
 
   it("updates the modifier when a score is typed", async () => {
     await loadApp({ loggedIn: true });
     await openCharacter("mira");
 
-    scoreInput("int").value = "16";
-    scoreInput("int").dispatchEvent(new Event("input", { bubbles: true }));
+    scoreInput("intelligence").value = "16";
+    scoreInput("intelligence").dispatchEvent(new Event("input", { bubbles: true }));
 
-    expect(modifier("int")).toBe("+3");
+    expect(modifier("intelligence")).toBe("+3");
   });
 
   it("saves the stepped score with the draft", async () => {
@@ -205,7 +205,51 @@ describe("stepping an ability score", () => {
     await settle();
 
     const edit = calls.find((c) => c.key === "POST /api/characters/mira/edit");
-    expect(edit?.body).toMatchObject({ gameData: { stats: { cha: 11 } } });
+    expect(edit?.body).toMatchObject({ gameData: { stats: { charisma: 11 } } });
+  });
+
+  it("clears the old ability-score keys when a character is saved", async () => {
+    // #131: three spellings accumulated, because `stats` was spread back into
+    // the patch. Saving must now emit null for each old key, which is how
+    // merge patch deletes - so a character is corrected simply by being saved.
+    const legacy = {
+      ...MIRA,
+      gameData: { stats: { str: 14, dex: 10, CON: 11, intelligence: 9 } },
+    };
+    routes["GET /api/characters/mira"] = () => ({ status: 200, body: legacy });
+    routes["POST /api/characters/mira/edit"] = () => ({
+      status: 200,
+      body: { character: { ...legacy, version: 2 } },
+    });
+    await loadApp({ loggedIn: true });
+    await openCharacter("mira");
+
+    query<HTMLFormElement>("#edit-character-form").requestSubmit();
+    await settle();
+
+    const edit = calls.find((c) => c.key === "POST /api/characters/mira/edit");
+    const stats = (edit?.body as { gameData: { stats: Record<string, unknown> } }).gameData.stats;
+
+    expect(stats.str).toBeNull();
+    expect(stats.dex).toBeNull();
+    expect(stats.CON).toBeNull();
+    // The scores themselves survive, under their canonical names.
+    expect(stats.strength).toBe(14);
+    expect(stats.dexterity).toBe(10);
+    expect(stats.constitution).toBe(11);
+  });
+
+  it("shows a character saved before #131 their real scores", async () => {
+    // Otherwise every unmigrated sheet would read 10 across the board.
+    routes["GET /api/characters/mira"] = () => ({
+      status: 200,
+      body: { ...MIRA, gameData: { stats: { str: 14, WIS: 7 } } },
+    });
+    await loadApp({ loggedIn: true });
+    await openCharacter("mira");
+
+    expect(scoreInput("strength").value).toBe("14");
+    expect(scoreInput("wisdom").value).toBe("7");
   });
 
   it("offers no step buttons on an active character's sheet", async () => {
@@ -262,5 +306,422 @@ describe("activating a draft", () => {
 
     expect(document.querySelector("#activate-form")).toBeNull();
     expect(calls.map((c) => c.key)).not.toContain("GET /api/locations?startingLocation=true");
+  });
+});
+
+describe("gear and carrying capacity", () => {
+  const rows = () => Array.from(document.querySelectorAll("[data-gear-row]"));
+  const named = (selector: string) => Array.from(document.querySelectorAll<HTMLInputElement>(selector));
+  const readout = () => query("#gear-slots").textContent ?? "";
+
+  /** A draft whose gear and stats the test chooses. */
+  function draftWith(gameData: Record<string, unknown>) {
+    const character = { ...MIRA, gameData };
+    routes["GET /api/characters/mira"] = () => ({ status: 200, body: character });
+    routes["POST /api/characters/mira/edit"] = () => ({
+      status: 200,
+      body: { character: { ...character, version: 2 } },
+    });
+    return character;
+  }
+
+  it("lists each gear entry as a row", async () => {
+    draftWith({
+      gear: [
+        { name: "Chainmail", quantity: 1, slots: 2, perSlot: 1 },
+        { name: "Arrows", quantity: 20, slots: 1, perSlot: 20 },
+      ],
+    });
+    await loadApp({ loggedIn: true });
+    await openCharacter("mira");
+
+    expect(rows()).toHaveLength(2);
+    expect(named('input[name="gearName"]').map((i) => i.value)).toEqual(["Chainmail", "Arrows"]);
+  });
+
+  it("shows a legacy line-per-item list as one-slot rows", async () => {
+    // Drafts written before gear was structured still have to open.
+    draftWith({ gear: ["longsword", "shield"] });
+    await loadApp({ loggedIn: true });
+    await openCharacter("mira");
+
+    expect(named('input[name="gearName"]').map((i) => i.value)).toEqual(["longsword", "shield"]);
+    expect(named('input[name="gearSlots"]').map((i) => i.value)).toEqual(["1", "1"]);
+  });
+
+  it("shows slots used against capacity", async () => {
+    draftWith({
+      stats: { strength: 14 },
+      class: "wizard",
+      gear: [{ name: "Chainmail", quantity: 1, slots: 2, perSlot: 1 }],
+    });
+    await loadApp({ loggedIn: true });
+    await openCharacter("mira");
+
+    expect(readout()).toContain("2");
+    expect(readout()).toContain("14");
+  });
+
+  it("counts a Fighter's Hauler bonus in the capacity it shows", async () => {
+    draftWith({ stats: { strength: 14, constitution: 16 }, class: "fighter", gear: [] });
+    await loadApp({ loggedIn: true });
+    await openCharacter("mira");
+
+    expect(readout()).toContain("17");
+  });
+
+  it("recounts as gear changes, without a save", async () => {
+    draftWith({ stats: { strength: 10 }, gear: [{ name: "Rope", quantity: 1, slots: 1, perSlot: 1 }] });
+    await loadApp({ loggedIn: true });
+    await openCharacter("mira");
+    expect(readout()).toContain("1");
+
+    const slots = named('input[name="gearSlots"]')[0]!;
+    slots.value = "3";
+    slots.dispatchEvent(new Event("input", { bubbles: true }));
+
+    expect(readout()).toContain("3");
+  });
+
+  it("recounts when a score that changes capacity is stepped", async () => {
+    draftWith({ stats: { strength: 11 }, class: "wizard", gear: [] });
+    await loadApp({ loggedIn: true });
+    await openCharacter("mira");
+
+    query<HTMLButtonElement>('button[aria-label="Increase STR"]').click();
+
+    expect(readout()).toContain("12");
+  });
+
+  it("warns when gear is over capacity", async () => {
+    draftWith({
+      stats: { strength: 10 },
+      gear: [{ name: "Anvil", quantity: 1, slots: 11, perSlot: 1 }],
+    });
+    await loadApp({ loggedIn: true });
+    await openCharacter("mira");
+
+    expect(query("#gear-slots").classList.contains("over-capacity")).toBe(true);
+  });
+
+  it("does not warn at exactly capacity", async () => {
+    draftWith({
+      stats: { strength: 10 },
+      gear: [{ name: "Anvil", quantity: 1, slots: 10, perSlot: 1 }],
+    });
+    await loadApp({ loggedIn: true });
+    await openCharacter("mira");
+
+    expect(query("#gear-slots").classList.contains("over-capacity")).toBe(false);
+  });
+
+  it("still saves a character who is over capacity", async () => {
+    // Warn, not block: magic items and GM rulings bend the rules (ADR 008).
+    draftWith({
+      stats: { strength: 10 },
+      gear: [{ name: "Anvil", quantity: 1, slots: 11, perSlot: 1 }],
+    });
+    await loadApp({ loggedIn: true });
+    await openCharacter("mira");
+
+    query<HTMLFormElement>("#edit-character-form").requestSubmit();
+    await settle();
+
+    expect(calls.find((c) => c.key === "POST /api/characters/mira/edit")).toBeDefined();
+  });
+
+  it("adds a row", async () => {
+    draftWith({ gear: [] });
+    await loadApp({ loggedIn: true });
+    await openCharacter("mira");
+
+    query<HTMLButtonElement>("#add-gear").click();
+
+    expect(rows()).toHaveLength(1);
+  });
+
+  it("removes a row", async () => {
+    draftWith({ gear: [{ name: "Rope", quantity: 1, slots: 1, perSlot: 1 }] });
+    await loadApp({ loggedIn: true });
+    await openCharacter("mira");
+
+    query<HTMLButtonElement>("[data-gear-remove]").click();
+
+    expect(rows()).toHaveLength(0);
+    expect(readout()).toContain("0");
+  });
+
+  it("saves gear as structured entries", async () => {
+    draftWith({ gear: ["longsword"] });
+    await loadApp({ loggedIn: true });
+    await openCharacter("mira");
+
+    query<HTMLFormElement>("#edit-character-form").requestSubmit();
+    await settle();
+
+    const edit = calls.find((c) => c.key === "POST /api/characters/mira/edit");
+    const gear = (edit?.body as { gameData: { gear: unknown[] } }).gameData.gear;
+
+    expect(gear).toEqual([{ name: "longsword", quantity: 1, slots: 1, perSlot: 1 }]);
+  });
+
+  it("keeps a catalog reference through a save", async () => {
+    // ADR 008: the entry is a self-contained copy, with a reference to where
+    // it came from. #121 sets that reference; editing the row must not lose it.
+    draftWith({
+      gear: [{ name: "Chainmail", quantity: 1, slots: 2, perSlot: 1, catalogId: "chainmail" }],
+    });
+    await loadApp({ loggedIn: true });
+    await openCharacter("mira");
+    const quantity = named('input[name="gearQuantity"]')[0]!;
+    quantity.value = "2";
+
+    query<HTMLFormElement>("#edit-character-form").requestSubmit();
+    await settle();
+
+    const edit = calls.find((c) => c.key === "POST /api/characters/mira/edit");
+    const gear = (edit?.body as { gameData: { gear: Array<{ catalogId?: string }> } }).gameData.gear;
+
+    expect(gear[0]?.catalogId).toBe("chainmail");
+  });
+
+  it("drops a row whose name was left blank", async () => {
+    draftWith({ gear: [] });
+    await loadApp({ loggedIn: true });
+    await openCharacter("mira");
+    query<HTMLButtonElement>("#add-gear").click();
+    query<HTMLButtonElement>("#add-gear").click();
+    named('input[name="gearName"]')[0]!.value = "Rope";
+
+    query<HTMLFormElement>("#edit-character-form").requestSubmit();
+    await settle();
+
+    const edit = calls.find((c) => c.key === "POST /api/characters/mira/edit");
+    const gear = (edit?.body as { gameData: { gear: Array<{ name: string }> } }).gameData.gear;
+
+    expect(gear.map((g) => g.name)).toEqual(["Rope"]);
+  });
+});
+
+describe("adding gear from the catalog", () => {
+  const rows = () => Array.from(document.querySelectorAll("[data-gear-row]"));
+  const named = (sel: string) => Array.from(document.querySelectorAll<HTMLInputElement>(sel));
+  const readout = () => query("#gear-slots").textContent ?? "";
+  const search = () => query<HTMLInputElement>("#gear-search");
+  const add = () => query<HTMLButtonElement>("#add-gear").click();
+
+  const CATALOG = {
+    gameSystem: "shadowdark",
+    source: "Shadowdark RPG pp. 33-37",
+    items: [
+      { id: "chainmail", name: "Chainmail", category: "armor", costCp: 6000, costQuantity: 1, slots: 2, perSlot: 1, description: "Mail." },
+      { id: "arrows", name: "Arrows", category: "gear", costCp: 100, costQuantity: 20, slots: 1, perSlot: 20, description: "Ammo." },
+      { id: "backpack", name: "Backpack", category: "gear", costCp: 200, costQuantity: 1, slots: 1, perSlot: 1, firstFree: true, description: "Holds it all." },
+      { id: "torch", name: "Torch", category: "gear", costCp: 50, costQuantity: 1, slots: 1, perSlot: 1, description: "Burns." },
+      { id: "rations", name: "Rations", category: "gear", costCp: 50, costQuantity: 3, slots: 1, perSlot: 3, description: "Food." },
+      { id: "flint-and-steel", name: "Flint and steel", category: "gear", costCp: 50, costQuantity: 1, slots: 1, perSlot: 1, description: "Fire." },
+      { id: "iron-spikes", name: "Iron spikes", category: "gear", costCp: 100, costQuantity: 10, slots: 1, perSlot: 10, description: "Spikes." },
+      { id: "grappling-hook", name: "Grappling hook", category: "gear", costCp: 100, costQuantity: 1, slots: 1, perSlot: 1, description: "Hook." },
+      { id: "rope", name: "Rope, 60'", category: "gear", costCp: 100, costQuantity: 1, slots: 1, perSlot: 1, description: "Rope." },
+      {
+        id: "crawling-kit", name: "Crawling kit", category: "kit", costCp: 700, costQuantity: 1,
+        slots: 7, perSlot: 1, description: "The bundle.",
+        kit: { contents: [
+          { itemId: "backpack", quantity: 1 },
+          { itemId: "flint-and-steel", quantity: 1 },
+          { itemId: "torch", quantity: 2 },
+          { itemId: "rations", quantity: 3 },
+          { itemId: "iron-spikes", quantity: 10 },
+          { itemId: "grappling-hook", quantity: 1 },
+          { itemId: "rope", quantity: 1 },
+        ] },
+      },
+    ],
+  };
+
+  async function openDraft(gameData: Record<string, unknown> = { stats: { strength: 20 }, gear: [] }) {
+    const character = { ...MIRA, gameData };
+    routes["GET /api/characters/mira"] = () => ({ status: 200, body: character });
+    routes["GET /api/items"] = () => ({ status: 200, body: CATALOG });
+    routes["POST /api/characters/mira/edit"] = () => ({
+      status: 200,
+      body: { character: { ...character, version: 2 } },
+    });
+    await loadApp({ loggedIn: true });
+    await openCharacter("mira");
+  }
+
+  it("offers the catalog's items to search", async () => {
+    await openDraft();
+
+    const options = Array.from(
+      document.querySelectorAll<HTMLOptionElement>("#gear-catalog option"),
+    ).map((o) => o.value);
+
+    expect(options).toContain("Chainmail");
+    expect(options).toContain("Crawling kit");
+  });
+
+  it("copies an item's mechanics and its catalog id", async () => {
+    await openDraft();
+
+    search().value = "Chainmail";
+    add();
+
+    expect(rows()).toHaveLength(1);
+    expect(named('input[name="gearName"]')[0]?.value).toBe("Chainmail");
+    expect(named('input[name="gearSlots"]')[0]?.value).toBe("2");
+    expect(document.querySelector<HTMLInputElement>('[name="gearCatalogId"]')?.value).toBe("chainmail");
+    expect(readout()).toContain("2");
+  });
+
+  it("copies how many share a slot", async () => {
+    await openDraft();
+
+    search().value = "Arrows";
+    add();
+
+    expect(named('input[name="gearPerSlot"]')[0]?.value).toBe("20");
+  });
+
+  it("carries the first-free flag across, so a backpack stays free", async () => {
+    await openDraft();
+
+    search().value = "Backpack";
+    add();
+
+    expect(readout()).toContain("0 /");
+  });
+
+  it("adds a kit as its contents, not as one lump", async () => {
+    await openDraft();
+
+    search().value = "Crawling kit";
+    add();
+
+    const names = named('input[name="gearName"]').map((i) => i.value);
+    expect(names).toEqual([
+      "Backpack",
+      "Flint and steel",
+      "Torch",
+      "Rations",
+      "Iron spikes",
+      "Grappling hook",
+      "Rope, 60'",
+    ]);
+  });
+
+  it("leaves no trace of the kit itself", async () => {
+    // A kit is a way to buy several things at once. Once bought it is not a
+    // possession, so nothing on the sheet refers back to it - each row carries
+    // its own item's reference, and dropping the rope does not half-own a kit.
+    await openDraft();
+
+    search().value = "Crawling kit";
+    add();
+
+    const references = Array.from(
+      document.querySelectorAll<HTMLInputElement>('[name="gearCatalogId"]'),
+    ).map((input) => input.value);
+
+    expect(references).not.toContain("crawling-kit");
+    expect(references).toEqual([
+      "backpack",
+      "flint-and-steel",
+      "torch",
+      "rations",
+      "iron-spikes",
+      "grappling-hook",
+      "rope",
+    ]);
+  });
+
+  it("gives a kit's contents the book's seven slots", async () => {
+    await openDraft();
+
+    search().value = "Crawling kit";
+    add();
+
+    expect(readout()).toContain("7 /");
+  });
+
+  it("still adds an item the catalog does not have", async () => {
+    // A custom item is just a name the catalog does not match.
+    await openDraft();
+
+    search().value = "Grandfather's pipe";
+    add();
+
+    expect(named('input[name="gearName"]')[0]?.value).toBe("Grandfather's pipe");
+    expect(named('input[name="gearSlots"]')[0]?.value).toBe("1");
+    expect(document.querySelector<HTMLInputElement>('[name="gearCatalogId"]')?.value).toBe("");
+  });
+
+  it("adds a blank row when nothing is typed", async () => {
+    await openDraft();
+
+    add();
+
+    expect(rows()).toHaveLength(1);
+    expect(named('input[name="gearName"]')[0]?.value).toBe("");
+  });
+
+  it("matches a name however it was capitalised", async () => {
+    await openDraft();
+
+    search().value = "  chainmail ";
+    add();
+
+    expect(named('input[name="gearSlots"]')[0]?.value).toBe("2");
+  });
+
+  it("clears the search after adding, ready for the next item", async () => {
+    await openDraft();
+
+    search().value = "Torch";
+    add();
+
+    expect(search().value).toBe("");
+  });
+
+  it("narrows the list to one category", async () => {
+    await openDraft();
+
+    const category = query<HTMLSelectElement>("#gear-category");
+    category.value = "armor";
+    category.dispatchEvent(new Event("change", { bubbles: true }));
+
+    const options = Array.from(
+      document.querySelectorAll<HTMLOptionElement>("#gear-catalog option"),
+    ).map((o) => o.value);
+    expect(options).toEqual(["Chainmail"]);
+  });
+
+  it("carries on without a catalog if it cannot be fetched", async () => {
+    // The sheet must still work: the catalog is a convenience, not a
+    // prerequisite, and it is the one request that needs no session.
+    routes["GET /api/items"] = () => ({ status: 500 });
+    await openDraft();
+
+    search().value = "Grandfather's pipe";
+    add();
+
+    expect(named('input[name="gearName"]')[0]?.value).toBe("Grandfather's pipe");
+  });
+
+  it("saves a catalog-added item with its reference", async () => {
+    await openDraft();
+    search().value = "Chainmail";
+    add();
+
+    query<HTMLFormElement>("#edit-character-form").requestSubmit();
+    await settle();
+
+    const edit = calls.find((c) => c.key === "POST /api/characters/mira/edit");
+    const gear = (edit?.body as { gameData: { gear: Array<Record<string, unknown>> } }).gameData.gear;
+
+    expect(gear).toEqual([
+      { name: "Chainmail", quantity: 1, slots: 2, perSlot: 1, catalogId: "chainmail" },
+    ]);
   });
 });
