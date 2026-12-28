@@ -47,6 +47,18 @@ export interface ItemCatalog {
   items: CatalogItem[];
 }
 
+/** One option a character sheet offers for a field the rules close off. */
+export interface CharacterOption {
+  id: string;
+  name: string;
+}
+
+export interface CharacterOptions {
+  gameSystem: string;
+  source: string;
+  alignments: CharacterOption[];
+}
+
 export interface RegionSummary {
   id: string;
   name: string;
@@ -162,6 +174,15 @@ export const api = {
    */
   listItems(): Promise<ItemCatalog> {
     return request<ItemCatalog>("/items", {});
+  },
+
+  /**
+   * The game system's character options - the values the sheet's dropdowns
+   * offer. Public rulebook reference data, so it takes no session, same as the
+   * item catalog.
+   */
+  listCharacterOptions(): Promise<CharacterOptions> {
+    return request<CharacterOptions>("/character-options", {});
   },
 
   listRegions(sessionId: string): Promise<RegionSummary[]> {

@@ -29,14 +29,21 @@ GET /characters
 GET /characters/{characterId}
 GET /locations
 GET /items
+GET /character-options
 ```
 
-`GET /items` is the one read that takes **no session**. It serves the game system's item catalog --
-what a torch costs, how many arrows share a gear slot -- which is application-owned reference data
+`GET /items` and `GET /character-options` are the two reads that take **no session**. They serve
+the game system's reference data -- what a torch costs and how many arrows share a gear slot; the
+alignments a character sheet offers in its dropdown -- which is application-owned reference data
 rather than world state ([ADR 008](../adr/008-game-system-item-catalog.md)), holds nothing private,
-and is the same for every viewer. It is therefore registered ahead of the authentication
-middleware, which answers `401` to every other route without a valid session. It is also not a KB
-gateway call: the knowledge base does not hold the catalog.
+and is the same for every viewer. They are therefore registered ahead of the authentication
+middleware, which answers `401` to every other route without a valid session. Neither is a KB
+gateway call: the knowledge base does not hold reference data.
+
+`GET /character-options` serves only alignments today. Ancestry and class belong here too, but only
+once campaign availability is resolved -- a definition set with no availability layer in front of it
+would offer every player a regional class from the Player's Guide. See
+[app ADR 006](../app-be/adr/006-campaign-capabilities-and-unlockable-content.md).
 
 Writes use explicit operations on resources.
 
