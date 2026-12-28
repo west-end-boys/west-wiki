@@ -932,3 +932,75 @@ describe("choosing an ancestry and a class", () => {
     expect(select("ancestry").value).toBe("Elf");
   });
 });
+
+describe("languages on the sheet", () => {
+  const field = () => query<HTMLTextAreaElement>('textarea[name="languages"]');
+
+  async function openDraft(gameData: Record<string, unknown>) {
+    const character = { ...MIRA, gameData };
+    routes["GET /api/characters/mira"] = () => ({ status: 200, body: character });
+    routes["POST /api/characters/mira/edit"] = () => ({
+      status: 200,
+      body: { character: { ...character, version: 2 } },
+    });
+    await loadApp({ loggedIn: true });
+    await openCharacter("mira");
+  }
+
+  it("shows the languages a character knows, one per line", async () => {
+    await openDraft({ languages: ["Common", "Elvish", "Sylvan"] });
+
+    expect(field().value).toBe("Common\nElvish\nSylvan");
+  });
+
+  it("shows an empty field for a character with no languages", async () => {
+    await openDraft({});
+
+    expect(field().value).toBe("");
+  });
+
+  it("ignores a languages value that is not a list of strings", async () => {
+    // Characters predate this field, and a shadowdarklings export holds a
+    // comma-separated string here until the importer converts it (#138).
+    await openDraft({ languages: "Common, Elvish" });
+
+    expect(field().value).toBe("");
+  });
+
+  it("saves an edited language list", async () => {
+    await openDraft({ languages: ["Common"] });
+    field().value = "Common\nDwarvish";
+
+    query<HTMLFormElement>("#edit-character-form").requestSubmit();
+    await settle();
+
+    const edit = calls.find((c) => c.key === "POST /api/characters/mira/edit");
+    expect((edit?.body as { gameData: Record<string, unknown> }).gameData.languages).toEqual([
+      "Common",
+      "Dwarvish",
+    ]);
+  });
+
+  it("drops blank lines and surrounding space when saving", async () => {
+    await openDraft({ languages: ["Common"] });
+    field().value = "  Common  \n\n Giant \n";
+
+    query<HTMLFormElement>("#edit-character-form").requestSubmit();
+    await settle();
+
+    const edit = calls.find((c) => c.key === "POST /api/characters/mira/edit");
+    expect((edit?.body as { gameData: Record<string, unknown> }).gameData.languages).toEqual([
+      "Common",
+      "Giant",
+    ]);
+  });
+
+  it("is read-only on an active character", async () => {
+    const character = { ...TORDEK, gameData: { languages: ["Common"] } };
+    routes["GET /api/characters/tordek"] = () => ({ status: 200, body: character });
+    await loadApp({ loggedIn: true });
+    await openCharacter("tordek");
+
+    expect(field().disabled).toBe(true);
+  });
+});

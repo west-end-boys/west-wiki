@@ -804,11 +804,18 @@ function renderCharacterEditor(
               <small>One talent per line.</small>
             </label>
           </div>
-          <label>
-            Spells
-            <textarea name="spells" rows="7" ${editable ? "" : "disabled"}>${escapeHtml(getStringArray(data, "spells").join("\n"))}</textarea>
-            <small>One spell per line.</small>
-          </label>
+          <div class="two-column">
+            <label>
+              Spells
+              <textarea name="spells" rows="7" ${editable ? "" : "disabled"}>${escapeHtml(getStringArray(data, "spells").join("\n"))}</textarea>
+              <small>One spell per line.</small>
+            </label>
+            <label>
+              Languages
+              <textarea name="languages" rows="7" ${editable ? "" : "disabled"}>${escapeHtml(getStringArray(data, "languages").join("\n"))}</textarea>
+              <small>One language per line.</small>
+            </label>
+          </div>
         </section>
 
         <section class="sheet-section panel">
@@ -1095,6 +1102,7 @@ async function handleEditDraft(
       attacks: splitLines(formString(values, "attacks")),
       talents: splitLines(formString(values, "talents")),
       spells: splitLines(formString(values, "spells")),
+      languages: splitLines(formString(values, "languages")),
       coins: {
         ...getRecord(raw, "coins"),
         gp: formNumber(values, "gp"),
