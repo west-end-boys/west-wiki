@@ -50,8 +50,31 @@ to it.
 
 Each entry carries mechanics: name, category (gear, armor, weapon, kit), cost, slots filled, how
 many share a slot, whether the first one is free, and the armor, weapon or kit details that apply.
-Descriptions are short and written in our own words. The rulebook's prose is licensed for
-personal use only, and this repository is hosted on GitHub.
+Descriptions are short and written in our own words, because the licence does not permit copying
+them -- see *Reproducing rulebook text* below.
+
+### Reproducing rulebook text
+
+The **Shadowdark RPG Third-Party License V1.1**, clause 2, permits using the game's rules and
+mechanics freely, and the names of its beings, locations, spells and items. It forbids using the
+game's art, and it forbids verbatim text with one carve-out:
+
+> You may not print verbatim passages of text (no matter the length) from the game, with the
+> exception of monsters, spells, and magic items.
+
+That carve-out decides every case, in three groups:
+
+| What | May we reproduce it |
+|---|---|
+| Names, costs, slot counts, damage dice, any other mechanic | Yes -- clause 2 permits rules and mechanics outright. A greatsword filling two slots at 12 gp is not a *passage of text*. |
+| Spell text, monster entries, magic-item entries | Yes -- each is named in the carve-out. |
+| Equipment descriptions, talent-table rows, class and ancestry features | **No.** A torch is not a magic item, and a talent table is not a spell. |
+
+So the catalog's descriptions are ours, written from the mechanics rather than copied. The same
+rule reaches past this ADR: a character importer may carry a spell's own text, but must reduce a
+talent to its name and the player's choice rather than storing the table row it came from.
+
+Clause 4 obliges every publication to carry an attribution notice. It is in `README.md`.
 
 ### A character's gear is self-contained
 

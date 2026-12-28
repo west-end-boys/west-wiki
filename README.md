@@ -48,6 +48,16 @@ faster than mission does, so the two are kept apart.
 
 Development process lives in `.autocode/`. Task status lives in GitHub issues, not in this repo.
 
+## Shadowdark RPG
+
+West Wiki is an independent product published under the Shadowdark RPG Third-Party License and is
+not affiliated with The Arcane Library, LLC. Shadowdark RPG (c) 2023 The Arcane Library, LLC.
+
+The licence permits using the game's rules and mechanics, and the names of its beings, locations,
+spells and items. It does not permit reproducing the game's art, nor verbatim text except for
+monsters, spells and magic items. [ADR 008](doc/adr/008-game-system-item-catalog.md) sets out how
+that applies to the item catalog and to imported characters.
+
 ## Core Principles
 
 - **Player agency drives play**. The system should help players decide where to go, why to go there, and who will join them.
