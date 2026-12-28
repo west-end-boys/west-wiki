@@ -22,6 +22,15 @@ export interface CharacterOptions {
   gameSystem: string;
   source: string;
   alignments: CharacterOption[];
+  ancestries: CharacterOption[];
+  /**
+   * The core classes only. The Player's Guide adds regional classes, but those
+   * are conditional on where a character starts and what the campaign has
+   * unlocked, so they belong behind the campaign eligibility service rather
+   * than in a definition set every player is offered
+   * (doc/app-be/adr/006-campaign-capabilities-and-unlockable-content.md).
+   */
+  classes: CharacterOption[];
 }
 
 /** Read an options file, such as data/game-systems/shadowdark/character-options.json. */
@@ -45,7 +54,13 @@ export function characterOptionsFrom(parsed: unknown): CharacterOptions {
   }
   if (typeof source !== "string") throw new Error("Character options need a source.");
 
-  return { gameSystem, source, alignments: parseOptionList(alignments, "alignments") };
+  return {
+    gameSystem,
+    source,
+    alignments: parseOptionList(alignments, "alignments"),
+    ancestries: parseOptionList(parsed.ancestries, "ancestries"),
+    classes: parseOptionList(parsed.classes, "classes"),
+  };
 }
 
 function parseOptionList(value: unknown, field: string): CharacterOption[] {

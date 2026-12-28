@@ -21,6 +21,8 @@ function optionsWith(overrides: Record<string, unknown> = {}): Record<string, un
       { id: "lawful", name: "Lawful" },
       { id: "chaotic", name: "Chaotic" },
     ],
+    ancestries: [{ id: "human", name: "Human" }],
+    classes: [{ id: "fighter", name: "Fighter" }],
     ...overrides,
   };
 }
@@ -36,6 +38,45 @@ describe("the shipped Shadowdark character options", () => {
     ]);
   });
 
+  it("offers the six ancestries of the base rulebook", () => {
+    expect(options.ancestries.map((ancestry) => ancestry.name)).toEqual([
+      "Dwarf",
+      "Elf",
+      "Goblin",
+      "Half-Orc",
+      "Halfling",
+      "Human",
+    ]);
+  });
+
+  it("offers the four core classes", () => {
+    expect(options.classes.map((characterClass) => characterClass.name)).toEqual([
+      "Fighter",
+      "Priest",
+      "Thief",
+      "Wizard",
+    ]);
+  });
+
+  it("offers no regional class until campaign availability decides who may take one", () => {
+    // app ADR 006: definitions describe what exists, campaign state determines
+    // what is available. Shipping the Player's Guide classes here, with no
+    // availability layer in front of them, would offer every player a Sea Wolf.
+    const names = options.classes.map((characterClass) => characterClass.name);
+
+    expect(names).not.toContain("Warlock");
+    expect(names).not.toContain("Sea Wolf");
+    expect(names).not.toContain("Ras-Godai");
+  });
+
+  it("names a class by the value the Hauler rule matches on", () => {
+    // packages/app-fe/src/gear.ts compares the stored class, lowercased, to
+    // "fighter". A dropdown storing this name is what makes that reliable.
+    const fighter = options.classes.find((characterClass) => characterClass.id === "fighter");
+
+    expect(fighter?.name.toLowerCase()).toBe("fighter");
+  });
+
   it("names the game system and cites where the values come from", () => {
     expect(options.gameSystem).toBe("shadowdark");
     expect(options.source).toContain("Shadowdark");
@@ -48,7 +89,32 @@ describe("the shipped Shadowdark character options", () => {
 
 describe("validating character options", () => {
   it("accepts a well-formed file", () => {
-    expect(characterOptionsFrom(optionsWith()).alignments).toHaveLength(2);
+    const options = characterOptionsFrom(optionsWith());
+
+    expect(options.alignments).toHaveLength(2);
+    expect(options.ancestries).toHaveLength(1);
+    expect(options.classes).toHaveLength(1);
+  });
+
+  it("rejects an empty ancestry list", () => {
+    expect(() => characterOptionsFrom(optionsWith({ ancestries: [] }))).toThrow(/ancestries/);
+  });
+
+  it("rejects an empty class list", () => {
+    expect(() => characterOptionsFrom(optionsWith({ classes: [] }))).toThrow(/classes/);
+  });
+
+  it("rejects a duplicate class id as readily as a duplicate alignment", () => {
+    expect(() =>
+      characterOptionsFrom(
+        optionsWith({
+          classes: [
+            { id: "fighter", name: "Fighter" },
+            { id: "fighter", name: "Pit Fighter" },
+          ],
+        }),
+      ),
+    ).toThrow(/declared twice/);
   });
 
   it("rejects a file that is not an object", () => {
