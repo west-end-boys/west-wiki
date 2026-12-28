@@ -57,6 +57,9 @@ export interface CharacterOptions {
   gameSystem: string;
   source: string;
   alignments: CharacterOption[];
+  ancestries: CharacterOption[];
+  /** The core classes. Regional ones arrive with campaign availability (#61). */
+  classes: CharacterOption[];
 }
 
 export interface RegionSummary {
