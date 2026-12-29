@@ -4,10 +4,14 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "import:map": "tsx src/import/main.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@west-wiki/contract": "*"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.2"
   },
   "engines": {
     "node": ">=26 <27",

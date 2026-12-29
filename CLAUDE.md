@@ -32,6 +32,7 @@ npm install
 npm test           # vitest
 npm run lint
 npm run typecheck
+npm run import:map # seed the KB from the map
 npm run map:view   # map viewer/editor, http://localhost:7380
 ```
 

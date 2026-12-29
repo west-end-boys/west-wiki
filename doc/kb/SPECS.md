@@ -326,4 +326,5 @@ One batch: key `map-import:<map id>`, source `IMPORT` with the map id as its ref
 | `GM` | `GM_ONLY` |
 | `ADMINISTRATOR`, missing, or anything else | import refused |
 
-`isSafe` and `allowsCharacterActivation` are the application's, and are not imported.
+`isSafe` and `allowsCharacterActivation` are the application's, and are not imported. Terrain and
+connections are not imported yet, so editing them does not make a map count as changed.
