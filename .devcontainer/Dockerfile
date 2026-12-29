@@ -43,7 +43,9 @@ RUN SNIPPET="export PROMPT_COMMAND='history -a' && export HISTFILE=/commandhisto
 ENV DEVCONTAINER=true
 
 # Create workspace and config directories and set permissions
-RUN mkdir -p /workspace /home/node/.claude /home/node/.config/gh && \
+# node_modules must exist here, owned by node: a new volume mounted over it
+# takes its ownership from the image.
+RUN mkdir -p /workspace/node_modules /home/node/.claude /home/node/.config/gh && \
   chown -R node:node /workspace /home/node/.claude /home/node/.config
 
 WORKDIR /workspace

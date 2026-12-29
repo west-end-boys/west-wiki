@@ -81,8 +81,7 @@ and undoes its own write only on a definite rejection (ADR 002, Amendments).
 
 ## HTTP shape
 
-HTTP with JSON payloads, RESTful where it fits. Paths are indicative until the service is
-built (#158).
+HTTP with JSON payloads, RESTful where it fits. `packages/kb/src/http/` serves it.
 
 | Operation | Request |
 |---|---|

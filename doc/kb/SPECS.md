@@ -38,6 +38,9 @@ record, never from a viewer's filtered part of it.
 
 A viewer sees an entry only if they discover its subject **and** see its effect.
 
+An actor is held to the same rule when writing, by the discoverability in force before the batch: a
+subject they cannot discover is `UNKNOWN_ENTITY`. A batch may always write about an entity it creates.
+
 ### Bounds on a write
 
 A write is rejected with `INVALID_ENTRY` if:
@@ -51,30 +54,8 @@ A pinned effect is stored as `PUBLIC`. The entity's discoverability still limits
 
 ## Storage port
 
-```ts
-interface EventLog {
-  /** Run work in one transaction. Rolls back if it rejects. Transactions never interleave. */
-  transact<T>(work: (tx: LogTransaction) => Promise<T>): Promise<T>;
-  /** Entries about one entity, in position order. */
-  readEntity(entityId: string): Promise<StoredEntry[]>;
-  /** Entries about every entity of a type, in position order. */
-  readEntitiesOfType(entityType: EntityType): Promise<StoredEntry[]>;
-  close(): Promise<void>;
-}
-
-interface LogTransaction {
-  findBatch(idempotencyKey: string): Promise<StoredBatch | null>;
-  readEntity(entityId: string): Promise<StoredEntry[]>;
-  readEntry(entryId: string): Promise<StoredEntry | null>;
-  /** Assigns positions, in the order given. */
-  append(batch: NewBatch, entries: NewEntry[]): Promise<StoredEntry[]>;
-  /** Attach the result a repeat of this batch will be given. Once per batch. */
-  saveResult(idempotencyKey: string, result: AppendResult): Promise<void>;
-}
-```
-
-`StoredEntry` includes its batch's actor, source and recorded time, its position, and the id of the
-entry that superseded it, if any.
+The port is `EventLog` in `packages/kb/src/log/event-log.ts`. Its contract suite is
+`event-log.contract.ts`, beside it.
 
 An adapter must guarantee, and the contract suite must check, that:
 
@@ -145,33 +126,16 @@ Each of the four tables also has a `BEFORE UPDATE` and a `BEFORE DELETE` trigger
 
 ## Registry format
 
-```ts
-interface FactTypeDefinition<Effect, Detail> {
-  factType: string;                          // 'character.name'
-  version: number;                           // the current version
-  subject: EntityType | 'any';
-  /** Return the payload, or throw saying what is wrong with it. */
-  parseEffect(input: unknown): Effect;
-  parseDetail?(input: unknown): Detail;      // absent: the type takes no detail
-  effectVisibility: { pinned: true } | { pinned: false; default: VisibilityLevel };
-  defaultDetailVisibility: VisibilityLevel;
-  fold: 'replace' | 'mergePatch' | 'append';
-  /** The entity must always have a value of this type once it has had one. */
-  required: boolean;
-  /** Effect fields holding another entity's id, and the type each must be. */
-  references: Partial<Record<keyof Effect, EntityType>>;
-  assertedBy: readonly SourceType[];
-  /** Payload conversions, keyed by the version converted from. Empty at version 1. */
-  upgrades: Record<number, (effect: unknown) => unknown>;
-}
-```
+The format is `FactTypeDefinition` in `packages/kb/src/registry/fact-type.ts`; the definitions are in
+`fact-types.ts`, beside it. A write must use a fact type's current version.
 
 Parsers refuse unknown fields. When a write omits its detail visibility and the default is wider than
 its effect visibility, the effect visibility is used.
 
 ## Fact types
 
-All are at version 1, and all default to `CANON`. K1 rejects `RUMOR`.
+All are at version 1, and all default to `CANON`. K1 rejects `RUMOR`. A test keeps this table in step
+with the registry.
 
 | Fact type | Effect | Detail | Effect visibility | Detail default | Fold | Required | Asserted by |
 |---|---|---|---|---|---|---|---|
@@ -211,7 +175,8 @@ Payload rules:
 
 - Its effect visibility is `PUBLIC`, limited by discoverability like any entry. Its detail
   visibility, which covers who created it, is `OWNER`.
-- A character is created by `APP_WORKFLOW`; a location or region by `IMPORT`.
+- A character is created by `APP_WORKFLOW`; a location or region by `IMPORT`. Any other source is
+  `NOT_AUTHORIZED`.
 - The KB assigns `character-<uuid>`. An `IMPORT` supplies the id, and one already in use is refused.
 - A batch must assert every required fact type of each entity it creates.
 
@@ -252,7 +217,9 @@ The order of checks is in `ARCHITECTURE.md`, The append path. Details:
 - **Request hash** -- SHA-256 of the request as JSON with object keys sorted at every depth, leaving
   out the idempotency key.
 - **Expected version** -- rejected if an entry about the entity that the actor may see has a position
-  greater than the expected version.
+  greater than the expected version. An entity the actor cannot discover is `UNKNOWN_ENTITY`.
+- **References** -- an effect naming an entity that does not exist, or is of another type, is
+  `INVALID_ENTRY`. A missing subject is `UNKNOWN_ENTITY`.
 - **Entry ids** -- `entry-<uuid>`.
 - **`effectiveFrom`** -- rejected with `INVALID_ENTRY` until ADR 007 is implemented.
 - **Result** -- each entry's id and position, each touched entity's version for the actor, and the
@@ -294,7 +261,8 @@ detail. A reference to another entity is undisclosed when the viewer cannot disc
 | `gameDataProvenance` | record from JSON Pointer to `Provenance` | for each leaf value, the last patch to set it |
 | `notes` | `Projected<string>[]` | `character.note` |
 
-An array in `gameData` is one leaf, because a merge patch replaces arrays whole.
+An array in `gameData` is one leaf, because a merge patch replaces arrays whole. An empty object is a
+leaf too, set by the last patch to touch it.
 
 ### Location and region
 
@@ -303,6 +271,10 @@ An array in `gameData` is one leaf, because a merge patch replaces arrays whole.
   `{ id, name }`.
 - **Region** -- `id`, `version`, and `name` as `Projected`.
 
+A character's `currentLocation` holds a `LocationSummary`, which includes the region's id. If the viewer
+can discover the location but not its region, the whole location is undisclosed there, because the
+summary has no way to withhold the region alone.
+
 ### History
 
 The entries the context may see, in recorded order, superseded ones included. A reference the viewer
@@ -310,7 +282,7 @@ cannot discover is replaced by `{ disclosed: false }`, and detail is present onl
 not redacted.
 
 Log positions are not included. The `EntityCreated` effect omits `discoverability` for a context that
-does not receive that field.
+does not receive that field. A `FactRetracted` effect lists only the entries the context may see.
 
 ## HTTP
 
@@ -325,7 +297,9 @@ Paths are in [`KB-API.md`](../contract/KB-API.md), HTTP shape. The read context 
 - A missing, unknown or contradictory context is `400`.
 - A write must be `application/json`, or it is `415`. A body that is not valid JSON is `400`.
 - An entity that does not exist, and one the context cannot discover, give the same `404`.
-- A connection from an address outside `127.0.0.0/8` and `::1` is `403`.
+- A connection from an address outside `127.0.0.0/8` and `::1` is `403`, and so is a request whose
+  `Host` is not `127.0.0.1`, `localhost` or `[::1]`.
+- A refusal that is not one of the Rejections above has the body `{ message }`.
 - An unexpected fault is `500` with no internal detail, and is logged.
 
 ## Configuration
@@ -354,4 +328,5 @@ One batch: key `map-import:<map id>`, source `IMPORT` with the map id as its ref
 | `GM` | `GM_ONLY` |
 | `ADMINISTRATOR`, missing, or anything else | import refused |
 
-`isSafe` and `allowsCharacterActivation` are the application's, and are not imported.
+`isSafe` and `allowsCharacterActivation` are the application's, and are not imported. Terrain and
+connections are not imported yet, so editing them does not make a map count as changed.

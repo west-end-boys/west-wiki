@@ -21,6 +21,15 @@ Change hook behavior by editing the file under `.githooks/` and committing it li
 `.githooks/pre-commit` skips checks entirely when every staged file is markdown (`.md` /
 `.markdown`). Any other staged file -- alone or mixed with markdown -- runs the configured checks.
 
+### Dev container
+
+The dev container keeps `node_modules` in a volume of its own, because packages with native binaries
+install different ones for Linux and for the host. The host's `node_modules` is not visible inside the
+container, nor the container's on the host.
+
+`npm ci` runs when the container is created. After pulling a change to `package-lock.json`, run it
+again on each side you use.
+
 ---
 
 ## Local data
@@ -52,6 +61,13 @@ outside.
 **To start afresh, stop the server and delete both files.** Delete them together: the seeded
 character in the KB is owned by the Administrator in `app.db`, and a KB file from before `app.db`
 existed has that character owned by an id the new database does not have.
+
+**The knowledge base has a database of its own**, `data/runtime/kb.db` (`KB_DB_PATH` overrides), which
+the application does not use yet. `npm start --workspace packages/kb` serves it on
+`http://127.0.0.1:7390` (`KB_PORT` overrides), to this machine only; `npm run dev` there restarts on
+every change. `npm run import:map` creates it and records the map's regions and
+locations. Running it again does nothing. If the map's regions or locations have changed since, it
+refuses: delete `kb.db` and import again, which also discards everything else recorded in it.
 
 Open `app.db` in any SQLite viewer to look at the data. Stop the server before changing anything
 by hand.

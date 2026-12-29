@@ -58,7 +58,8 @@ Under `packages/kb/src/`:
 | `registry/` | The fact types: payload checks, visibility bounds, who may assert, how each folds. Pure data and functions. |
 | `log/` | The `EventLog` port, its contract suite, and the SQLite adapter with its migrations. |
 | `append/` | Validates a batch and records it: the only code that writes. |
-| `projection/` | Decides what a context may see, folds it, and shapes characters, locations, regions and history. |
+| `visibility/` | Who may discover an entity and see an entry. Shared by `append/` and `projection/`. |
+| `projection/` | Filters to what a context may see, folds it, and shapes characters, locations, regions and history. |
 | `import/` | Turns the map transcription into one `IMPORT` batch and hands it to `append`. |
 | `http/` | Routes, read contexts, rejection mapping, the loopback check. |
 | `main.ts` | Wires the modules together and starts the server. |
@@ -218,7 +219,8 @@ others.
 - **A read with no context is refused.** Nothing defaults to the system context.
 - **A web page cannot reach it.** A page open on the same computer could otherwise send requests to
   the loopback address. Reads need custom headers, writes need a JSON content type, and the KB sends
-  no CORS permission, so browsers block both.
+  no CORS permission, so browsers block both. A page could still point its own domain at this machine
+  and count as the same site, so the KB also refuses a `Host` that is not a local name.
 
 ## Testing
 

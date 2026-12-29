@@ -24,14 +24,15 @@ See `doc/REPO-STRUCTURE.md` for the full layout and ownership table.
 
 ## Key Commands
 
-npm workspace at the repo root, with `packages/app-be`, `packages/app-fe` and `packages/contract`
-(TypeScript, Vitest, ESLint). `packages/kb` does not exist yet.
+npm workspace at the repo root, with `packages/app-be`, `packages/app-fe`, `packages/contract`
+and `packages/kb` (TypeScript, Vitest, ESLint).
 
 ```
 npm install
 npm test           # vitest
 npm run lint
 npm run typecheck
+npm run import:map # seed the KB from the map
 npm run map:view   # map viewer/editor, http://localhost:7380
 ```
 

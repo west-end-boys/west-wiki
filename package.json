@@ -12,6 +12,7 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
+    "import:map": "npm run import:map --workspace packages/kb",
     "map:view": "node tools/map-viewer/serve.mjs"
   },
   "devDependencies": {
