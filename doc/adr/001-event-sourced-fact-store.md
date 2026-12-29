@@ -157,6 +157,9 @@ Concretely:
 
 The decision itself -- an event-sourced fact store with the wiki as a projection -- is unchanged.
 
+**2026-12-28. Open question 2, projection storage, resolved.** Projections are folded on read and not
+stored. See `doc/kb/ARCHITECTURE.md`, Projections.
+
 ## References
 
 - `doc/REPO-STRUCTURE.md` — contract boundary, redaction policy, ADR scope rules

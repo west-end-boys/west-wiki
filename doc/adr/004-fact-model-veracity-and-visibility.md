@@ -244,6 +244,27 @@ Consequences:
 
 ---
 
+**2026-12-28. `OWNER` as discoverability, and the reach of pinning.**
+
+- **`OWNER` reads differently on the two axes.** On an entry it keeps the meaning given above: the
+  owner, and GMs and above. As an entity's discoverability
+  ([ADR 006](006-kb-app-wire-contract.md) section 4) it means the owner alone. A draft is therefore
+  private even from a GM, while a GM reads the full sheet of any character they can discover. An
+  unowned entity treats `OWNER` as `GM_ONLY` on both axes.
+- **Identity facts are pinned.** A character's name and lifecycle, a location's name, kind and
+  position, and a region's name are always visible to a viewer who can discover the entity. Without
+  this a viewer could discover an entity with no name, or see a character as a draft because its
+  lifecycle was hidden. Secrecy belongs on the entity's discoverability or on a separate fact.
+- **A state-setting entry cannot be narrower than the value it changes.** If the entry currently in
+  force is visible to a viewer, its replacement must be too. This is the 2026-12-08 rule stated as a
+  check the KB makes at write time.
+- **A retraction's visibility is derived** from the entries it supersedes, so it reaches everyone
+  whose view it changes and nobody else.
+- **A reference that is itself the effect** and names an entity the viewer cannot discover is
+  presented as undisclosed.
+
+---
+
 ## References
 
 - `doc/adr/001-event-sourced-fact-store.md` -- the log this structures

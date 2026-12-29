@@ -177,6 +177,16 @@ only `enum` among roughly ten closed vocabularies in `index.ts`; every other one
 
 ---
 
+## Amendments
+
+**2026-12-28. Open Question 3, hex identity in the contract, resolved.** A hex is referred to as
+`{ column, row }`, whole numbers counted from `0,0` at the top left of the map, columns increasing
+eastward and rows southward. The transcription's `x` is `column * 100` and its `y` is `row`; the
+import converts, and the multiplied form does not cross the contract. `0,0` is the origin of the
+grid, not a hex: the stagger leaves even columns without a row 0 (`data/maps/README.md`).
+
+---
+
 ## References
 
 - `doc/adr/002-application-owned-identity-and-scheduling-state.md` -- the ownership boundary this extends, the test
