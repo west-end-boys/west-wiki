@@ -445,3 +445,111 @@ describe("DowntimeService", () => {
     expect(result.status).toBe("CANCELLED");
   });
 });
+
+describe("scheduling against the campaign's configured types", () => {
+  /** A service whose campaign offers exactly `types`. */
+  function serviceOffering(types: CampaignView["downtimeRules"]["types"]): DowntimeService {
+    const configured: CampaignView = {
+      ...campaign,
+      downtimeRules: { ...campaign.downtimeRules, types },
+    };
+    const kb = new InMemoryKnowledgeBaseGateway({
+      campaign: configured,
+      characters: [character()],
+      locations: [marinsHold, wardenwood, castleRuins],
+    });
+    return new DowntimeService(
+      kb,
+      new CommitmentService(new InMemoryCharacterCommitmentStore(), { today: () => TODAY }),
+      new InMemoryCampaignStore({ campaign: configured }),
+    );
+  }
+
+  const pilgrimage = {
+    id: "PILGRIMAGE",
+    name: "Pilgrimage",
+    description: "Walking to a shrine.",
+    usesAllowance: false,
+    withdrawn: false,
+    fields: [{ key: "shrine", label: "Which shrine", required: true }],
+  };
+
+  const schedule = (service: DowntimeService, type: string, activityData?: Record<string, unknown>) =>
+    service.scheduleDowntime(
+      "tordek",
+      { type, startDate: "2026-11-12", endDate: "2026-11-12", activityData },
+      context,
+    );
+
+  it("schedules an activity the campaign added, with no code change", async () => {
+    // The whole point of #112.
+    const service = serviceOffering([...DEFAULT_DOWNTIME_TYPES, pilgrimage]);
+
+    const commitment = await schedule(service, "PILGRIMAGE", { shrine: "Saint Terragnis" });
+
+    expect(commitment).toMatchObject({ type: "PILGRIMAGE", status: "SCHEDULED" });
+  });
+
+  it("refuses a type the campaign does not offer", async () => {
+    const service = serviceOffering([...DEFAULT_DOWNTIME_TYPES]);
+
+    await expect(schedule(service, "PILGRIMAGE")).rejects.toMatchObject({
+      code: "DOMAIN_VALIDATION_FAILED",
+    });
+  });
+
+  it("refuses a withdrawn type", async () => {
+    const service = serviceOffering([{ ...pilgrimage, withdrawn: true }]);
+
+    await expect(schedule(service, "PILGRIMAGE", { shrine: "Gede" })).rejects.toMatchObject({
+      code: "DOMAIN_VALIDATION_FAILED",
+    });
+  });
+
+  it("refuses an activity missing a field the type requires", async () => {
+    const service = serviceOffering([pilgrimage]);
+
+    await expect(schedule(service, "PILGRIMAGE")).rejects.toMatchObject({
+      code: "DOMAIN_VALIDATION_FAILED",
+    });
+  });
+
+  it("accepts an activity whose optional fields are absent", async () => {
+    const optional = { ...pilgrimage, fields: [{ key: "shrine", label: "Which shrine", required: false }] };
+    const service = serviceOffering([optional]);
+
+    await expect(schedule(service, "PILGRIMAGE")).resolves.toMatchObject({ type: "PILGRIMAGE" });
+  });
+
+  it("does not spend the allowance on a type configured not to use it", async () => {
+    // The campaign allows one activity between expeditions. Two pilgrimages
+    // must both fit, because the type says it costs nothing.
+    const service = serviceOffering([pilgrimage]);
+
+    await schedule(service, "PILGRIMAGE", { shrine: "Gede" });
+
+    await expect(
+      service.scheduleDowntime(
+        "tordek",
+        { type: "PILGRIMAGE", startDate: "2026-11-20", endDate: "2026-11-20", activityData: { shrine: "Ord" } },
+        context,
+      ),
+    ).resolves.toMatchObject({ type: "PILGRIMAGE" });
+  });
+
+  it("still refuses TRAVEL as a configured type", async () => {
+    // TRAVEL is reserved: configuration may add an activity that occupies
+    // time, not one that changes the world (app ADR 007).
+    const service = serviceOffering([
+      { ...pilgrimage, id: "TRAVEL", name: "Travel", fields: [] },
+    ]);
+
+    await expect(
+      service.scheduleDowntime(
+        "tordek",
+        { type: "TRAVEL", startDate: "2026-11-12", activityData: { destinationLocationId: "wardenwood" } },
+        context,
+      ),
+    ).resolves.toMatchObject({ type: "TRAVEL", endDate: "2026-11-25" });
+  });
+});

@@ -46,13 +46,19 @@ export interface DowntimeType {
 /** Ids configuration may not define, because code hangs off them. */
 export const RESERVED_COMMITMENT_TYPES = ["TRAVEL", "EXPEDITION"] as const;
 
-/** The activities a Shadowdark campaign starts with (app ADR 003). */
+/**
+ * The activities a Shadowdark campaign starts with (app ADR 003).
+ *
+ * Every field is optional, because the code these replace required nothing:
+ * seeding a requirement would start refusing requests that used to work.
+ * Requiring one is an Administrator's choice.
+ */
 export const DEFAULT_DOWNTIME_TYPES: readonly DowntimeType[] = [
   { id: "CAROUSING", name: "Carousing", description: "Spending treasure in town for experience.", usesAllowance: true, withdrawn: false, fields: [] },
-  { id: "CRAFTING", name: "Crafting", description: "Making something over several days.", usesAllowance: true, withdrawn: false, fields: [{ key: "what", label: "What is being made", required: true }] },
+  { id: "CRAFTING", name: "Crafting", description: "Making something over several days.", usesAllowance: true, withdrawn: false, fields: [{ key: "what", label: "What is being made", required: false }] },
   { id: "TRAINING", name: "Training", description: "Practising a skill or craft.", usesAllowance: true, withdrawn: false, fields: [{ key: "what", label: "What is being trained", required: false }] },
   { id: "RECOVERY", name: "Recovery", description: "Resting to recover from injury.", usesAllowance: true, withdrawn: false, fields: [] },
-  { id: "OTHER", name: "Other", description: "Anything the campaign has not configured yet.", usesAllowance: true, withdrawn: false, fields: [{ key: "what", label: "What the character is doing", required: true }] },
+  { id: "OTHER", name: "Other", description: "Anything the campaign has not configured yet.", usesAllowance: true, withdrawn: false, fields: [{ key: "what", label: "What the character is doing", required: false }] },
 ];
 
 /**

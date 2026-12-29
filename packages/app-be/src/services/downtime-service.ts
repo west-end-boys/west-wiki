@@ -1,8 +1,10 @@
+import { RESERVED_COMMITMENT_TYPES } from "../index.js";
 import type {
   CharacterCommitment,
   CharacterId,
-  ScheduleDowntimeRequest,
   LocalDate,
+  ReservedCommitmentType,
+  ScheduleDowntimeRequest,
 } from "../index.js";
 import { DomainError } from "../domain/domain-error.js";
 import type {
@@ -10,16 +12,10 @@ import type {
   ActorContext,
 } from "../kb/knowledge-base-gateway.js";
 import type { CampaignStore } from "../store/campaign-store.js";
-import { CommitmentService, usesDowntimeAllowance } from "./commitment-service.js";
+import { CommitmentService, allowanceRule } from "./commitment-service.js";
 
-const DOWNTIME_TYPES = new Set([
-  "TRAVEL",
-  "CAROUSING",
-  "CRAFTING",
-  "TRAINING",
-  "RECOVERY",
-  "OTHER",
-]);
+/** Reserved: configuration may not define it, and the service handles it. */
+const TRAVEL = "TRAVEL";
 
 export class DowntimeService {
   constructor(
@@ -53,14 +49,7 @@ export class DowntimeService {
       );
     }
 
-    if (!DOWNTIME_TYPES.has(request.type)) {
-      throw new DomainError(
-        "INVALID_REQUEST",
-        "The requested activity is not a downtime type.",
-        { type: request.type },
-      );
-    }
-
+    await this.validateType(request);
     await this.validateTravelRequest(request, context);
     const endDate = await this.endDateFor(request);
     await this.validateAllowance(characterId, { ...request, endDate });
@@ -128,19 +117,67 @@ export class DowntimeService {
     return commitment;
   }
 
+  /**
+   * Refuse anything the campaign does not currently offer.
+   *
+   * Checked when an activity is scheduled, never when one is read: a
+   * commitment whose type has since been withdrawn stays readable (app
+   * ADR 007). `TRAVEL` is reserved and handled by this service rather than
+   * configured, so it passes without being in the list.
+   */
+  private async validateType(request: ScheduleDowntimeRequest): Promise<void> {
+    if (request.type === TRAVEL) return;
+    if (RESERVED_COMMITMENT_TYPES.includes(request.type as ReservedCommitmentType)) {
+      // EXPEDITION is a blocking commitment but is not downtime (ADR 003), so
+      // asking to schedule one here is a malformed request rather than an
+      // activity this campaign happens not to offer.
+      throw new DomainError(
+        "INVALID_REQUEST",
+        "The requested activity is not a downtime type.",
+        { type: request.type },
+      );
+    }
+
+    const campaign = await this.campaignStore.getCampaign();
+    const configured = campaign?.downtimeRules.types.find((type) => type.id === request.type);
+    if (!configured || configured.withdrawn) {
+      throw new DomainError(
+        "DOMAIN_VALIDATION_FAILED",
+        "This campaign does not offer that downtime activity.",
+        { field: "type", type: request.type },
+      );
+    }
+
+    const missing = configured.fields
+      .filter((field) => field.required)
+      .map((field) => field.key)
+      .filter((key) => {
+        const value = request.activityData?.[key];
+        return value === undefined || value === null || value === "";
+      });
+    if (missing.length > 0) {
+      throw new DomainError(
+        "DOMAIN_VALIDATION_FAILED",
+        `${configured.name} needs ${missing.join(", ")}.`,
+        { field: `activityData.${missing[0] ?? ""}`, missing },
+      );
+    }
+  }
+
   /** Refuse an allowance-using activity when the campaign's limit is reached. */
   private async validateAllowance(
     characterId: CharacterId,
     request: ScheduleDowntimeRequest,
   ): Promise<void> {
-    if (!usesDowntimeAllowance(request.type)) return;
-
     const campaign = await this.campaignStore.getCampaign();
     if (!campaign) {
       throw new Error("No campaign is configured; cannot read the downtime allowance.");
     }
+    const usesAllowance = allowanceRule(campaign.downtimeRules.types);
+    if (!usesAllowance(request.type)) return;
+
     const limit = campaign.downtimeRules.maxActivitiesBetweenExpeditions;
-    const inUse = await this.commitments.countAllowanceInUse(characterId);
+    const inUse = await this.commitments.countAllowanceInUse(characterId, usesAllowance);
     if (inUse >= limit) {
       throw new DomainError(
         "DOWNTIME_LIMIT_REACHED",

@@ -137,7 +137,7 @@ describe("openAppDatabase", () => {
       ]);
       expect(rows.every((row) => row.uses_allowance === 1)).toBe(true);
       expect(JSON.parse(rows[1]?.fields_json ?? "[]")).toEqual([
-        { key: "what", label: "What is being made", required: true },
+        { key: "what", label: "What is being made", required: false },
       ]);
       db.close();
     } finally {

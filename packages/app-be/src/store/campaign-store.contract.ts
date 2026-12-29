@@ -109,7 +109,7 @@ export function describeCampaignStoreContract(
         name: "Crafting",
         usesAllowance: true,
         withdrawn: false,
-        fields: [{ key: "what", label: "What is being made", required: true }],
+        fields: [{ key: "what", label: "What is being made", required: false }],
       });
     });
 

@@ -99,13 +99,13 @@ const MIGRATIONS: readonly string[] = [
             'Spending treasure in town for experience.' AS description,
             '[]' AS fields_json, 0 AS position
      UNION ALL SELECT 'CRAFTING', 'Crafting', 'Making something over several days.',
-            '[{"key":"what","label":"What is being made","required":true}]', 1
+            '[{"key":"what","label":"What is being made","required":false}]', 1
      UNION ALL SELECT 'TRAINING', 'Training', 'Practising a skill or craft.',
             '[{"key":"what","label":"What is being trained","required":false}]', 2
      UNION ALL SELECT 'RECOVERY', 'Recovery', 'Resting to recover from injury.',
             '[]', 3
      UNION ALL SELECT 'OTHER', 'Other', 'Anything the campaign has not configured yet.',
-            '[{"key":"what","label":"What the character is doing","required":true}]', 4
+            '[{"key":"what","label":"What the character is doing","required":false}]', 4
    ) t;`,
 ];
 
