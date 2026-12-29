@@ -51,30 +51,8 @@ A pinned effect is stored as `PUBLIC`. The entity's discoverability still limits
 
 ## Storage port
 
-```ts
-interface EventLog {
-  /** Run work in one transaction. Rolls back if it rejects. Transactions never interleave. */
-  transact<T>(work: (tx: LogTransaction) => Promise<T>): Promise<T>;
-  /** Entries about one entity, in position order. */
-  readEntity(entityId: string): Promise<StoredEntry[]>;
-  /** Entries about every entity of a type, in position order. */
-  readEntitiesOfType(entityType: EntityType): Promise<StoredEntry[]>;
-  close(): Promise<void>;
-}
-
-interface LogTransaction {
-  findBatch(idempotencyKey: string): Promise<StoredBatch | null>;
-  readEntity(entityId: string): Promise<StoredEntry[]>;
-  readEntry(entryId: string): Promise<StoredEntry | null>;
-  /** Assigns positions, in the order given. */
-  append(batch: NewBatch, entries: NewEntry[]): Promise<StoredEntry[]>;
-  /** Attach the result a repeat of this batch will be given. Once per batch. */
-  saveResult(idempotencyKey: string, result: AppendResult): Promise<void>;
-}
-```
-
-`StoredEntry` includes its batch's actor, source and recorded time, its position, and the id of the
-entry that superseded it, if any.
+The port is `EventLog` in `packages/kb/src/log/event-log.ts`. Its contract suite is
+`event-log.contract.ts`, beside it.
 
 An adapter must guarantee, and the contract suite must check, that:
 
