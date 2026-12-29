@@ -256,11 +256,13 @@ describe("character routes", () => {
     expect(response.status).toBe(200);
     expect(response.body.character.lifecycleStatus).toBe("MISSING");
     expect(response.body.character.countsAgainstRosterLimit).toBe(true);
-    expect(kb.lifecycleOverrideWrites[0]).toMatchObject({
-      actorUserId: gm.userId,
-      previousStatus: "ACTIVE",
-      resultingStatus: "MISSING",
-    });
+    const history = (await kb.getCharacterHistory("tordek", { userId: gm.userId, viewerRole: "GM" })) ?? [];
+    expect(history.filter((entry) => entry.factType === "character.lifecycle")).toMatchObject([
+      {
+        effect: { status: "MISSING" },
+        provenance: { author: { userId: gm.userId, tier: "GM" } },
+      },
+    ]);
   });
 
   it("allows an Administrator to override a character lifecycle over HTTP", async () => {
@@ -300,7 +302,7 @@ describe("character routes", () => {
 
     expect(response.status).toBe(403);
     expect(response.body.code).toBe("FORBIDDEN");
-    expect(kb.lifecycleOverrideWrites).toHaveLength(0);
+    expect(await kb.getCharacterHistory("tordek", { userId: owner.userId, viewerRole: "PLAYER" })).toEqual([]);
   });
 
   it("retires an eligible character over HTTP", async () => {

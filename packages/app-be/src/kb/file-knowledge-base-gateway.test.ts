@@ -295,8 +295,96 @@ describe("the persisted batch speaks the contract's vocabulary", () => {
       schemaVersion: number;
       batches: { actor: Record<string, unknown>; source: Record<string, unknown> }[];
     };
-    expect(stored.schemaVersion).toBe(2);
+    expect(stored.schemaVersion).toBe(3);
     expect(stored.batches[0]?.actor).toEqual({ userId: "user-1", tier: "ADMINISTRATOR" });
     expect(stored.batches[0]?.source).toEqual({ type: "APP_WORKFLOW", ref: "seed-character" });
+  });
+
+  it("wraps a bare effect value in the field the contract declares", async () => {
+    // Version 2 stored `"ACTIVE"` where FactPayloads declares `{ status }`.
+    const filePath = tempFile();
+    writeFileSync(
+      filePath,
+      JSON.stringify({
+        schemaVersion: 2,
+        batches: [
+          {
+            idempotencyKey: "seed-character-tordek",
+            actor: { userId: "user-1", tier: "ADMINISTRATOR" },
+            source: { type: "APP_WORKFLOW", ref: "seed-character" },
+            entries: [
+              {
+                kind: "FactAsserted",
+                entryId: "event-1",
+                logPosition: 1,
+                subjectId: "tordek",
+                factType: "character.lifecycle",
+                factTypeVersion: 1,
+                effect: "ACTIVE",
+                occurredAt: "2026-12-01T00:00:00.000Z",
+              },
+            ],
+          },
+        ],
+      }),
+      "utf8",
+    );
+
+    const kb = gateway(filePath);
+    await kb.recordCharacterCreated(
+      { name: "Brenna", gameData: {}, ownerUserId: "player-1" },
+      context,
+    );
+
+    const stored = JSON.parse(readFileSync(filePath, "utf8")) as {
+      batches: { entries: { effect: unknown }[] }[];
+    };
+
+    expect(stored.batches[0]?.entries[0]?.effect).toEqual({ status: "ACTIVE" });
+  });
+
+  it("leaves an effect that already carries its declared field alone", async () => {
+    // The guard that makes the migration idempotent. Without it a correctly
+    // shaped effect becomes `{ status: { status: "ACTIVE" } }`, and no test
+    // noticed - this one does.
+    const filePath = tempFile();
+    writeFileSync(
+      filePath,
+      JSON.stringify({
+        schemaVersion: 2,
+        batches: [
+          {
+            idempotencyKey: "seed-character-tordek",
+            actor: { userId: "user-1", tier: "ADMINISTRATOR" },
+            source: { type: "APP_WORKFLOW", ref: "seed-character" },
+            entries: [
+              {
+                kind: "FactAsserted",
+                entryId: "event-1",
+                logPosition: 1,
+                subjectId: "tordek",
+                factType: "character.lifecycle",
+                factTypeVersion: 1,
+                effect: { status: "ACTIVE" },
+                occurredAt: "2026-12-01T00:00:00.000Z",
+              },
+            ],
+          },
+        ],
+      }),
+      "utf8",
+    );
+
+    const kb = gateway(filePath);
+    await kb.recordCharacterCreated(
+      { name: "Brenna", gameData: {}, ownerUserId: "player-1" },
+      context,
+    );
+
+    const stored = JSON.parse(readFileSync(filePath, "utf8")) as {
+      batches: { entries: { effect: unknown }[] }[];
+    };
+
+    expect(stored.batches[0]?.entries[0]?.effect).toEqual({ status: "ACTIVE" });
   });
 });

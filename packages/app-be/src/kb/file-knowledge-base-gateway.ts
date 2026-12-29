@@ -13,6 +13,7 @@ import {
   type Reference,
   type Actor,
   type FactType,
+  type HistoryEntry,
   type Source,
   type VisibilityLevel,
 } from "@west-wiki/contract";
@@ -61,8 +62,8 @@ interface FactAssertedEntry {
   subjectId: CharacterId;
   factType: FactType;
   factTypeVersion: 1;
-  effect: unknown;
-  detail?: unknown;
+  effect: Record<string, unknown>;
+  detail?: Record<string, unknown>;
   occurredAt: string;
 }
 
@@ -85,7 +86,7 @@ interface PersistedBatch {
   entries: PersistedEntry[];
 }
 
-const SCHEMA_VERSION = 2;
+const SCHEMA_VERSION = 3;
 
 interface PersistedKnowledgeBaseFile {
   schemaVersion: typeof SCHEMA_VERSION;
@@ -170,6 +171,49 @@ export class FileKnowledgeBaseGateway implements KnowledgeBaseGateway {
     return this.toViewerDetail(character, context);
   }
 
+  async getCharacterHistory(
+    characterId: CharacterId,
+    context: ViewerContext,
+  ): Promise<HistoryEntry[] | null> {
+    const character = this.characters.get(characterId);
+    if (!character || !this.canDiscover(character, context)) {
+      return null;
+    }
+
+    const recorded = this.store.batches.flatMap((batch) =>
+      batch.entries
+        .filter(
+          (entry): entry is FactAssertedEntry =>
+            entry.kind === "FactAsserted" && entry.subjectId === characterId,
+        )
+        .map((entry) => ({ entry, batch })),
+    );
+    recorded.sort((a, b) => a.entry.logPosition - b.entry.logPosition);
+
+    const lastOfType = new Map(
+      recorded.map(({ entry }, index) => [entry.factType, index]),
+    );
+    return recorded.map(({ entry, batch }, index) => ({
+      kind: "FactAsserted" as const,
+      factType: entry.factType,
+      effect: structuredClone(entry.effect),
+      ...(entry.detail !== undefined && { detail: structuredClone(entry.detail) }),
+      // A fact holds until the same fact type is asserted again; the KB records
+      // this as `supersededBy`, and here log order carries it.
+      superseded: lastOfType.get(entry.factType) !== index,
+      provenance: {
+        redacted: false as const,
+        entryId: entry.entryId,
+        factType: entry.factType,
+        author: structuredClone(batch.actor),
+        llmInvolved: false,
+        recordedAt: entry.occurredAt,
+        veracity: "CANON" as const,
+        source: structuredClone(batch.source),
+      },
+    }));
+  }
+
   async listLocations(context: ViewerContext): Promise<LocationSummary[]> {
     return visibleLocations(this.locations, context);
   }
@@ -190,8 +234,8 @@ export class FileKnowledgeBaseGateway implements KnowledgeBaseGateway {
       source: { type: "APP_WORKFLOW", ref: "create-character" },
       entries: [
         this.entityCreated(characterId, input.ownerUserId, occurredAt),
-        this.fact(characterId, "character.name", input.name, occurredAt),
-        this.fact(characterId, "character.gameData", input.gameData, occurredAt),
+        this.fact(characterId, "character.name", { name: input.name }, occurredAt),
+        this.fact(characterId, "character.gameData", { patch: input.gameData }, occurredAt),
       ],
     });
 
@@ -218,7 +262,7 @@ export class FileKnowledgeBaseGateway implements KnowledgeBaseGateway {
         this.unpositionedFact(
           input.characterId,
           "character.name",
-          input.name,
+          { name: input.name },
           occurredAt,
         ),
       );
@@ -229,7 +273,7 @@ export class FileKnowledgeBaseGateway implements KnowledgeBaseGateway {
         this.unpositionedFact(
           input.characterId,
           "character.gameData",
-          input.gameDataPatch,
+          { patch: input.gameDataPatch },
           occurredAt,
         ),
       );
@@ -272,19 +316,19 @@ export class FileKnowledgeBaseGateway implements KnowledgeBaseGateway {
         this.unpositionedFact(
           input.characterId,
           "character.lifecycle",
-          "ACTIVE",
+          { status: "ACTIVE" },
           occurredAt,
         ),
         this.unpositionedFact(
           input.characterId,
           "character.location",
-          input.startingLocationId,
+          { locationId: input.startingLocationId },
           occurredAt,
         ),
         this.unpositionedFact(
           input.characterId,
           "entity.discoverability",
-          "CAMPAIGN",
+          { level: "CAMPAIGN" },
           occurredAt,
         ),
       ],
@@ -309,7 +353,7 @@ export class FileKnowledgeBaseGateway implements KnowledgeBaseGateway {
           ...this.unpositionedFact(
             input.characterId,
             "character.lifecycle",
-            input.lifecycleStatus,
+            { status: input.lifecycleStatus },
             occurredAt,
           ),
           detail: input.reason ? { reason: input.reason } : undefined,
@@ -336,7 +380,7 @@ export class FileKnowledgeBaseGateway implements KnowledgeBaseGateway {
         this.unpositionedFact(
           input.characterId,
           "character.location",
-          input.destinationLocationId,
+          { locationId: input.destinationLocationId },
           new Date().toISOString(),
         ),
       ],
@@ -363,7 +407,7 @@ export class FileKnowledgeBaseGateway implements KnowledgeBaseGateway {
           ...this.unpositionedFact(
             input.characterId,
             "character.lifecycle",
-            "RETIRED",
+            { status: "RETIRED" },
             occurredAt,
           ),
           detail: input.narrative ? { narrative: input.narrative } : undefined,
@@ -371,7 +415,7 @@ export class FileKnowledgeBaseGateway implements KnowledgeBaseGateway {
         this.unpositionedFact(
           input.characterId,
           "character.location",
-          input.locationId,
+          { locationId: input.locationId },
           occurredAt,
         ),
       ],
@@ -471,19 +515,19 @@ export class FileKnowledgeBaseGateway implements KnowledgeBaseGateway {
   ): void {
     switch (entry.factType) {
       case "entity.discoverability":
-        character.discoverability = entry.effect as VisibilityLevel;
+        character.discoverability = entry.effect.level as VisibilityLevel;
         return;
       case "character.name":
-        character.name = String(entry.effect);
+        character.name = String(entry.effect.name);
         return;
       case "character.gameData":
         character.gameData = applyMergePatch(
           character.gameData,
-          asObject(entry.effect),
+          asObject(entry.effect.patch),
         );
         return;
       case "character.lifecycle": {
-        const status = entry.effect as CharacterLifecycleStatus;
+        const status = entry.effect.status as CharacterLifecycleStatus;
         character.lifecycleStatus = status;
         character.countsAgainstRosterLimit =
           status === "ACTIVE" || status === "MISSING";
@@ -494,7 +538,7 @@ export class FileKnowledgeBaseGateway implements KnowledgeBaseGateway {
       }
       case "character.location": {
         const location = this.locations.find(
-          (candidate) => candidate.id === entry.effect,
+          (candidate) => candidate.id === entry.effect.locationId,
         );
         character.currentLocation = location
           ? { disclosed: true, entity: strippedOfFloor(location) }
@@ -645,7 +689,12 @@ export class FileKnowledgeBaseGateway implements KnowledgeBaseGateway {
   private fact(
     subjectId: CharacterId,
     factType: FactType,
-    effect: unknown,
+    /**
+     * The contract's payload for `factType` (FactPayloads), not a bare value.
+     * An object rather than `unknown` so a raw string cannot be passed again -
+     * which is how every effect came to be stored in the wrong shape.
+     */
+    effect: Record<string, unknown>,
     occurredAt: string,
   ): Omit<FactAssertedEntry, "entryId" | "logPosition"> {
     return this.unpositionedFact(subjectId, factType, effect, occurredAt);
@@ -654,7 +703,12 @@ export class FileKnowledgeBaseGateway implements KnowledgeBaseGateway {
   private unpositionedFact(
     subjectId: CharacterId,
     factType: FactType,
-    effect: unknown,
+    /**
+     * The contract's payload for `factType` (FactPayloads), not a bare value.
+     * An object rather than `unknown` so a raw string cannot be passed again -
+     * which is how every effect came to be stored in the wrong shape.
+     */
+    effect: Record<string, unknown>,
     occurredAt: string,
   ): Omit<FactAssertedEntry, "entryId" | "logPosition"> {
     return {
@@ -692,7 +746,10 @@ export class FileKnowledgeBaseGateway implements KnowledgeBaseGateway {
     if (!Array.isArray(parsed.batches)) {
       throw new Error("Unsupported KB persistence file.");
     }
-    if (parsed.schemaVersion === 1) return migrateFromVersion1(parsed.batches);
+    if (parsed.schemaVersion === 1) {
+      return migrateFromVersion2(migrateFromVersion1(parsed.batches).batches);
+    }
+    if (parsed.schemaVersion === 2) return migrateFromVersion2(parsed.batches);
     if (parsed.schemaVersion !== SCHEMA_VERSION) {
       throw new Error("Unsupported KB persistence file.");
     }
@@ -716,13 +773,13 @@ export class FileKnowledgeBaseGateway implements KnowledgeBaseGateway {
       this.unpositionedFact(
         character.id,
         "character.name",
-        character.name,
+        { name: character.name },
         occurredAt,
       ),
       this.unpositionedFact(
         character.id,
         "character.gameData",
-        character.gameData,
+        { patch: character.gameData },
         occurredAt,
       ),
     ];
@@ -732,7 +789,7 @@ export class FileKnowledgeBaseGateway implements KnowledgeBaseGateway {
         this.unpositionedFact(
           character.id,
           "character.lifecycle",
-          character.lifecycleStatus,
+          { status: character.lifecycleStatus },
           occurredAt,
         ),
       );
@@ -742,7 +799,7 @@ export class FileKnowledgeBaseGateway implements KnowledgeBaseGateway {
         this.unpositionedFact(
           character.id,
           "character.location",
-          character.currentLocation.entity.id,
+          { locationId: character.currentLocation.entity.id },
           occurredAt,
         ),
       );
@@ -752,7 +809,7 @@ export class FileKnowledgeBaseGateway implements KnowledgeBaseGateway {
         this.unpositionedFact(
           character.id,
           "entity.discoverability",
-          "CAMPAIGN",
+          { level: "CAMPAIGN" },
           occurredAt,
         ),
       );
@@ -776,6 +833,39 @@ function asObject(value: unknown): Record<string, unknown> {
 
 
 
+/**
+ * Version 2 stored each fact's effect as a bare value - `"ACTIVE"` for a
+ * lifecycle, the id for a location - where the contract's FactPayloads declares
+ * an object (`{ status }`, `{ locationId }`). Nothing caught it because
+ * `unpositionedFact` took `effect: unknown`; the parameter is now typed, so this
+ * migration is the one-time repair of what was written before that.
+ */
+const EFFECT_FIELD: Record<string, string> = {
+  "entity.discoverability": "level",
+  "character.name": "name",
+  "character.gameData": "patch",
+  "character.lifecycle": "status",
+  "character.location": "locationId",
+};
+
+function migrateFromVersion2(version2: PersistedBatch[]): PersistedKnowledgeBaseFile {
+  const batches = version2.map((batch) => ({
+    ...batch,
+    entries: batch.entries.map((entry) => {
+      if (entry.kind !== "FactAsserted") return entry;
+      const field = EFFECT_FIELD[entry.factType];
+      // Already an object under the declared field: nothing to repair. Checking
+      // the field rather than just "is an object" matters for character.gameData,
+      // whose raw effect was itself an object - the patch, unwrapped.
+      if (field === undefined) return entry;
+      const effect = entry.effect as unknown;
+      if (typeof effect === "object" && effect !== null && field in effect) return entry;
+      return { ...entry, effect: { [field]: effect } };
+    }),
+  }));
+  return { schemaVersion: SCHEMA_VERSION, batches };
+}
+
 /** The contract's Actor, from the application's own context (ADR 006). */
 function actorOf(context: ActorContext): Actor {
   return { userId: context.userId, tier: context.viewerRole };
@@ -785,7 +875,7 @@ function actorOf(context: ActorContext): Actor {
  * Version 1 wrote the application's words: `viewerRole` for an actor's tier,
  * and `workflow` for a source's reference. The recorded entries are unchanged.
  */
-function migrateFromVersion1(version1: PersistedBatch[]): PersistedKnowledgeBaseFile {
+function migrateFromVersion1(version1: PersistedBatch[]): { batches: PersistedBatch[] } {
   const batches = version1.map((batch) => {
     const actor = batch.actor as unknown as { userId: UserId; viewerRole?: Actor["tier"]; tier?: Actor["tier"] };
     const source = batch.source as unknown as { type: Source["type"]; workflow?: string; ref?: string };
@@ -797,7 +887,9 @@ function migrateFromVersion1(version1: PersistedBatch[]): PersistedKnowledgeBase
         : { type: source.type, ref: source.ref ?? source.workflow }) as Source,
     };
   });
-  return { schemaVersion: SCHEMA_VERSION, batches };
+  // Version 1 is two steps behind: the caller passes this through
+  // migrateFromVersion2, so it returns batches rather than a finished file.
+  return { batches };
 }
 
 /** A seeded location as the contract knows it: the visibility floor is ours, not the KB's. */
