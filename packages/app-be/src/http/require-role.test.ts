@@ -55,3 +55,22 @@ describe("requireRole", () => {
     );
   });
 });
+
+describe("requireRole with a role it does not recognise", () => {
+  it("refuses it, rather than letting it through", () => {
+    // The type says this cannot happen: req.viewerContext is a
+    // MemberViewerContext. But the role is read from a database row, and the
+    // two rank tables this check could use disagree about the unknown case -
+    // one denies, the other admits. Pin the safe answer.
+    const req = {
+      viewerContext: { userId: "odd-1", viewerRole: "SUPERUSER" },
+    } as unknown as Request;
+    const res = responseStub();
+    const next = vi.fn() as NextFunction;
+
+    requireRole("PLAYER")(req, res, next);
+
+    expect(next).not.toHaveBeenCalled();
+    expect(res.status).toHaveBeenCalledWith(403);
+  });
+});
