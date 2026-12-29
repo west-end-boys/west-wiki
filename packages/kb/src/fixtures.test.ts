@@ -16,6 +16,7 @@ import { BatchRejectedError } from "./append/batch-rejected-error.js";
 import type { EventLog } from "./log/event-log.js";
 import { openSqliteEventLog } from "./log/sqlite-event-log.js";
 import { listCharactersOwnedBy, readCharacter } from "./projection/character.js";
+import { readHistory } from "./projection/history.js";
 import { listLocations, listRegions, readLocation } from "./projection/place.js";
 
 describe("the shared fixtures", () => {
@@ -50,7 +51,6 @@ describe("the shared fixtures", () => {
   }
 
   async function runRead(step: ReadStep): Promise<void> {
-    if ("historyOf" in step.read) return; // #156
     const { expect: expected } = step;
     const found = await read(step);
     if (expected.outcome === "not-found") {
@@ -78,7 +78,7 @@ describe("the shared fixtures", () => {
       return listCharactersOwnedBy(log, as, request.charactersOwnedBy);
     }
     if ("location" in request) return readLocation(log, as, request.location);
-    if ("historyOf" in request) throw new Error("History cannot be read yet (#156)");
+    if ("historyOf" in request) return readHistory(log, as, request.historyOf);
     return request.all === "locations" ? listLocations(log, as) : listRegions(log, as);
   }
 });

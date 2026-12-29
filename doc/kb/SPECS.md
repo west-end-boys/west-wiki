@@ -282,7 +282,7 @@ cannot discover is replaced by `{ disclosed: false }`, and detail is present onl
 not redacted.
 
 Log positions are not included. The `EntityCreated` effect omits `discoverability` for a context that
-does not receive that field.
+does not receive that field. A `FactRetracted` effect lists only the entries the context may see.
 
 ## HTTP
 

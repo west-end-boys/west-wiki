@@ -36,7 +36,8 @@ export class EntityView {
     private readonly context: ReadContext,
     private readonly owner: UserId | undefined,
     private readonly currentDiscoverability: VisibilityLevel,
-    private readonly visible: readonly StoredEntry[],
+    /** Every entry the context may see, in recorded order, superseded ones included. */
+    readonly visible: readonly StoredEntry[],
     readonly creation: StoredEntry,
   ) {
     this.version = visible.at(-1)?.position ?? creation.position;
