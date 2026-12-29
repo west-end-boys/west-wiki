@@ -1,47 +1,22 @@
 import { describe, expect, it } from "vitest";
 import request from "supertest";
 
-import { InMemoryEmailGateway } from "../../email/in-memory-email-gateway.js";
-import { InMemoryKnowledgeBaseGateway } from "../../kb/in-memory-knowledge-base-gateway.js";
-import { InMemoryCampaignStore } from "../../store/in-memory-campaign-store.js";
-import { InMemoryCharacterCommitmentStore } from "../../store/in-memory-character-commitment-store.js";
-import { createServer } from "../create-server.js";
-import { InMemorySessionStore } from "../in-memory-session-store.js";
-import { campaign, character, loginAs, marinsHold, testClock, validShadowdarkGameData } from "../test-support.js";
+import { character, marinsHold, routeTest, validShadowdarkGameData } from "../test-support.js";
 
 describe("character routes", () => {
   it("lists only the authenticated player's character projections", async () => {
-    const campaignStore = new InMemoryCampaignStore({ campaign });
-    const sessionStore = new InMemorySessionStore();
-    const player = await loginAs(
-      campaignStore,
-      sessionStore,
-      "player@example.com",
-      "PLAYER",
-    );
-    const other = await loginAs(
-      campaignStore,
-      sessionStore,
-      "other@example.com",
-      "PLAYER",
-    );
-    const kb = new InMemoryKnowledgeBaseGateway({
-      campaign,
-      characters: [
+    const { app, members } = await routeTest({
+      members: { player: "PLAYER", other: "PLAYER" } as const,
+      kb: ({ other, player }) => ({
+        characters: [
         character("tordek", player.userId, "DRAFT"),
         character("brenna", player.userId, "ACTIVE"),
         character("osric", other.userId, "ACTIVE"),
-      ],
-      locations: [marinsHold],
+        ],
+        locations: [marinsHold]
+      }),
     });
-    const app = createServer({
-      kb,
-      campaignStore,
-      emailGateway: new InMemoryEmailGateway(),
-      sessionStore,
-      commitmentStore: new InMemoryCharacterCommitmentStore(),
-      clock: testClock,
-    });
+    const player = members.player;
 
     const response = await request(app)
       .get("/characters")
@@ -58,27 +33,14 @@ describe("character routes", () => {
   });
 
   it("returns a viewer-safe character projection by id", async () => {
-    const campaignStore = new InMemoryCampaignStore({ campaign });
-    const sessionStore = new InMemorySessionStore();
-    const { userId, authHeader } = await loginAs(
-      campaignStore,
-      sessionStore,
-      "player@example.com",
-      "PLAYER",
-    );
-    const kb = new InMemoryKnowledgeBaseGateway({
-      campaign,
-      characters: [character("tordek", userId, "ACTIVE")],
-      locations: [marinsHold],
+    const { app, members } = await routeTest({
+      members: { player: "PLAYER" } as const,
+      kb: ({ player }) => ({
+        characters: [character("tordek", player.userId, "ACTIVE")],
+        locations: [marinsHold]
+      }),
     });
-    const app = createServer({
-      kb,
-      campaignStore,
-      emailGateway: new InMemoryEmailGateway(),
-      sessionStore,
-      commitmentStore: new InMemoryCharacterCommitmentStore(),
-      clock: testClock,
-    });
+    const { userId, authHeader } = members.player;
 
     const response = await request(app)
       .get("/characters/tordek")
@@ -93,23 +55,10 @@ describe("character routes", () => {
   });
 
   it("returns 404 for an unknown character id", async () => {
-    const campaignStore = new InMemoryCampaignStore({ campaign });
-    const sessionStore = new InMemorySessionStore();
-    const { authHeader } = await loginAs(
-      campaignStore,
-      sessionStore,
-      "player@example.com",
-      "PLAYER",
-    );
-    const kb = new InMemoryKnowledgeBaseGateway({ campaign });
-    const app = createServer({
-      kb,
-      campaignStore,
-      emailGateway: new InMemoryEmailGateway(),
-      sessionStore,
-      commitmentStore: new InMemoryCharacterCommitmentStore(),
-      clock: testClock,
+    const { app, members } = await routeTest({
+      members: { player: "PLAYER" } as const,
     });
+    const { authHeader } = members.player;
 
     const response = await request(app)
       .get("/characters/unknown-character")
@@ -120,27 +69,14 @@ describe("character routes", () => {
   });
 
   it("activates an eligible draft character over HTTP", async () => {
-    const campaignStore = new InMemoryCampaignStore({ campaign });
-    const sessionStore = new InMemorySessionStore();
-    const { userId, authHeader } = await loginAs(
-      campaignStore,
-      sessionStore,
-      "player@example.com",
-      "PLAYER",
-    );
-    const kb = new InMemoryKnowledgeBaseGateway({
-      campaign,
-      characters: [character("tordek", userId, "DRAFT")],
-      locations: [marinsHold],
+    const { app, members } = await routeTest({
+      members: { player: "PLAYER" } as const,
+      kb: ({ player }) => ({
+        characters: [character("tordek", player.userId, "DRAFT")],
+        locations: [marinsHold]
+      }),
     });
-    const app = createServer({
-      kb,
-      campaignStore,
-      emailGateway: new InMemoryEmailGateway(),
-      sessionStore,
-      commitmentStore: new InMemoryCharacterCommitmentStore(),
-      clock: testClock,
-    });
+    const { authHeader } = members.player;
 
     const response = await request(app)
       .post("/characters/tordek/activate")
@@ -152,32 +88,19 @@ describe("character routes", () => {
   });
 
   it("maps a roster-limit rejection to 409 over HTTP", async () => {
-    const campaignStore = new InMemoryCampaignStore({ campaign });
-    const sessionStore = new InMemorySessionStore();
-    const { userId, authHeader } = await loginAs(
-      campaignStore,
-      sessionStore,
-      "player@example.com",
-      "PLAYER",
-    );
-    const kb = new InMemoryKnowledgeBaseGateway({
-      campaign,
-      characters: [
-        character("tordek", userId, "DRAFT"),
-        character("brenna", userId, "ACTIVE"),
-        character("osric", userId, "ACTIVE"),
-        character("kell", userId, "MISSING"),
-      ],
-      locations: [marinsHold],
+    const { app, members } = await routeTest({
+      members: { player: "PLAYER" } as const,
+      kb: ({ player }) => ({
+        characters: [
+        character("tordek", player.userId, "DRAFT"),
+        character("brenna", player.userId, "ACTIVE"),
+        character("osric", player.userId, "ACTIVE"),
+        character("kell", player.userId, "MISSING"),
+        ],
+        locations: [marinsHold]
+      }),
     });
-    const app = createServer({
-      kb,
-      campaignStore,
-      emailGateway: new InMemoryEmailGateway(),
-      sessionStore,
-      commitmentStore: new InMemoryCharacterCommitmentStore(),
-      clock: testClock,
-    });
+    const { authHeader } = members.player;
 
     const response = await request(app)
       .post("/characters/tordek/activate")
@@ -189,23 +112,10 @@ describe("character routes", () => {
   });
 
   it("creates a draft character over HTTP", async () => {
-    const campaignStore = new InMemoryCampaignStore({ campaign });
-    const sessionStore = new InMemorySessionStore();
-    const { userId, authHeader } = await loginAs(
-      campaignStore,
-      sessionStore,
-      "player@example.com",
-      "PLAYER",
-    );
-    const kb = new InMemoryKnowledgeBaseGateway({ campaign });
-    const app = createServer({
-      kb,
-      campaignStore,
-      emailGateway: new InMemoryEmailGateway(),
-      sessionStore,
-      commitmentStore: new InMemoryCharacterCommitmentStore(),
-      clock: testClock,
+    const { app, members } = await routeTest({
+      members: { player: "PLAYER" } as const,
     });
+    const { userId, authHeader } = members.player;
 
     const response = await request(app)
       .post("/characters")
@@ -218,26 +128,11 @@ describe("character routes", () => {
   });
 
   it("edits an owned draft character over HTTP", async () => {
-    const campaignStore = new InMemoryCampaignStore({ campaign });
-    const sessionStore = new InMemorySessionStore();
-    const { userId, authHeader } = await loginAs(
-      campaignStore,
-      sessionStore,
-      "player@example.com",
-      "PLAYER",
-    );
-    const kb = new InMemoryKnowledgeBaseGateway({
-      campaign,
-      characters: [character("tordek", userId, "DRAFT")],
+    const { app, members, kb } = await routeTest({
+      members: { player: "PLAYER" } as const,
+      kb: ({ player }) => ({ characters: [character("tordek", player.userId, "DRAFT")] }),
     });
-    const app = createServer({
-      kb,
-      campaignStore,
-      emailGateway: new InMemoryEmailGateway(),
-      sessionStore,
-      commitmentStore: new InMemoryCharacterCommitmentStore(),
-      clock: testClock,
-    });
+    const { authHeader } = members.player;
 
     const response = await request(app)
       .post("/characters/tordek/edit")
@@ -258,25 +153,11 @@ describe("character routes", () => {
   });
 
   it("removes a gameData key whose merge-patch value is null", async () => {
-    const campaignStore = new InMemoryCampaignStore({ campaign });
-    const sessionStore = new InMemorySessionStore();
-    const { userId, authHeader } = await loginAs(
-      campaignStore,
-      sessionStore,
-      "player@example.com",
-      "PLAYER",
-    );
-    const app = createServer({
-      kb: new InMemoryKnowledgeBaseGateway({
-        campaign,
-        characters: [character("tordek", userId, "DRAFT")],
-      }),
-      campaignStore,
-      emailGateway: new InMemoryEmailGateway(),
-      sessionStore,
-      commitmentStore: new InMemoryCharacterCommitmentStore(),
-      clock: testClock,
+    const { app, members } = await routeTest({
+      members: { player: "PLAYER" } as const,
+      kb: ({ player }) => ({ characters: [character("tordek", player.userId, "DRAFT")] }),
     });
+    const { authHeader } = members.player;
 
     const response = await request(app)
       .post("/characters/tordek/edit")
@@ -291,25 +172,11 @@ describe("character routes", () => {
   });
 
   it("rejects an edit with a stale expected version and changes nothing", async () => {
-    const campaignStore = new InMemoryCampaignStore({ campaign });
-    const sessionStore = new InMemorySessionStore();
-    const { userId, authHeader } = await loginAs(
-      campaignStore,
-      sessionStore,
-      "player@example.com",
-      "PLAYER",
-    );
-    const app = createServer({
-      kb: new InMemoryKnowledgeBaseGateway({
-        campaign,
-        characters: [character("tordek", userId, "DRAFT")],
-      }),
-      campaignStore,
-      emailGateway: new InMemoryEmailGateway(),
-      sessionStore,
-      commitmentStore: new InMemoryCharacterCommitmentStore(),
-      clock: testClock,
+    const { app, members } = await routeTest({
+      members: { player: "PLAYER" } as const,
+      kb: ({ player }) => ({ characters: [character("tordek", player.userId, "DRAFT")] }),
     });
+    const { authHeader } = members.player;
     const STALE_VERSION = 0;
 
     const response = await request(app)
@@ -328,28 +195,15 @@ describe("character routes", () => {
   });
 
   it("rejects editing another player's character over HTTP", async () => {
-    const campaignStore = new InMemoryCampaignStore({ campaign });
-    const sessionStore = new InMemorySessionStore();
-    const { authHeader } = await loginAs(
-      campaignStore,
-      sessionStore,
-      "player@example.com",
-      "PLAYER",
-    );
-    const kb = new InMemoryKnowledgeBaseGateway({
-      campaign,
-      // ACTIVE, so the caller can discover it and ownership is what refuses.
-      // A draft would 404 instead, which is covered below.
-      characters: [character("tordek", "someone-else", "ACTIVE")],
+    const { app, members, kb } = await routeTest({
+      members: { player: "PLAYER" } as const,
+      kb: () => ({
+        // ACTIVE, so the caller can discover it and ownership is what refuses.
+        // A draft would 404 instead, which is covered below.
+        characters: [character("tordek", "someone-else", "ACTIVE")]
+      }),
     });
-    const app = createServer({
-      kb,
-      campaignStore,
-      emailGateway: new InMemoryEmailGateway(),
-      sessionStore,
-      commitmentStore: new InMemoryCharacterCommitmentStore(),
-      clock: testClock,
-    });
+    const { authHeader } = members.player;
 
     const response = await request(app)
       .post("/characters/tordek/edit")
@@ -365,26 +219,11 @@ describe("character routes", () => {
     // 404, not 403: a draft is discoverable only by its owner, so the response
     // must not confirm that it exists. The distinction is worth a test of its
     // own - 403 here would leak exactly what owner-scoping is for.
-    const campaignStore = new InMemoryCampaignStore({ campaign });
-    const sessionStore = new InMemorySessionStore();
-    const { authHeader } = await loginAs(
-      campaignStore,
-      sessionStore,
-      "player@example.com",
-      "PLAYER",
-    );
-    const kb = new InMemoryKnowledgeBaseGateway({
-      campaign,
-      characters: [character("tordek", "someone-else", "DRAFT")],
+    const { app, members, kb } = await routeTest({
+      members: { player: "PLAYER" } as const,
+      kb: () => ({ characters: [character("tordek", "someone-else", "DRAFT")] }),
     });
-    const app = createServer({
-      kb,
-      campaignStore,
-      emailGateway: new InMemoryEmailGateway(),
-      sessionStore,
-      commitmentStore: new InMemoryCharacterCommitmentStore(),
-      clock: testClock,
-    });
+    const { authHeader } = members.player;
 
     const response = await request(app)
       .post("/characters/tordek/edit")
@@ -397,33 +236,14 @@ describe("character routes", () => {
   });
 
   it("allows a GM to override a character lifecycle over HTTP", async () => {
-    const campaignStore = new InMemoryCampaignStore({ campaign });
-    const sessionStore = new InMemorySessionStore();
-    const owner = await loginAs(
-      campaignStore,
-      sessionStore,
-      "owner@example.com",
-      "PLAYER",
-    );
-    const gm = await loginAs(
-      campaignStore,
-      sessionStore,
-      "gm@example.com",
-      "GM",
-    );
-    const kb = new InMemoryKnowledgeBaseGateway({
-      campaign,
-      characters: [character("tordek", owner.userId, "ACTIVE")],
-      locations: [marinsHold],
+    const { app, members, kb } = await routeTest({
+      members: { owner: "PLAYER", gm: "GM" } as const,
+      kb: ({ owner }) => ({
+        characters: [character("tordek", owner.userId, "ACTIVE")],
+        locations: [marinsHold]
+      }),
     });
-    const app = createServer({
-      kb,
-      campaignStore,
-      emailGateway: new InMemoryEmailGateway(),
-      sessionStore,
-      commitmentStore: new InMemoryCharacterCommitmentStore(),
-      clock: testClock,
-    });
+    const gm = members.gm;
 
     const response = await request(app)
       .post("/characters/tordek/lifecycle-override")
@@ -444,33 +264,14 @@ describe("character routes", () => {
   });
 
   it("allows an Administrator to override a character lifecycle over HTTP", async () => {
-    const campaignStore = new InMemoryCampaignStore({ campaign });
-    const sessionStore = new InMemorySessionStore();
-    const owner = await loginAs(
-      campaignStore,
-      sessionStore,
-      "owner@example.com",
-      "PLAYER",
-    );
-    const admin = await loginAs(
-      campaignStore,
-      sessionStore,
-      "admin@example.com",
-      "ADMINISTRATOR",
-    );
-    const kb = new InMemoryKnowledgeBaseGateway({
-      campaign,
-      characters: [character("tordek", owner.userId, "ACTIVE")],
-      locations: [marinsHold],
+    const { app, members } = await routeTest({
+      members: { owner: "PLAYER", admin: "ADMINISTRATOR" } as const,
+      kb: ({ owner }) => ({
+        characters: [character("tordek", owner.userId, "ACTIVE")],
+        locations: [marinsHold]
+      }),
     });
-    const app = createServer({
-      kb,
-      campaignStore,
-      emailGateway: new InMemoryEmailGateway(),
-      sessionStore,
-      commitmentStore: new InMemoryCharacterCommitmentStore(),
-      clock: testClock,
-    });
+    const admin = members.admin;
 
     const response = await request(app)
       .post("/characters/tordek/lifecycle-override")
@@ -483,27 +284,14 @@ describe("character routes", () => {
   });
 
   it("rejects lifecycle override by a Player before any KB write", async () => {
-    const campaignStore = new InMemoryCampaignStore({ campaign });
-    const sessionStore = new InMemorySessionStore();
-    const owner = await loginAs(
-      campaignStore,
-      sessionStore,
-      "owner@example.com",
-      "PLAYER",
-    );
-    const kb = new InMemoryKnowledgeBaseGateway({
-      campaign,
-      characters: [character("tordek", owner.userId, "ACTIVE")],
-      locations: [marinsHold],
+    const { app, members, kb } = await routeTest({
+      members: { owner: "PLAYER" } as const,
+      kb: ({ owner }) => ({
+        characters: [character("tordek", owner.userId, "ACTIVE")],
+        locations: [marinsHold]
+      }),
     });
-    const app = createServer({
-      kb,
-      campaignStore,
-      emailGateway: new InMemoryEmailGateway(),
-      sessionStore,
-      commitmentStore: new InMemoryCharacterCommitmentStore(),
-      clock: testClock,
-    });
+    const owner = members.owner;
 
     const response = await request(app)
       .post("/characters/tordek/lifecycle-override")
@@ -516,27 +304,14 @@ describe("character routes", () => {
   });
 
   it("retires an eligible character over HTTP", async () => {
-    const campaignStore = new InMemoryCampaignStore({ campaign });
-    const sessionStore = new InMemorySessionStore();
-    const { userId, authHeader } = await loginAs(
-      campaignStore,
-      sessionStore,
-      "player@example.com",
-      "PLAYER",
-    );
-    const kb = new InMemoryKnowledgeBaseGateway({
-      campaign,
-      characters: [character("tordek", userId, "ACTIVE")],
-      locations: [marinsHold],
+    const { app, members } = await routeTest({
+      members: { player: "PLAYER" } as const,
+      kb: ({ player }) => ({
+        characters: [character("tordek", player.userId, "ACTIVE")],
+        locations: [marinsHold]
+      }),
     });
-    const app = createServer({
-      kb,
-      campaignStore,
-      emailGateway: new InMemoryEmailGateway(),
-      sessionStore,
-      commitmentStore: new InMemoryCharacterCommitmentStore(),
-      clock: testClock,
-    });
+    const { authHeader } = members.player;
 
     const response = await request(app)
       .post("/characters/tordek/retire")

@@ -8,23 +8,10 @@ import { InMemoryCampaignStore } from "../../store/in-memory-campaign-store.js";
 import { InMemoryCharacterCommitmentStore } from "../../store/in-memory-character-commitment-store.js";
 import { createServer } from "../create-server.js";
 import { InMemorySessionStore } from "../in-memory-session-store.js";
-import { TEST_TODAY, campaign, character, loginAs, marinsHold, testClock } from "../test-support.js";
+import { TEST_TODAY, campaign, character, loginAs, marinsHold, routeTest } from "../test-support.js";
 
 describe("commitment, downtime and availability routes", () => {
   it("returns derived character availability over HTTP", async () => {
-    const campaignStore = new InMemoryCampaignStore({ campaign });
-    const sessionStore = new InMemorySessionStore();
-    const { userId, authHeader } = await loginAs(
-      campaignStore,
-      sessionStore,
-      "player@example.com",
-      "PLAYER",
-    );
-    const kb = new InMemoryKnowledgeBaseGateway({
-      campaign,
-      characters: [character("tordek", userId, "ACTIVE")],
-      locations: [marinsHold],
-    });
     const commitmentStore = new InMemoryCharacterCommitmentStore({
       commitments: [
         {
@@ -37,14 +24,15 @@ describe("commitment, downtime and availability routes", () => {
         },
       ],
     });
-    const app = createServer({
-      kb,
-      campaignStore,
-      emailGateway: new InMemoryEmailGateway(),
-      sessionStore,
-      commitmentStore,
-      clock: testClock,
+    const { app, members } = await routeTest({
+      members: { player: "PLAYER" } as const,
+      kb: ({ player }) => ({
+        characters: [character("tordek", player.userId, "ACTIVE")],
+        locations: [marinsHold]
+      }),
+      commitmentStore: commitmentStore,
     });
+    const { authHeader } = members.player;
 
     const blocked = await request(app)
       .get("/characters/tordek/availability?date=2026-09-21")
@@ -67,26 +55,11 @@ describe("commitment, downtime and availability routes", () => {
   });
 
   it("rejects availability requests without a date", async () => {
-    const campaignStore = new InMemoryCampaignStore({ campaign });
-    const sessionStore = new InMemorySessionStore();
-    const { userId, authHeader } = await loginAs(
-      campaignStore,
-      sessionStore,
-      "player@example.com",
-      "PLAYER",
-    );
-    const kb = new InMemoryKnowledgeBaseGateway({
-      campaign,
-      characters: [character("tordek", userId, "ACTIVE")],
+    const { app, members } = await routeTest({
+      members: { player: "PLAYER" } as const,
+      kb: ({ player }) => ({ characters: [character("tordek", player.userId, "ACTIVE")] }),
     });
-    const app = createServer({
-      kb,
-      campaignStore,
-      emailGateway: new InMemoryEmailGateway(),
-      sessionStore,
-      commitmentStore: new InMemoryCharacterCommitmentStore(),
-      clock: testClock,
-    });
+    const { authHeader } = members.player;
 
     const response = await request(app)
       .get("/characters/tordek/availability")
@@ -97,28 +70,16 @@ describe("commitment, downtime and availability routes", () => {
   });
 
   it("schedules downtime over HTTP and blocks availability", async () => {
-    const campaignStore = new InMemoryCampaignStore({ campaign });
-    const sessionStore = new InMemorySessionStore();
-    const { userId, authHeader } = await loginAs(
-      campaignStore,
-      sessionStore,
-      "player@example.com",
-      "PLAYER",
-    );
-    const kb = new InMemoryKnowledgeBaseGateway({
-      campaign,
-      characters: [character("tordek", userId, "ACTIVE")],
-      locations: [marinsHold],
-    });
     const commitmentStore = new InMemoryCharacterCommitmentStore();
-    const app = createServer({
-      kb,
-      campaignStore,
-      emailGateway: new InMemoryEmailGateway(),
-      sessionStore,
-      commitmentStore,
-      clock: testClock,
+    const { app, members } = await routeTest({
+      members: { player: "PLAYER" } as const,
+      kb: ({ player }) => ({
+        characters: [character("tordek", player.userId, "ACTIVE")],
+        locations: [marinsHold]
+      }),
+      commitmentStore: commitmentStore,
     });
+    const { authHeader } = members.player;
 
     const scheduleResponse = await request(app)
       .post("/characters/tordek/downtime")
@@ -158,27 +119,14 @@ describe("commitment, downtime and availability routes", () => {
   };
 
   async function travelSetUp() {
-    const campaignStore = new InMemoryCampaignStore({ campaign });
-    const sessionStore = new InMemorySessionStore();
-    const { userId, authHeader } = await loginAs(
-      campaignStore,
-      sessionStore,
-      "player@example.com",
-      "PLAYER",
-    );
-    const kb = new InMemoryKnowledgeBaseGateway({
-      campaign,
-      characters: [character("tordek", userId, "ACTIVE")],
-      locations: [marinsHold, wardenwood],
+    const { app, members } = await routeTest({
+      members: { player: "PLAYER" } as const,
+      kb: ({ player }) => ({
+        characters: [character("tordek", player.userId, "ACTIVE")],
+        locations: [marinsHold, wardenwood]
+      }),
     });
-    const app = createServer({
-      kb,
-      campaignStore,
-      emailGateway: new InMemoryEmailGateway(),
-      sessionStore,
-      commitmentStore: new InMemoryCharacterCommitmentStore(),
-      clock: testClock,
-    });
+    const { authHeader } = members.player;
     return { app, authHeader };
   }
 
@@ -208,19 +156,6 @@ describe("commitment, downtime and availability routes", () => {
     // The wiring test. Arrival is applied lazily on read, so a unit-tested
     // service that nothing calls would look perfectly healthy - this asserts
     // the real route does the calling.
-    const campaignStore = new InMemoryCampaignStore({ campaign });
-    const sessionStore = new InMemorySessionStore();
-    const { userId, authHeader } = await loginAs(
-      campaignStore,
-      sessionStore,
-      "player@example.com",
-      "PLAYER",
-    );
-    const kb = new InMemoryKnowledgeBaseGateway({
-      campaign,
-      characters: [character("tordek", userId, "ACTIVE")],
-      locations: [marinsHold, wardenwood],
-    });
     const commitmentStore = new InMemoryCharacterCommitmentStore();
     // A journey that finished the day before "today".
     await commitmentStore.createCommitment({
@@ -231,14 +166,15 @@ describe("commitment, downtime and availability routes", () => {
       status: "SCHEDULED",
       activityData: { destinationLocationId: wardenwood.id },
     });
-    const app = createServer({
-      kb,
-      campaignStore,
-      emailGateway: new InMemoryEmailGateway(),
-      sessionStore,
-      commitmentStore,
-      clock: testClock,
+    const { app, members, kb } = await routeTest({
+      members: { player: "PLAYER" } as const,
+      kb: ({ player }) => ({
+        characters: [character("tordek", player.userId, "ACTIVE")],
+        locations: [marinsHold, wardenwood]
+      }),
+      commitmentStore: commitmentStore,
     });
+    const { authHeader } = members.player;
 
     const first = await request(app)
       .get("/characters/tordek")
@@ -271,28 +207,16 @@ describe("commitment, downtime and availability routes", () => {
   });
 
   it("cancels scheduled downtime and releases the reserved dates", async () => {
-    const campaignStore = new InMemoryCampaignStore({ campaign });
-    const sessionStore = new InMemorySessionStore();
-    const { userId, authHeader } = await loginAs(
-      campaignStore,
-      sessionStore,
-      "player@example.com",
-      "PLAYER",
-    );
-    const kb = new InMemoryKnowledgeBaseGateway({
-      campaign,
-      characters: [character("tordek", userId, "ACTIVE")],
-      locations: [marinsHold],
-    });
     const commitmentStore = new InMemoryCharacterCommitmentStore();
-    const app = createServer({
-      kb,
-      campaignStore,
-      emailGateway: new InMemoryEmailGateway(),
-      sessionStore,
-      commitmentStore,
-      clock: testClock,
+    const { app, members } = await routeTest({
+      members: { player: "PLAYER" } as const,
+      kb: ({ player }) => ({
+        characters: [character("tordek", player.userId, "ACTIVE")],
+        locations: [marinsHold]
+      }),
+      commitmentStore: commitmentStore,
     });
+    const { authHeader } = members.player;
 
     const scheduled = await request(app)
       .post("/characters/tordek/downtime")
@@ -321,28 +245,16 @@ describe("commitment, downtime and availability routes", () => {
   });
 
   it("refuses to cancel downtime once it has started", async () => {
-    const campaignStore = new InMemoryCampaignStore({ campaign });
-    const sessionStore = new InMemorySessionStore();
-    const { userId, authHeader } = await loginAs(
-      campaignStore,
-      sessionStore,
-      "player@example.com",
-      "PLAYER",
-    );
-    const kb = new InMemoryKnowledgeBaseGateway({
-      campaign,
-      characters: [character("tordek", userId, "ACTIVE")],
-      locations: [marinsHold],
-    });
     let today = TEST_TODAY;
-    const app = createServer({
-      kb,
-      campaignStore,
-      emailGateway: new InMemoryEmailGateway(),
-      sessionStore,
-      commitmentStore: new InMemoryCharacterCommitmentStore(),
+    const { app, members } = await routeTest({
+      members: { player: "PLAYER" } as const,
+      kb: ({ player }) => ({
+        characters: [character("tordek", player.userId, "ACTIVE")],
+        locations: [marinsHold]
+      }),
       clock: { today: () => today },
     });
+    const { authHeader } = members.player;
     const scheduled = await request(app)
       .post("/characters/tordek/downtime")
       .set("Authorization", authHeader)
@@ -359,26 +271,14 @@ describe("commitment, downtime and availability routes", () => {
 
   it("refuses downtime beyond the campaign's allowance", async () => {
     // The test campaign allows one activity between expeditions.
-    const campaignStore = new InMemoryCampaignStore({ campaign });
-    const sessionStore = new InMemorySessionStore();
-    const { userId, authHeader } = await loginAs(
-      campaignStore,
-      sessionStore,
-      "player@example.com",
-      "PLAYER",
-    );
-    const app = createServer({
-      kb: new InMemoryKnowledgeBaseGateway({
-        campaign,
-        characters: [character("tordek", userId, "ACTIVE")],
-        locations: [marinsHold],
+    const { app, members } = await routeTest({
+      members: { player: "PLAYER" } as const,
+      kb: ({ player }) => ({
+        characters: [character("tordek", player.userId, "ACTIVE")],
+        locations: [marinsHold]
       }),
-      campaignStore,
-      emailGateway: new InMemoryEmailGateway(),
-      sessionStore,
-      commitmentStore: new InMemoryCharacterCommitmentStore(),
-      clock: testClock,
     });
+    const { authHeader } = members.player;
     const schedule = (date: string) =>
       request(app)
         .post("/characters/tordek/downtime")
@@ -393,27 +293,16 @@ describe("commitment, downtime and availability routes", () => {
   });
 
   it("ends active downtime early without refunding the allowance", async () => {
-    const campaignStore = new InMemoryCampaignStore({ campaign });
-    const sessionStore = new InMemorySessionStore();
-    const { userId, authHeader } = await loginAs(
-      campaignStore,
-      sessionStore,
-      "player@example.com",
-      "PLAYER",
-    );
     let today = TEST_TODAY;
-    const app = createServer({
-      kb: new InMemoryKnowledgeBaseGateway({
-        campaign,
-        characters: [character("tordek", userId, "ACTIVE")],
-        locations: [marinsHold],
+    const { app, members } = await routeTest({
+      members: { player: "PLAYER" } as const,
+      kb: ({ player }) => ({
+        characters: [character("tordek", player.userId, "ACTIVE")],
+        locations: [marinsHold]
       }),
-      campaignStore,
-      emailGateway: new InMemoryEmailGateway(),
-      sessionStore,
-      commitmentStore: new InMemoryCharacterCommitmentStore(),
       clock: { today: () => today },
     });
+    const { authHeader } = members.player;
     const scheduled = await request(app)
       .post("/characters/tordek/downtime")
       .set("Authorization", authHeader)
@@ -438,26 +327,11 @@ describe("commitment, downtime and availability routes", () => {
   });
 
   it("rejects EXPEDITION through the downtime endpoint", async () => {
-    const campaignStore = new InMemoryCampaignStore({ campaign });
-    const sessionStore = new InMemorySessionStore();
-    const { userId, authHeader } = await loginAs(
-      campaignStore,
-      sessionStore,
-      "player@example.com",
-      "PLAYER",
-    );
-    const kb = new InMemoryKnowledgeBaseGateway({
-      campaign,
-      characters: [character("tordek", userId, "ACTIVE")],
+    const { app, members } = await routeTest({
+      members: { player: "PLAYER" } as const,
+      kb: ({ player }) => ({ characters: [character("tordek", player.userId, "ACTIVE")] }),
     });
-    const app = createServer({
-      kb,
-      campaignStore,
-      emailGateway: new InMemoryEmailGateway(),
-      sessionStore,
-      commitmentStore: new InMemoryCharacterCommitmentStore(),
-      clock: testClock,
-    });
+    const { authHeader } = members.player;
 
     const response = await request(app)
       .post("/characters/tordek/downtime")
@@ -541,21 +415,11 @@ describe("GET /characters/:characterId/commitments", () => {
   });
 
   it("refuses another player", async () => {
-    const campaignStore = new InMemoryCampaignStore({ campaign });
-    const sessionStore = new InMemorySessionStore();
-    const owner = await loginAs(campaignStore, sessionStore, "owner@example.com", "PLAYER");
-    const other = await loginAs(campaignStore, sessionStore, "other@example.com", "PLAYER");
-    const app = createServer({
-      kb: new InMemoryKnowledgeBaseGateway({
-        campaign,
-        characters: [character("tordek", owner.userId, "ACTIVE")],
-      }),
-      campaignStore,
-      emailGateway: new InMemoryEmailGateway(),
-      sessionStore,
-      commitmentStore: new InMemoryCharacterCommitmentStore(),
-      clock: testClock,
+    const { app, members } = await routeTest({
+      members: { owner: "PLAYER", other: "PLAYER" } as const,
+      kb: ({ owner }) => ({ characters: [character("tordek", owner.userId, "ACTIVE")] }),
     });
+    const other = members.other;
 
     const response = await request(app)
       .get("/characters/tordek/commitments")

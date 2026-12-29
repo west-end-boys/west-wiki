@@ -2,36 +2,15 @@ import { describe, expect, it } from "vitest";
 import request from "supertest";
 
 import type { LocationSummary } from "../../index.js";
-import { InMemoryEmailGateway } from "../../email/in-memory-email-gateway.js";
-import { InMemoryKnowledgeBaseGateway } from "../../kb/in-memory-knowledge-base-gateway.js";
-import { InMemoryCampaignStore } from "../../store/in-memory-campaign-store.js";
-import { InMemoryCharacterCommitmentStore } from "../../store/in-memory-character-commitment-store.js";
-import { createServer } from "../create-server.js";
-import { InMemorySessionStore } from "../in-memory-session-store.js";
-import { campaign, loginAs, marinsHold, testClock } from "../test-support.js";
+import { campaign, marinsHold, routeTest } from "../test-support.js";
 
 describe("campaign and locations", () => {
   it("returns the campaign projection for an authenticated caller", async () => {
-    const campaignStore = new InMemoryCampaignStore({ campaign });
-    const sessionStore = new InMemorySessionStore();
-    const { authHeader } = await loginAs(
-      campaignStore,
-      sessionStore,
-      "player@example.com",
-      "PLAYER",
-    );
-    const kb = new InMemoryKnowledgeBaseGateway({
-      campaign,
-      locations: [marinsHold],
+    const { app, members } = await routeTest({
+      members: { player: "PLAYER" } as const,
+      kb: () => ({ locations: [marinsHold] }),
     });
-    const app = createServer({
-      kb,
-      campaignStore,
-      emailGateway: new InMemoryEmailGateway(),
-      sessionStore,
-      commitmentStore: new InMemoryCharacterCommitmentStore(),
-      clock: testClock,
-    });
+    const { authHeader } = members.player;
 
     const response = await request(app)
       .get("/campaign")
@@ -42,32 +21,17 @@ describe("campaign and locations", () => {
   });
 
   it("lists viewer-safe location projections", async () => {
-    const campaignStore = new InMemoryCampaignStore({ campaign });
-    const sessionStore = new InMemorySessionStore();
-    const { authHeader } = await loginAs(
-      campaignStore,
-      sessionStore,
-      "player@example.com",
-      "PLAYER",
-    );
     const hauntedMire: LocationSummary = {
       id: "haunted-mire",
       name: "Haunted Mire",
       kind: "point-of-interest",
       regionId: "gloaming",
     };
-    const kb = new InMemoryKnowledgeBaseGateway({
-      campaign,
-      locations: [marinsHold, hauntedMire],
+    const { app, members } = await routeTest({
+      members: { player: "PLAYER" } as const,
+      kb: () => ({ locations: [marinsHold, hauntedMire] }),
     });
-    const app = createServer({
-      kb,
-      campaignStore,
-      emailGateway: new InMemoryEmailGateway(),
-      sessionStore,
-      commitmentStore: new InMemoryCharacterCommitmentStore(),
-      clock: testClock,
-    });
+    const { authHeader } = members.player;
 
     const response = await request(app)
       .get("/locations")
@@ -80,32 +44,17 @@ describe("campaign and locations", () => {
   it("filters locations to the campaign's starting locations when requested", async () => {
     // The campaign lists only Marin's Hold; the KB's own view of the Haunted
     // Mire plays no part (ADR 005: starting locations are campaign configuration).
-    const campaignStore = new InMemoryCampaignStore({ campaign });
-    const sessionStore = new InMemorySessionStore();
-    const { authHeader } = await loginAs(
-      campaignStore,
-      sessionStore,
-      "player@example.com",
-      "PLAYER",
-    );
     const hauntedMire: LocationSummary = {
       id: "haunted-mire",
       name: "Haunted Mire",
       kind: "point-of-interest",
       regionId: "gloaming",
     };
-    const kb = new InMemoryKnowledgeBaseGateway({
-      campaign,
-      locations: [marinsHold, hauntedMire],
+    const { app, members } = await routeTest({
+      members: { player: "PLAYER" } as const,
+      kb: () => ({ locations: [marinsHold, hauntedMire] }),
     });
-    const app = createServer({
-      kb,
-      campaignStore,
-      emailGateway: new InMemoryEmailGateway(),
-      sessionStore,
-      commitmentStore: new InMemoryCharacterCommitmentStore(),
-      clock: testClock,
-    });
+    const { authHeader } = members.player;
 
     const response = await request(app)
       .get("/locations?startingLocation=true")
@@ -118,21 +67,15 @@ describe("campaign and locations", () => {
 
 describe("GET /regions", () => {
   it("lists the campaign's regions to a member", async () => {
-    const campaignStore = new InMemoryCampaignStore({ campaign });
-    const sessionStore = new InMemorySessionStore();
-    const { authHeader } = await loginAs(campaignStore, sessionStore, "player@example.com", "PLAYER");
     const regions = [
       { id: "gloaming", name: "The Gloaming" },
       { id: "myre", name: "Myre Swamp" },
     ];
-    const app = createServer({
-      kb: new InMemoryKnowledgeBaseGateway({ campaign, locations: [marinsHold], regions }),
-      campaignStore,
-      emailGateway: new InMemoryEmailGateway(),
-      sessionStore,
-      commitmentStore: new InMemoryCharacterCommitmentStore(),
-      clock: testClock,
+    const { app, members } = await routeTest({
+      members: { player: "PLAYER" } as const,
+      kb: () => ({ locations: [marinsHold], regions }),
     });
+    const { authHeader } = members.player;
 
     const response = await request(app).get("/regions").set("Authorization", authHeader);
 
@@ -143,17 +86,11 @@ describe("GET /regions", () => {
 
 describe("POST /campaign/edit", () => {
   async function serverWith(role: "ADMINISTRATOR" | "GM") {
-    const campaignStore = new InMemoryCampaignStore({ campaign });
-    const sessionStore = new InMemorySessionStore();
-    const { authHeader } = await loginAs(campaignStore, sessionStore, "member@example.com", role);
-    const app = createServer({
-      kb: new InMemoryKnowledgeBaseGateway({ campaign, locations: [marinsHold] }),
-      campaignStore,
-      emailGateway: new InMemoryEmailGateway(),
-      sessionStore,
-      commitmentStore: new InMemoryCharacterCommitmentStore(),
-      clock: testClock,
+    const { app, members } = await routeTest({
+      members: { member: role } as const,
+      kb: () => ({ locations: [marinsHold] }),
     });
+    const { authHeader } = members.member;
     const edit = (body: unknown) =>
       request(app).post("/campaign/edit").set("Authorization", authHeader).send(body as object);
     const read = async () =>

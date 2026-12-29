@@ -1,33 +1,18 @@
 import { describe, expect, it } from "vitest";
 import request from "supertest";
 
-import { InMemoryEmailGateway } from "../../email/in-memory-email-gateway.js";
-import { InMemoryKnowledgeBaseGateway } from "../../kb/in-memory-knowledge-base-gateway.js";
-import { InMemoryCampaignStore } from "../../store/in-memory-campaign-store.js";
-import { InMemoryCharacterCommitmentStore } from "../../store/in-memory-character-commitment-store.js";
-import { createServer } from "../create-server.js";
-import { InMemorySessionStore } from "../in-memory-session-store.js";
-import { campaign, loginAs, testClock } from "../test-support.js";
+import { routeTest } from "../test-support.js";
 
 const ANNOUNCEMENT = { subject: "Session on Friday", body: "The ford is flooded.", audience: "ALL" };
 
 describe("POST /announcements", () => {
   /** A server with a GM and a player; requests are sent as `sender`. */
   async function serverAs(sender: "GM" | "PLAYER") {
-    const campaignStore = new InMemoryCampaignStore({ campaign });
-    const sessionStore = new InMemorySessionStore();
-    const gm = await loginAs(campaignStore, sessionStore, "gm@example.com", "GM");
-    const player = await loginAs(campaignStore, sessionStore, "player@example.com", "PLAYER");
-    const emailGateway = new InMemoryEmailGateway();
-    const app = createServer({
-      kb: new InMemoryKnowledgeBaseGateway({ campaign }),
-      campaignStore,
-      emailGateway,
-      sessionStore,
-      commitmentStore: new InMemoryCharacterCommitmentStore(),
-      clock: testClock,
+    const { app, members, emailGateway } = await routeTest({
+      members: { gm: "GM", player: "PLAYER" } as const,
     });
-    const authHeader = sender === "GM" ? gm.authHeader : player.authHeader;
+    const authHeader =
+      sender === "GM" ? members.gm.authHeader : members.player.authHeader;
     const announce = (body: object) =>
       request(app).post("/announcements").set("Authorization", authHeader).send(body);
     return { announce, emailGateway };
