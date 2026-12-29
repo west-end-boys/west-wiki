@@ -123,33 +123,16 @@ Each of the four tables also has a `BEFORE UPDATE` and a `BEFORE DELETE` trigger
 
 ## Registry format
 
-```ts
-interface FactTypeDefinition<Effect, Detail> {
-  factType: string;                          // 'character.name'
-  version: number;                           // the current version
-  subject: EntityType | 'any';
-  /** Return the payload, or throw saying what is wrong with it. */
-  parseEffect(input: unknown): Effect;
-  parseDetail?(input: unknown): Detail;      // absent: the type takes no detail
-  effectVisibility: { pinned: true } | { pinned: false; default: VisibilityLevel };
-  defaultDetailVisibility: VisibilityLevel;
-  fold: 'replace' | 'mergePatch' | 'append';
-  /** The entity must always have a value of this type once it has had one. */
-  required: boolean;
-  /** Effect fields holding another entity's id, and the type each must be. */
-  references: Partial<Record<keyof Effect, EntityType>>;
-  assertedBy: readonly SourceType[];
-  /** Payload conversions, keyed by the version converted from. Empty at version 1. */
-  upgrades: Record<number, (effect: unknown) => unknown>;
-}
-```
+The format is `FactTypeDefinition` in `packages/kb/src/registry/fact-type.ts`; the definitions are in
+`fact-types.ts`, beside it. A write must use a fact type's current version.
 
 Parsers refuse unknown fields. When a write omits its detail visibility and the default is wider than
 its effect visibility, the effect visibility is used.
 
 ## Fact types
 
-All are at version 1, and all default to `CANON`. K1 rejects `RUMOR`.
+All are at version 1, and all default to `CANON`. K1 rejects `RUMOR`. A test keeps this table in step
+with the registry.
 
 | Fact type | Effect | Detail | Effect visibility | Detail default | Fold | Required | Asserted by |
 |---|---|---|---|---|---|---|---|

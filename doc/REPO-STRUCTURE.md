@@ -18,7 +18,7 @@ Two developers, one API boundary, no external consumers yet.
 
 ### Current state of the layout
 
-The tree under Layout below is the target. What exists today: `packages/app-be`, `packages/app-fe`, `packages/contract`, and the storage layer of `packages/kb`, whose design is in `doc/kb/`. `doc/ARCHITECTURE.md` is not written. `doc/app-fe/` has no documents yet; the application-layer documents under `doc/app-be/` currently carry product-level requirements that span both application packages.
+The tree under Layout below is the target. What exists today: `packages/app-be`, `packages/app-fe`, `packages/contract`, and the storage and fact-type registry of `packages/kb`, whose design is in `doc/kb/`. `doc/ARCHITECTURE.md` is not written. `doc/app-fe/` has no documents yet; the application-layer documents under `doc/app-be/` currently carry product-level requirements that span both application packages.
 
 ### The cost
 
