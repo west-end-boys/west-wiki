@@ -15,7 +15,11 @@ export interface CampaignView {
     /** Optional in older stored campaigns, which predate starting locations. */
     startingLocationIds?: string[];
   };
-  downtimeRules: { maxActivitiesBetweenExpeditions: number };
+  downtimeRules: {
+    maxActivitiesBetweenExpeditions: number;
+    /** What a player may schedule, in the order they are offered (#112). */
+    types: DowntimeType[];
+  };
   travelRules: { durationDays: number };
 }
 
@@ -71,6 +75,28 @@ export interface CharacterOptions {
   classes: CharacterOption[];
 }
 
+/** What a player must supply when scheduling an activity. */
+export interface DowntimeTypeField {
+  key: string;
+  label: string;
+  required: boolean;
+}
+
+/**
+ * One downtime activity the campaign offers.
+ *
+ * Withdrawn, never deleted: an existing commitment keeps its type. The id is
+ * the stable key and never changes once set, even when the name does.
+ */
+export interface DowntimeType {
+  id: string;
+  name: string;
+  description: string;
+  usesAllowance: boolean;
+  withdrawn: boolean;
+  fields: DowntimeTypeField[];
+}
+
 /** Who the caller is, so the front end can show or hide by role. */
 export interface MeView {
   userId: string;
@@ -81,6 +107,7 @@ export interface MeView {
 export interface EditCampaignRequest {
   name?: string;
   characterRules?: Partial<CampaignView["characterRules"]>;
+  /** `types` is sent whole, not merged: a list has no key to patch against. */
   downtimeRules?: Partial<CampaignView["downtimeRules"]>;
   travelRules?: Partial<CampaignView["travelRules"]>;
 }

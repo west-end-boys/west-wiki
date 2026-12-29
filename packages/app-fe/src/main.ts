@@ -7,6 +7,8 @@ import {
   type CharacterOption,
   type CharacterOptions,
   type CharacterSummary,
+  type DowntimeType,
+  type DowntimeTypeField,
   type EditCampaignRequest,
   type LocationSummary,
   type MeView,
@@ -509,6 +511,18 @@ function renderAdmin(
             ${settlementBoxes || `<p class="empty-state">This campaign has no settlements yet.</p>`}
           </fieldset>
 
+          <fieldset class="downtime-set">
+            <legend>Downtime activities</legend>
+            <p class="hint">
+              What a player may schedule. Travel and expeditions are not listed: the rules behind
+              them are the application's, not the campaign's.
+            </p>
+            <div id="downtime-types">
+              ${campaign.downtimeRules.types.map(renderDowntimeType).join("")}
+            </div>
+            <button id="add-downtime-type" class="secondary" type="button">+ Add activity</button>
+          </fieldset>
+
           <div class="form-actions">
             <button type="submit">Save settings</button>
           </div>
@@ -522,9 +536,48 @@ function renderAdmin(
   });
 
   const form = document.querySelector<HTMLFormElement>("#campaign-settings-form");
+  if (form) bindDowntimeTypes(form);
   form?.addEventListener("submit", (event) => {
     event.preventDefault();
     void handleSaveSettings(sessionId, campaign, form);
+  });
+}
+
+/** Add and remove activities and their details, without a round trip. */
+function bindDowntimeTypes(form: HTMLFormElement): void {
+  form.addEventListener("click", (event) => {
+    const target = event.target as Element;
+
+    if (target.closest("#add-downtime-type")) {
+      form.querySelector("#downtime-types")?.insertAdjacentHTML(
+        "beforeend",
+        renderDowntimeType({
+          id: "",
+          name: "",
+          description: "",
+          usesAllowance: true,
+          withdrawn: false,
+          fields: [],
+        }),
+      );
+      return;
+    }
+
+    const addField = target.closest("[data-add-field]");
+    if (addField) {
+      addField
+        .closest("[data-downtime-type]")
+        ?.querySelector(".downtime-fields")
+        ?.insertAdjacentHTML(
+          "beforeend",
+          renderDowntimeField({ key: "", label: "", required: false }),
+        );
+      return;
+    }
+
+    if (target.closest("[data-remove-field]")) {
+      target.closest("[data-downtime-field]")?.remove();
+    }
   });
 }
 
@@ -571,6 +624,13 @@ async function handleSaveSettings(
     patch.travelRules = { durationDays };
   }
 
+  // Sent whole, never merged: the route replaces the list, and a list has no
+  // stable key to patch against (#112).
+  const types = downtimeTypesFrom(form);
+  if (JSON.stringify(types) !== JSON.stringify(campaign.downtimeRules.types)) {
+    patch.downtimeRules = { ...patch.downtimeRules, types };
+  }
+
   if (Object.keys(patch).length === 0) {
     void loadAdmin(sessionId, "Nothing to save - no setting changed.");
     return;
@@ -587,6 +647,127 @@ async function handleSaveSettings(
 /** Same ids, order disregarded: a checkbox list has no meaningful order. */
 function sameMembers(a: string[], b: string[]): boolean {
   return a.length === b.length && [...a].sort().join("|") === [...b].sort().join("|");
+}
+
+/**
+ * One configured activity.
+ *
+ * A withdrawn one is marked rather than hidden: it stays in the list, keeps
+ * every commitment that used it, and an Administrator needs to see it to
+ * restore it (app ADR 007).
+ *
+ * The id is shown but never editable. It is the stable key a commitment
+ * records, so renaming an activity must not move it.
+ */
+function renderDowntimeType(type: DowntimeType): string {
+  return `
+    <div class="downtime-type${type.withdrawn ? " withdrawn" : ""}" data-downtime-type="${escapeHtml(type.id)}">
+      <input name="downtimeId" type="hidden" value="${escapeHtml(type.id)}" />
+      <div class="downtime-head">
+        <label>
+          Name
+          <input name="downtimeName" type="text" value="${escapeHtml(type.name)}" />
+        </label>
+        <label>
+          Description
+          <input name="downtimeDescription" type="text" value="${escapeHtml(type.description)}" />
+        </label>
+      </div>
+      <div class="downtime-flags">
+        <label class="checkbox">
+          <input name="downtimeUsesAllowance" type="checkbox" ${type.usesAllowance ? "checked" : ""} />
+          Uses a downtime allowance
+        </label>
+        <label class="checkbox">
+          <input name="downtimeWithdrawn" type="checkbox" ${type.withdrawn ? "checked" : ""} />
+          Withdrawn
+        </label>
+        <span class="downtime-id">${escapeHtml(type.id)}</span>
+      </div>
+      <div class="downtime-fields">
+        ${
+          type.fields.length > 0
+            ? `<div class="downtime-field downtime-field-headers" aria-hidden="true">
+                 <span>Key</span><span>What the player is asked</span><span></span><span></span>
+               </div>`
+            : ""
+        }
+        ${type.fields.map(renderDowntimeField).join("")}
+      </div>
+      <button class="secondary small" type="button" data-add-field>+ Add a detail</button>
+    </div>
+  `;
+}
+
+/** One detail a player must give when scheduling this activity. */
+function renderDowntimeField(field: DowntimeTypeField): string {
+  return `
+    <div class="downtime-field" data-downtime-field>
+      <input name="downtimeFieldKey" type="text" value="${escapeHtml(field.key)}" aria-label="Key" placeholder="key" />
+      <input name="downtimeFieldLabel" type="text" value="${escapeHtml(field.label)}" aria-label="Label" placeholder="What the player is asked" />
+      <label class="checkbox">
+        <input name="downtimeFieldRequired" type="checkbox" ${field.required ? "checked" : ""} />
+        Required
+      </label>
+      <button class="gear-remove" type="button" data-remove-field aria-label="Remove detail">×</button>
+    </div>
+  `;
+}
+
+/**
+ * An id for a newly added activity, from its name.
+ *
+ * Derived once, when the activity is saved, and never again: the id is what a
+ * commitment records, so renaming must not move it. An Administrator never
+ * types one.
+ */
+function downtimeIdFrom(name: string): string {
+  return name
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+}
+
+/** The activities as the form now holds them. */
+function downtimeTypesFrom(form: HTMLFormElement): DowntimeType[] {
+  return Array.from(form.querySelectorAll<HTMLElement>("[data-downtime-type]")).flatMap((block) => {
+    const value = (name: string) =>
+      block.querySelector<HTMLInputElement>(`[name="${name}"]`)?.value ?? "";
+    const checked = (name: string) =>
+      block.querySelector<HTMLInputElement>(`[name="${name}"]`)?.checked === true;
+
+    const name = value("downtimeName").trim();
+    if (name === "") return [];
+    const id = value("downtimeId") === "" ? downtimeIdFrom(name) : value("downtimeId");
+
+    const fields = Array.from(block.querySelectorAll<HTMLElement>("[data-downtime-field]")).flatMap(
+      (row) => {
+        const field = (fieldName: string) =>
+          row.querySelector<HTMLInputElement>(`[name="${fieldName}"]`);
+        const key = field("downtimeFieldKey")?.value.trim() ?? "";
+        if (key === "") return [];
+        return [
+          {
+            key,
+            label: field("downtimeFieldLabel")?.value.trim() ?? key,
+            required: field("downtimeFieldRequired")?.checked === true,
+          },
+        ];
+      },
+    );
+
+    return [
+      {
+        id,
+        name,
+        description: value("downtimeDescription").trim(),
+        usesAllowance: checked("downtimeUsesAllowance"),
+        withdrawn: checked("downtimeWithdrawn"),
+        fields,
+      },
+    ];
+  });
 }
 
 async function loadCharacter(sessionId: string, characterId: string): Promise<void> {
