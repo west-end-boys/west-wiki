@@ -21,6 +21,15 @@ Change hook behavior by editing the file under `.githooks/` and committing it li
 `.githooks/pre-commit` skips checks entirely when every staged file is markdown (`.md` /
 `.markdown`). Any other staged file -- alone or mixed with markdown -- runs the configured checks.
 
+### Dev container
+
+The dev container keeps `node_modules` in a volume of its own, because packages with native binaries
+install different ones for Linux and for the host. The host's `node_modules` is not visible inside the
+container, nor the container's on the host.
+
+`npm ci` runs when the container is created. After pulling a change to `package-lock.json`, run it
+again on each side you use.
+
 ---
 
 ## Local data
