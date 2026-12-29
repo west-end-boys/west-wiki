@@ -42,6 +42,7 @@
   "initializeCommand": "mkdir -p ${localEnv:HOME}/.claude_devcontainer_sessions/${devcontainerId}",
   "mounts": [
     "source=claude-code-bashhistory-${devcontainerId},target=/commandhistory,type=volume",
+    "source=claude-code-gh-config-${devcontainerId},target=/home/node/.config/gh,type=volume",
     "source=${localEnv:HOME}/.claude_devcontainer_sessions/${devcontainerId},target=/home/node/.claude,type=bind"
   ],
   "containerEnv": {
