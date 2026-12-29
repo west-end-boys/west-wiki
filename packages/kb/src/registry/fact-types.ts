@@ -8,7 +8,7 @@ import {
 } from "@west-wiki/contract";
 
 import type { FactTypeDefinition } from "./fact-type.js";
-import { parseCoordinate, parseFields, parseOneOf, parsePatch, parseText } from "./parse.js";
+import { parseWholeNumber, parseFields, parseOneOf, parsePatch, parseText } from "./parse.js";
 
 const FIRST_VERSION = { version: 1, upgrades: {} } as const;
 const PINNED = { pinned: true } as const;
@@ -146,7 +146,7 @@ export const DEFINITIONS: { readonly [T in FactType]: FactTypeDefinition<T> } = 
       const { hex, regionId } = parseFields(input, "effect", ["hex", "regionId"]);
       const { column, row } = parseFields(hex, "hex", ["column", "row"]);
       return {
-        hex: { column: parseCoordinate(column, "column"), row: parseCoordinate(row, "row") },
+        hex: { column: parseWholeNumber(column, "column"), row: parseWholeNumber(row, "row") },
         regionId: parseText(regionId, "regionId"),
       };
     },

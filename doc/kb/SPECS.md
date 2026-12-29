@@ -172,7 +172,8 @@ Payload rules:
 
 - Its effect visibility is `PUBLIC`, limited by discoverability like any entry. Its detail
   visibility, which covers who created it, is `OWNER`.
-- A character is created by `APP_WORKFLOW`; a location or region by `IMPORT`.
+- A character is created by `APP_WORKFLOW`; a location or region by `IMPORT`. Any other source is
+  `NOT_AUTHORIZED`.
 - The KB assigns `character-<uuid>`. An `IMPORT` supplies the id, and one already in use is refused.
 - A batch must assert every required fact type of each entity it creates.
 
@@ -214,6 +215,8 @@ The order of checks is in `ARCHITECTURE.md`, The append path. Details:
   out the idempotency key.
 - **Expected version** -- rejected if an entry about the entity that the actor may see has a position
   greater than the expected version.
+- **References** -- an effect naming an entity that does not exist, or is of another type, is
+  `INVALID_ENTRY`. A missing subject is `UNKNOWN_ENTITY`.
 - **Entry ids** -- `entry-<uuid>`.
 - **`effectiveFrom`** -- rejected with `INVALID_ENTRY` until ADR 007 is implemented.
 - **Result** -- each entry's id and position, each touched entity's version for the actor, and the

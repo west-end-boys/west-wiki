@@ -1,7 +1,7 @@
 /** Checks shared by the fact types' payload parsers. */
 import { InvalidFactError } from "./invalid-fact-error.js";
 
-type Fields = Record<string, unknown>;
+export type Fields = Record<string, unknown>;
 
 /** `input` as an object with no fields but those `allowed`. */
 export function parseFields(input: unknown, what: string, allowed: readonly string[]): Fields {
@@ -28,8 +28,8 @@ export function parseOneOf<T extends string>(
   return match;
 }
 
-/** A hex column or row: a whole number, 0 or more. */
-export function parseCoordinate(input: unknown, what: string): number {
+/** Such as a hex column, a version, or a position. */
+export function parseWholeNumber(input: unknown, what: string): number {
   if (typeof input !== "number" || !Number.isSafeInteger(input) || input < 0) {
     throw new InvalidFactError(`${what} must be a whole number, 0 or more`);
   }
@@ -53,7 +53,7 @@ function hasUnsafeKey(value: unknown): boolean {
   return Object.hasOwn(value, UNSAFE_KEY) || Object.values(value).some(hasUnsafeKey);
 }
 
-function parseObject(input: unknown, what: string): Fields {
+export function parseObject(input: unknown, what: string): Fields {
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
     throw new InvalidFactError(`${what} must be an object`);
   }
