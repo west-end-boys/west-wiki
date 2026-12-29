@@ -96,6 +96,8 @@ export class InMemoryKnowledgeBaseGateway implements KnowledgeBaseGateway {
   readonly lifecycleOverrideWrites: LifecycleOverrideAuditRecord[] = [];
   readonly retirementWrites: RetireCharacterEventInput[] = [];
   readonly travelWrites: TravelCharacterEventInput[] = [];
+  /** Who each travel write ran on behalf of, so tests can check attribution. */
+  readonly travelActors: ActorContext[] = [];
 
   constructor(seed: InMemoryKnowledgeBaseSeed) {
     this.campaign = structuredClone(seed.campaign);
@@ -278,7 +280,7 @@ export class InMemoryKnowledgeBaseGateway implements KnowledgeBaseGateway {
 
   async recordCharacterTraveled(
     input: TravelCharacterEventInput,
-    _context: ActorContext,
+    context: ActorContext,
   ): Promise<CharacterCommandResult> {
     const character = this.characters.get(input.characterId);
     if (!character) {
@@ -293,6 +295,7 @@ export class InMemoryKnowledgeBaseGateway implements KnowledgeBaseGateway {
     }
 
     this.travelWrites.push(structuredClone(input));
+    this.travelActors.push(structuredClone(context));
 
     const updated: CharacterDetail = {
       ...character,
