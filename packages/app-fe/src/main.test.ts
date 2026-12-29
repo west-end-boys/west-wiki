@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { RAIN, THISTLE } from "./shadowdarklings.fixtures.js";
+
 /**
  * Rendering tests for the whole page. main.ts runs when it is imported - it
  * finds #app and reads the stored session - so each test builds that page,
@@ -1002,5 +1004,123 @@ describe("languages on the sheet", () => {
     await openCharacter("tordek");
 
     expect(field().disabled).toBe(true);
+  });
+});
+
+describe("pasting a shadowdarklings export", () => {
+  const CATALOG = {
+    gameSystem: "shadowdark",
+    source: "s",
+    items: [
+      { id: "rations", name: "Rations", category: "gear", costCp: 50, costQuantity: 3, slots: 1, perSlot: 3, description: "Food." },
+      { id: "backpack", name: "Backpack", category: "gear", costCp: 200, costQuantity: 1, slots: 1, perSlot: 1, firstFree: true, description: "Holds it all." },
+    ],
+  };
+
+  const nameField = () => query<HTMLInputElement>('#create-character-form input[name="name"]');
+  const dataField = () => query<HTMLTextAreaElement>('#create-character-form textarea[name="gameData"]');
+
+  async function openCreateForm() {
+    routes["GET /api/items"] = () => ({ status: 200, body: CATALOG });
+    routes["POST /api/characters"] = (init) => {
+      const body = JSON.parse(String(init?.body)) as { name: string; gameData: Record<string, unknown> };
+      return { status: 200, body: { character: { ...MIRA, name: body.name, gameData: body.gameData } } };
+    };
+    await loadApp({ loggedIn: true });
+    query<HTMLButtonElement>("#create-character").click();
+    await settle();
+  }
+
+  async function paste(source: unknown) {
+    dataField().value = JSON.stringify(source);
+    dataField().dispatchEvent(new Event("input", { bubbles: true }));
+    await settle();
+  }
+
+  function created(): { name: string; gameData: Record<string, unknown> } {
+    const call = calls.find((c) => c.key === "POST /api/characters");
+    return call?.body as { name: string; gameData: Record<string, unknown> };
+  }
+
+  it("fills a blank name from the export, so it is not typed twice", async () => {
+    await openCreateForm();
+
+    await paste(RAIN);
+
+    expect(nameField().value).toBe("Rain");
+  });
+
+  it("does not overwrite a name the player has already typed", async () => {
+    await openCreateForm();
+    nameField().value = "Rain the Second";
+
+    await paste(RAIN);
+
+    expect(nameField().value).toBe("Rain the Second");
+  });
+
+  it("converts the export on submit", async () => {
+    await openCreateForm();
+    await paste(RAIN);
+
+    query<HTMLFormElement>("#create-character-form").requestSubmit();
+    await settle();
+
+    expect(created().gameData).toMatchObject({
+      ac: 10,
+      hp: { current: 8, max: 8 },
+      coins: { gp: 1, sp: 0, cp: 0 },
+      importedFrom: "shadowdarklings.net",
+    });
+  });
+
+  it("counts a bundle by its units once the catalog has loaded", async () => {
+    await openCreateForm();
+    await paste(RAIN);
+
+    query<HTMLFormElement>("#create-character-form").requestSubmit();
+    await settle();
+
+    const gear = created().gameData.gear as Array<Record<string, unknown>>;
+    expect(gear.find((entry) => entry.name === "Rations")).toMatchObject({ quantity: 3, perSlot: 3 });
+  });
+
+  it("reports what it imported and what it left behind", async () => {
+    await openCreateForm();
+    nameField().value = "Thistle";
+    await paste(THISTLE);
+
+    query<HTMLFormElement>("#create-character-form").requestSubmit();
+    await settle();
+
+    const notice = query(".notice").textContent ?? "";
+    expect(notice).toContain("12 items");
+    expect(notice).toMatch(/talents were not imported/i);
+  });
+
+  it("sends our own game data through untouched", async () => {
+    await openCreateForm();
+    nameField().value = "Handwritten";
+    await paste({ ancestry: "Elf", stats: { strength: 12 } });
+
+    query<HTMLFormElement>("#create-character-form").requestSubmit();
+    await settle();
+
+    expect(created().gameData).toEqual({ ancestry: "Elf", stats: { strength: 12 } });
+  });
+
+  it("still converts when the item catalog cannot be fetched", async () => {
+    routes["GET /api/items"] = () => ({ status: 500 });
+    await openCreateForm();
+    routes["GET /api/items"] = () => ({ status: 500 });
+    nameField().value = "Rain";
+    await paste(RAIN);
+
+    query<HTMLFormElement>("#create-character-form").requestSubmit();
+    await settle();
+
+    const gear = created().gameData.gear as Array<Record<string, unknown>>;
+    expect(created().gameData).toMatchObject({ ac: 10 });
+    expect(gear.find((entry) => entry.name === "Arrows")).toMatchObject({ quantity: 20, perSlot: 20 });
   });
 });
