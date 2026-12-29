@@ -20,13 +20,24 @@ export function canDiscover(
   owner: UserId | undefined,
 ): boolean {
   if (context.kind === "system") return true;
+  if (effectiveLevel(level, owner) === "OWNER") return isOwner(context, owner);
+  return canSee(context, level, owner);
+}
+
+/** Whether an effect or detail at this level can be seen. OWNER includes GMs. */
+export function canSee(
+  context: ReadContext,
+  level: VisibilityLevel,
+  owner: UserId | undefined,
+): boolean {
+  if (context.kind === "system") return true;
   switch (effectiveLevel(level, owner)) {
     case "PUBLIC":
       return true;
     case "CAMPAIGN":
       return context.tier !== "ANONYMOUS";
     case "OWNER":
-      return isOwner(context, owner);
+      return isOwner(context, owner) || isGm(context);
     case "GM_ONLY":
       return isGm(context);
   }

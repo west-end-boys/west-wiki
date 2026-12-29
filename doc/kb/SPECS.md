@@ -261,7 +261,8 @@ detail. A reference to another entity is undisclosed when the viewer cannot disc
 | `gameDataProvenance` | record from JSON Pointer to `Provenance` | for each leaf value, the last patch to set it |
 | `notes` | `Projected<string>[]` | `character.note` |
 
-An array in `gameData` is one leaf, because a merge patch replaces arrays whole.
+An array in `gameData` is one leaf, because a merge patch replaces arrays whole. An empty object is a
+leaf too, set by the last patch to touch it.
 
 ### Location and region
 

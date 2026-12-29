@@ -7,7 +7,7 @@ import {
 } from "@west-wiki/contract";
 
 import type { StoredEntry } from "../log/event-log.js";
-import { canDiscover, discoverabilityOf, isWider, ownerOf } from "./visibility.js";
+import { canDiscover, canSee, discoverabilityOf, isWider, ownerOf } from "./visibility.js";
 
 const OWNER = "player-1";
 const viewer = (userId: string, tier: "PLAYER" | "GM" | "ADMINISTRATOR"): ReadContext => ({
@@ -63,6 +63,21 @@ describe("canDiscover", () => {
 
   it("reads OWNER as GM_ONLY when there is no owner", () => {
     expect(allowed(canDiscover).OWNER).toEqual(GMS);
+  });
+});
+
+describe("canSee", () => {
+  it("lets in whom the table says, and at OWNER the owner and GMs", () => {
+    expect(allowed(canSee, OWNER)).toEqual({
+      PUBLIC: EVERYONE,
+      CAMPAIGN: MEMBERS,
+      OWNER: ["owner", ...GMS],
+      GM_ONLY: GMS,
+    });
+  });
+
+  it("reads OWNER as GM_ONLY when there is no owner", () => {
+    expect(allowed(canSee).OWNER).toEqual(GMS);
   });
 });
 

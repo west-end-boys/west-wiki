@@ -1,3 +1,5 @@
+import type { FactType } from "@west-wiki/contract";
+
 import type { AnyFactTypeDefinition } from "./fact-type.js";
 import { DEFINITIONS } from "./fact-types.js";
 import { InvalidFactError } from "./invalid-fact-error.js";
@@ -23,4 +25,9 @@ export function findFactType(factType: string, version: number): AnyFactTypeDefi
     );
   }
   return definition;
+}
+
+/** How a fact type's entries combine into its current value. */
+export function findFold(factType: FactType): AnyFactTypeDefinition["fold"] {
+  return DEFINITIONS[factType].fold;
 }
