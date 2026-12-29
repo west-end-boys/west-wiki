@@ -217,7 +217,7 @@ The order of checks is in `ARCHITECTURE.md`, The append path. Details:
 - **Request hash** -- SHA-256 of the request as JSON with object keys sorted at every depth, leaving
   out the idempotency key.
 - **Expected version** -- rejected if an entry about the entity that the actor may see has a position
-  greater than the expected version.
+  greater than the expected version. An entity the actor cannot discover is `UNKNOWN_ENTITY`.
 - **References** -- an effect naming an entity that does not exist, or is of another type, is
   `INVALID_ENTRY`. A missing subject is `UNKNOWN_ENTITY`.
 - **Entry ids** -- `entry-<uuid>`.

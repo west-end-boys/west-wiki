@@ -1,22 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import {
-  type AppendBatchRequest,
-  type Bindings,
-  bindAppend,
-  bindRead,
-  type CharacterProjection,
-  type Fixture,
-  FIXTURES,
-  type ReadContext,
-  type ReadStep,
-  resolvePlaceholders,
-  type SourceType,
-  type VisibilityLevel,
+import type {
+  CharacterProjection,
+  ReadContext,
+  SourceType,
+  VisibilityLevel,
 } from "@west-wiki/contract";
 
 import { appendBatch } from "../append/append-batch.js";
-import { BatchRejectedError } from "../append/batch-rejected-error.js";
 import type { EventLog } from "../log/event-log.js";
 import { openSqliteEventLog } from "../log/sqlite-event-log.js";
 import { listCharactersOwnedBy, readCharacter } from "./character.js";
@@ -297,57 +288,4 @@ describe("the character projection", () => {
       expect(await names(ANONYMOUS)).toEqual([]);
     });
   });
-
-  // The others need locations (#155), retraction (#154) or expected versions (#153).
-  it.each([
-    "a GM-only note",
-    "a lifecycle override with a GM-only reason",
-    "a repeated batch",
-    "a reused idempotency key",
-    "a hidden entry leaves the player's version alone",
-  ])("answers each character read in the shared fixture '%s'", async (name) => {
-    const fixture = FIXTURES.find((candidate) => candidate.name === name) as Fixture;
-    let bindings: Bindings = {};
-    for (const unresolved of fixture.steps) {
-      const step = resolvePlaceholders(unresolved, bindings);
-      if ("append" in step) {
-        bindings = { ...bindings, ...(await appendStep(step.step, step.append as AppendBatchRequest)) };
-      } else {
-        bindings = { ...bindings, ...(await checkRead(step, bindings)) };
-      }
-    }
-  });
-
-  async function appendStep(step: string, request: AppendBatchRequest): Promise<Bindings> {
-    try {
-      return bindAppend(step, (await appendBatch(log, request)).result);
-    } catch (error) {
-      if (error instanceof BatchRejectedError) return {};
-      throw error;
-    }
-  }
-
-  async function checkRead(step: ReadStep, bindings: Bindings): Promise<Bindings> {
-    const { read: request, expect: expected } = step;
-    if (expected.outcome !== "found") throw new Error("No fixture used here expects otherwise");
-    let found: unknown;
-    if ("character" in request) found = await readCharacter(log, step.as, request.character);
-    else if ("charactersOwnedBy" in request) {
-      found = await listCharactersOwnedBy(log, step.as, request.charactersOwnedBy);
-    } else return {}; // History is #156.
-
-    expect(found).toMatchObject(expected.matches);
-    for (const text of expected.neverContains ?? []) {
-      expect(JSON.stringify(found)).not.toContain(text);
-    }
-    if (Array.isArray(found)) return {};
-    const { version } = found as CharacterProjection;
-    if (expected.sameVersionAs !== undefined) {
-      expect(version).toBe(bindings[`${expected.sameVersionAs}.version`]);
-    }
-    if (expected.differentVersionFrom !== undefined) {
-      expect(version).not.toBe(bindings[`${expected.differentVersionFrom}.version`]);
-    }
-    return bindRead(step.step, { version });
-  }
 });

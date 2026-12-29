@@ -2,12 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import type { AppendBatchResult, EntityId } from "@west-wiki/contract";
 
-import type {
-  EventLog,
-  NewEntry,
-  StoredBatch,
-  StoredEntry,
-} from "../log/event-log.js";
+import type { EventLog, NewEntry, StoredBatch } from "../log/event-log.js";
 import { parseObject, parseText } from "../registry/parse.js";
 import { BatchEntities } from "./batch-entities.js";
 import { reject, rejectingInvalid } from "./batch-rejected-error.js";
@@ -41,12 +36,17 @@ export async function appendBatch(log: EventLog, request: unknown): Promise<Appe
     if (previous !== null) return repeat(previous, requestHash);
 
     const batch = parseBatch(fields);
-    const entities = new BatchEntities(tx, batch.actor);
+    const entities = new BatchEntities(tx, { kind: "viewer", ...batch.actor });
     checkSource(batch);
     const entries = await resolveEntries(batch, entities);
+    await entities.checkVersions(batch.expectedVersions);
     const { actor, source } = batch;
     const stored = await tx.append({ idempotencyKey, requestHash, actor, source }, entries);
-    const result = describeResult(stored, entities.ids);
+    const result: AppendBatchResult = {
+      entries: stored.map(({ entryId, position }) => ({ entryId, position })),
+      versions: entities.versionsAfter(stored),
+      created: entities.ids,
+    };
     await tx.saveResult(idempotencyKey, result);
     return { repeated: false, result };
   });
@@ -139,15 +139,3 @@ async function checkReferences(
 }
 
 const newEntryId = () => `entry-${randomUUID()}`;
-
-function describeResult(
-  stored: StoredEntry[],
-  created: Record<string, EntityId>,
-): AppendBatchResult {
-  return {
-    entries: stored.map(({ entryId, position }) => ({ entryId, position })),
-    // Positions rise, so the last one about an entity is the one kept.
-    versions: Object.fromEntries(stored.map(({ entityId, position }) => [entityId, position])),
-    created,
-  };
-}

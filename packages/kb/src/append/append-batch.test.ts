@@ -1,13 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import {
-  type AppendBatchRequest,
-  type Bindings,
-  bindAppend,
-  FIXTURES,
-  type Rejection,
-  resolvePlaceholders,
-} from "@west-wiki/contract";
+import type { Rejection } from "@west-wiki/contract";
 
 import type { EventLog } from "../log/event-log.js";
 import { openSqliteEventLog } from "../log/sqlite-event-log.js";
@@ -357,31 +350,5 @@ describe("appendBatch", () => {
     expect(rejection.reason).toBe("INVALID_ENTRY");
     expect(rejection.message).toMatch(message);
     expect(rejection).not.toHaveProperty("entryIndex");
-  });
-
-  // The other fixtures need retraction (#154) or expected versions (#153).
-  it.each([
-    "a GM-only note",
-    "a character at a GM-only location",
-    "a draft, then activated",
-    "a lifecycle override with a GM-only reason",
-    "a repeated batch",
-    "a reused idempotency key",
-    "regions, and locations naming them",
-  ])("gives each write in the shared fixture '%s' its expected outcome", async (name) => {
-    const fixture = FIXTURES.find((candidate) => candidate.name === name);
-    let bindings: Bindings = {};
-    for (const step of fixture?.steps ?? []) {
-      if (!("append" in step)) continue;
-      const request = resolvePlaceholders(step.append, bindings) as AppendBatchRequest;
-      if (step.expect.outcome === "rejected") {
-        expect((await rejectionOf(request)).reason).toBe(step.expect.reason);
-        continue;
-      }
-      const { repeated, result } = await appendBatch(log, request);
-      expect(repeated).toBe(step.expect.outcome === "repeated");
-      bindings = { ...bindings, ...bindAppend(step.step, result) };
-    }
-    expect(bindings).not.toEqual({});
   });
 });

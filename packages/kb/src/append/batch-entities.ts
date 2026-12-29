@@ -1,19 +1,25 @@
 import { randomUUID } from "node:crypto";
 
 import type {
-  Actor,
   EntityId,
   EntityType,
   FactType,
+  ReadContext,
   Subject,
   UserId,
   VisibilityLevel,
 } from "@west-wiki/contract";
 
-import type { LogTransaction } from "../log/event-log.js";
+import type { LogTransaction, StoredEntry } from "../log/event-log.js";
 import { FACT_TYPES } from "../registry/registry.js";
-import { canDiscover, discoverabilityOf, isWider, ownerOf } from "../visibility/visibility.js";
-import { reject } from "./batch-rejected-error.js";
+import {
+  canDiscover,
+  canSee,
+  discoverabilityOf,
+  isWider,
+  ownerOf,
+} from "../visibility/visibility.js";
+import { BatchRejectedError, reject } from "./batch-rejected-error.js";
 import type { ParsedCreation } from "./parse-batch.js";
 
 /** What the checks on a batch need to know about an entity it names. */
@@ -25,6 +31,8 @@ export interface BatchEntity {
   widest: Map<FactType, VisibilityLevel>;
   /** Decided when the batch arrived; an entity the batch creates is known to it. */
   discoverable: boolean;
+  /** The latest entry about it that the actor may see: 0 until there is one. */
+  version: number;
   /** Which entry created it, if this batch did. */
   createdAt?: number;
 }
@@ -39,7 +47,8 @@ export class BatchEntities {
 
   constructor(
     private readonly tx: LogTransaction,
-    private readonly actor: Actor,
+    /** The batch's actor, as a reader: they may not learn more by writing. */
+    private readonly viewer: ReadContext,
   ) {}
 
   /** The id given to each batch-local reference. */
@@ -62,14 +71,15 @@ export class BatchEntities {
       owner: entry.effect.ownerUserId as UserId | undefined,
       widest: new Map(),
       discoverable: true,
+      version: 0,
       createdAt: entryIndex,
     });
     if (localRef !== undefined) this.localRefs.set(localRef, id);
     return id;
   }
 
-  /** The entity an entry is about. One the actor cannot discover is as good as missing. */
-  async findSubject(subject: Subject, entryIndex: number): Promise<BatchEntity> {
+  /** An entity the batch names. One the actor cannot discover is as good as missing. */
+  async findSubject(subject: Subject, entryIndex?: number): Promise<BatchEntity> {
     const id = "id" in subject ? subject.id : this.localRefs.get(subject.localRef);
     const entity = id === undefined ? undefined : await this.find(id);
     if (entity === undefined || !entity.discoverable) {
@@ -109,6 +119,38 @@ export class BatchEntities {
     }
   }
 
+  /** Refuse the batch if the actor could have seen a change since a version they expect. */
+  async checkVersions(expected: Record<EntityId, number>): Promise<void> {
+    for (const [entityId, expectedVersion] of Object.entries(expected)) {
+      const { version: actualVersion } = await this.findSubject({ id: entityId });
+      if (actualVersion <= expectedVersion) continue;
+      throw new BatchRejectedError({
+        reason: "VERSION_CONFLICT",
+        message: `${entityId} has changed since version ${expectedVersion}`,
+        details: { entityId, expectedVersion, actualVersion },
+      });
+    }
+  }
+
+  /** Each entity's version once these entries, the batch's own, are recorded. */
+  versionsAfter(stored: readonly StoredEntry[]): Record<EntityId, number> {
+    const versions: Record<EntityId, number> = {};
+    for (const entry of stored) {
+      const entity = this.known.get(entry.entityId);
+      if (entity === undefined) continue;
+      this.advance(entity, [entry]);
+      versions[entity.id] = entity.version;
+    }
+    return versions;
+  }
+
+  /** Move an entity's version on to the last of these entries the actor may see. */
+  private advance(entity: BatchEntity, entries: readonly StoredEntry[]): void {
+    for (const { effectVisibility, position } of entries) {
+      if (canSee(this.viewer, effectVisibility, entity.owner)) entity.version = position;
+    }
+  }
+
   private async load(id: EntityId): Promise<BatchEntity | undefined> {
     const entries = await this.tx.readEntity(id);
     const [first] = entries;
@@ -119,12 +161,10 @@ export class BatchEntities {
       type: first.entityType,
       owner,
       widest: new Map(),
-      discoverable: canDiscover(
-        { kind: "viewer", ...this.actor },
-        discoverabilityOf(entries),
-        owner,
-      ),
+      discoverable: canDiscover(this.viewer, discoverabilityOf(entries), owner),
+      version: 0,
     };
+    this.advance(entity, entries);
     for (const entry of entries) {
       if (entry.kind !== "FactAsserted" || entry.supersededBy !== null) continue;
       this.noteFact(entity, entry.factType, entry.effectVisibility);

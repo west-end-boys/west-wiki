@@ -51,7 +51,6 @@ export type ParsedEntry = ParsedCreation | ParsedFact;
 export interface ParsedBatch {
   actor: Actor;
   source: Source;
-  /** Checked for shape only, until #153 compares them with the log. */
   expectedVersions: Record<EntityId, number>;
   entries: ParsedEntry[];
 }
