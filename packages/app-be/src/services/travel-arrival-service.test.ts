@@ -1,8 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import type { CampaignView, CharacterDetail, LocalDate, LocationSummary } from "../index.js";
+import type {
+  CampaignMembership,
+  CampaignView,
+  CharacterDetail,
+  LocalDate,
+  LocationSummary,
+} from "../index.js";
 import { InMemoryKnowledgeBaseGateway } from "../kb/in-memory-knowledge-base-gateway.js";
 import type { ActorContext } from "../kb/knowledge-base-gateway.js";
+import { InMemoryCampaignStore } from "../store/in-memory-campaign-store.js";
 import { InMemoryCharacterCommitmentStore } from "../store/in-memory-character-commitment-store.js";
 import { TravelArrivalService } from "./travel-arrival-service.js";
 
@@ -50,16 +57,28 @@ function character(): CharacterDetail {
   };
 }
 
-/** A service, its gateway and its store, with "today" fixed. */
-function setUp(today: LocalDate = "2026-12-01") {
+/** The owner's membership, unless a test asks for something else. */
+const ownerMembership: CampaignMembership = {
+  userId: "player-1",
+  campaignId: campaign.id,
+  role: "PLAYER",
+  status: "ACTIVE",
+};
+
+/** A service, its gateway and its stores, with "today" fixed. */
+function setUp(
+  today: LocalDate = "2026-12-01",
+  memberships: CampaignMembership[] = [ownerMembership],
+) {
   const kb = new InMemoryKnowledgeBaseGateway({
     campaign,
     characters: [character()],
     locations: [marinsHold, wardenwood],
   });
   const store = new InMemoryCharacterCommitmentStore();
-  const service = new TravelArrivalService(kb, store, { today: () => today });
-  return { kb, store, service };
+  const campaignStore = new InMemoryCampaignStore({ campaign, memberships });
+  const service = new TravelArrivalService(kb, store, campaignStore, { today: () => today });
+  return { kb, store, campaignStore, service };
 }
 
 const trip = (overrides: Record<string, unknown> = {}) => ({
@@ -172,5 +191,90 @@ describe("TravelArrivalService.applyArrivals", () => {
     await service.applyArrivals("tordek", context);
 
     expect(kb.travelWrites).toHaveLength(0);
+  });
+});
+
+describe("who the arrival is recorded on behalf of", () => {
+  const otherPlayer: ActorContext = { userId: "player-2", viewerRole: "PLAYER" };
+  const gm: ActorContext = { userId: "gm-1", viewerRole: "GM" };
+
+  it("records the character's owner, not the player who happened to read it", async () => {
+    // An activated character is visible campaign-wide (#123), so anyone may
+    // trigger this. The authority is the owner's travel order, not the reader.
+    const { kb, store, service } = setUp();
+    await store.createCommitment(trip());
+
+    await service.applyArrivals("tordek", otherPlayer);
+
+    expect(kb.travelWrites).toHaveLength(1);
+    expect(kb.travelActors[0]).toEqual({ userId: "player-1", viewerRole: "PLAYER" });
+  });
+
+  it("records the owner when a GM reads the character", async () => {
+    const { kb, store, service } = setUp();
+    await store.createCommitment(trip());
+
+    await service.applyArrivals("tordek", gm);
+
+    expect(kb.travelActors[0]).toEqual({ userId: "player-1", viewerRole: "PLAYER" });
+  });
+
+  it("records the owner's own tier, not a flat PLAYER", async () => {
+    const { kb, store, service } = setUp("2026-12-01", [
+      { ...ownerMembership, role: "GM" },
+    ]);
+    await store.createCommitment(trip());
+
+    await service.applyArrivals("tordek", otherPlayer);
+
+    expect(kb.travelActors[0]).toEqual({ userId: "player-1", viewerRole: "GM" });
+  });
+
+  it("still moves a character whose owner has no membership record", async () => {
+    // Orphaned owners exist in real data. The character must still arrive, and
+    // PLAYER is the least privilege that lets an owner's own travel finish.
+    const { kb, store, service } = setUp("2026-12-01", []);
+    await store.createCommitment(trip());
+
+    await service.applyArrivals("tordek", otherPlayer);
+
+    expect((await kb.getCharacter("tordek", context))?.currentLocation?.id).toBe("wardenwood");
+    expect(kb.travelActors[0]).toEqual({ userId: "player-1", viewerRole: "PLAYER" });
+  });
+
+  it("does not look the owner up when no journey has finished", async () => {
+    // Almost every read has nothing to apply, so it must cost no extra
+    // lookups. Counting the membership reads is the only way to see that:
+    // travelActors records writes, which would be empty either way.
+    const { store, campaignStore, service } = setUp("2026-11-07");
+    let lookups = 0;
+    const realGetMembership = campaignStore.getMembership.bind(campaignStore);
+    campaignStore.getMembership = async (userId, campaignId) => {
+      lookups += 1;
+      return realGetMembership(userId, campaignId);
+    };
+    await store.createCommitment(trip());
+
+    await service.applyArrivals("tordek", otherPlayer);
+
+    expect(lookups).toBe(0);
+  });
+
+  it("looks the owner up once, however many journeys finished", async () => {
+    const { store, campaignStore, service } = setUp();
+    let lookups = 0;
+    const realGetMembership = campaignStore.getMembership.bind(campaignStore);
+    campaignStore.getMembership = async (userId, campaignId) => {
+      lookups += 1;
+      return realGetMembership(userId, campaignId);
+    };
+    await store.createCommitment(trip());
+    await store.createCommitment(
+      trip({ startDate: "2026-11-16", endDate: "2026-11-20", activityData: { destinationLocationId: "marins-hold" } }),
+    );
+
+    await service.applyArrivals("tordek", otherPlayer);
+
+    expect(lookups).toBe(1);
   });
 });
