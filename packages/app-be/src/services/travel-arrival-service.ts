@@ -1,4 +1,5 @@
 import type { CharacterCommitment, CharacterId, LocalDate } from "../index.js";
+import type { CampaignStore } from "../store/campaign-store.js";
 import type {
   ActorContext,
   KnowledgeBaseGateway,
@@ -24,6 +25,13 @@ export interface Clock {
  * time anyone reads the character or its commitments. The property that holds
  * is the one that matters: whenever anyone looks, the location is right.
  *
+ * **The actor is the character's owner, never the reader.** An activated
+ * character is visible campaign-wide, so anyone may trigger this by opening the
+ * sheet. `doc/contract/KB-API.md` separates the two things that could be meant:
+ * `source` is what performed the write, and already records
+ * `APP_WORKFLOW/travel-character`; `actor` is whose authority it ran under,
+ * which is the owner whose travel order has elapsed (#162).
+ *
  * **Assert, then mark.** If the knowledge base write fails after the marker is
  * set, the character never moves and nothing says so. If it fails before, the
  * next read tries again. The race this order allows is two concurrent reads
@@ -35,6 +43,7 @@ export class TravelArrivalService {
   constructor(
     private readonly kb: KnowledgeBaseGateway,
     private readonly commitments: CharacterCommitmentStore,
+    private readonly campaignStore: CampaignStore,
     private readonly clock: Clock,
   ) {}
 
@@ -48,6 +57,9 @@ export class TravelArrivalService {
   ): Promise<void> {
     const today = this.clock.today();
     const waiting = await this.commitments.listTravelAwaitingArrival(characterId);
+    // Resolved on first use, so an ordinary read with nothing to apply - which
+    // is almost every read - costs no extra lookups.
+    let owner: ActorContext | undefined;
 
     for (const trip of waiting) {
       if (!this.hasArrived(trip, today)) continue;
@@ -61,12 +73,39 @@ export class TravelArrivalService {
         continue;
       }
 
+      owner ??= await this.ownerOf(characterId, context);
+      if (owner === undefined) return;
+
       await this.kb.recordCharacterTraveled(
         { characterId, destinationLocationId },
-        context,
+        owner,
       );
       await this.commitments.recordTravelArrival(trip.id);
     }
+  }
+
+  /**
+   * The character's owner, as the actor to assert on behalf of.
+   *
+   * The character is read with the caller's own context, which is the read they
+   * were making anyway. Nothing is applied if they cannot see it - the route
+   * answers 404 on the next line regardless.
+   *
+   * An owner with no membership record is treated as `PLAYER`. Orphaned owners
+   * exist in real data, and a character must still arrive; `PLAYER` is the
+   * least privilege that lets an owner's own travel finish.
+   */
+  private async ownerOf(
+    characterId: CharacterId,
+    context: ActorContext,
+  ): Promise<ActorContext | undefined> {
+    const character = await this.kb.getCharacter(characterId, context);
+    if (!character) return undefined;
+    const membership = await this.campaignStore.getMembership(
+      character.ownerUserId,
+      character.campaignId,
+    );
+    return { userId: character.ownerUserId, viewerRole: membership?.role ?? "PLAYER" };
   }
 
   /**
