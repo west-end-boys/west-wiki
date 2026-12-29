@@ -205,7 +205,8 @@ Rejections checked:
 
 ### Before relying on Round 2
 
-- Every pick assumes Postgres. Storage is not yet decided.
+- Every pick assumes Postgres. The KB starts on SQLite behind a storage port
+  ([KB ADR 001](adr/001-sqlite-behind-a-storage-port.md)); re-check a pick against that before using it.
 - Re-check `tsprov` and the `adamsanghera/pg_bitemporal` repository, which could not be fetched.
 
 ## Sources

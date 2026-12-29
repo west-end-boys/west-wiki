@@ -18,7 +18,7 @@ Two developers, one API boundary, no external consumers yet.
 
 ### Current state of the layout
 
-The tree under Layout below is the target. What exists today: `packages/app-be` only, with the KB/app seam expressed as a client-side interface at `packages/app-be/src/kb/knowledge-base-gateway.ts` rather than a shared `packages/contract`. `doc/ARCHITECTURE.md` and `doc/kb/ARCHITECTURE.md` / `doc/kb/SPECS.md` are not written. `doc/app-fe/` has no documents yet; the application-layer documents under `doc/app-be/` currently carry product-level requirements that span both application packages.
+The tree under Layout below is the target. What exists today: `packages/app-be` only, with the KB/app seam expressed as a client-side interface at `packages/app-be/src/kb/knowledge-base-gateway.ts` rather than a shared `packages/contract`. `packages/kb` does not exist yet; its design is in `doc/kb/`. `doc/ARCHITECTURE.md` is not written. `doc/app-fe/` has no documents yet; the application-layer documents under `doc/app-be/` currently carry product-level requirements that span both application packages.
 
 ### The cost
 

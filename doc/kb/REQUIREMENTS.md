@@ -1,7 +1,7 @@
 # Knowledge Base Requirements
 
 Status: Draft  
-Last updated: December 8, 2026
+Last updated: December 28, 2026
 
 ## Purpose
 
@@ -33,7 +33,7 @@ The KB runs as a service exposing an API that `app-be` calls. It is not an in-pr
 
 ### Draft characters
 
-A `DRAFT` character is a build that is not yet in the world -- a theoretical character a player is preparing. It may still be recorded in the KB, so that every character has one identifier and one history from creation and drafts are tracked and managed like any other character data. A draft is not world state: it has no location, and its lifecycle becomes world state only when it is activated. A draft is discoverable only at `OWNER` -- its player and GMs -- until activation makes it discoverable -- publicly by default. See Visibility, below, and [ADR 006](../adr/006-kb-app-wire-contract.md).
+A `DRAFT` character is a build that is not yet in the world -- a theoretical character a player is preparing. It may still be recorded in the KB, so that every character has one identifier and one history from creation and drafts are tracked and managed like any other character data. A draft is not world state: it has no location, and its lifecycle becomes world state only when it is activated. A draft is discoverable at `OWNER` -- its player alone, not even GMs -- until activation makes it discoverable to the campaign. See Visibility, below, and [ADR 006](../adr/006-kb-app-wire-contract.md) Amendments.
 
 ### The two keep separate records
 
@@ -107,7 +107,7 @@ Secrets are kept as separate facts. When a GM secretly curses Tordek and his str
 
 A hidden entry is absent from that viewer's history as well as from current state. History stays truthful because it is a correct projection of what the viewer may see, not because it is complete for every viewer.
 
-**Entities have discoverability** on the same scale. A viewer sees an entry only if they can see both the entity and the entry, and an entity they cannot discover reads as not found. A draft character is discoverable only to its owner and GMs; activation makes it discoverable -- publicly by default, or restricted to the campaign -- and its existing entries become visible at their own levels without being re-recorded. Discoverability changes are recorded as facts. See [ADR 006](../adr/006-kb-app-wire-contract.md).
+**Entities have discoverability** on the same scale. A viewer sees an entry only if they can see both the entity and the entry, and an entity they cannot discover reads as not found. A draft character is discoverable only to its owner; activation makes it discoverable to campaign members by default, and its existing entries become visible at their own levels without being re-recorded. Discoverability changes are recorded as facts. See [ADR 006](../adr/006-kb-app-wire-contract.md).
 
 See [ADR 004](../adr/004-fact-model-veracity-and-visibility.md) and its 2026-11-17 amendment.
 
@@ -167,12 +167,14 @@ Records are never modified after being written.
 - Projections skip superseded entries when computing current state. Retracting a correction restores the value the prior fact established.
 - Retraction never removes anything from the record.
 - Retraction must be authorized. A retraction is subject to the same authority rules as the assertion it supersedes.
+- Only a fact assertion can be retracted, once. An entity's creation and a retraction cannot be; to undo a retraction, assert the fact again.
+- A retraction may not leave an entity without a value it must always have, such as its name. Assert the replacement instead.
 - Retraction never cascades. Later entries that relied on a retracted one stand; derived values recompute from what remains, even when the result is inconsistent. See Gameplay is authoritative.
 - History is visible to every viewer as a projection of the entries that viewer may see. An entry whose effect is visible appears in history with its effect, even when its detail and provenance are redacted. A hidden entry does not appear.
 
 ## Visibility and Redaction Requirements
 
-- Visibility levels are ordered `PUBLIC` < `CAMPAIGN` < `OWNER` < `GM_ONLY`, matching the application's levels. `OWNER` is visible to the player who owns the entry's subject -- their own character -- and to GMs and above. Unlike the other levels, it is checked against ownership as well as tier, so every read carries the viewer's identity, not only their tier.
+- Visibility levels are ordered `PUBLIC` < `CAMPAIGN` < `OWNER` < `GM_ONLY`, matching the application's levels. On an entry, `OWNER` is visible to the player who owns the entry's subject -- their own character -- and to GMs and above. As an entity's discoverability, `OWNER` means the owner alone: a GM does not discover a draft, but reads the full sheet of any character they can discover. Unlike the other levels, it is checked against ownership as well as tier, so every read carries the viewer's identity, not only their tier.
 - `OWNER` on an entry about an entity with no owner -- a location, region, or hex -- is treated as `GM_ONLY`. The application's UI does not offer it there.
 - Viewer roles are the tiers defined in [ADR 004 (app)](../app-be/adr/004-role-based-permission-tiers.md): `ANONYMOUS` < `PLAYER` < `GM` < `ADMINISTRATOR`, each including everything below it. An Administrator therefore sees everything a GM sees.
 - Every read takes a read context: a viewer, or the system context. The system context sees every entry, hidden or not, and is used only to validate application workflows; its results never reach a person. There is no read the application filters for display. See [`doc/contract/KB-API.md`](../contract/KB-API.md).
@@ -181,6 +183,8 @@ Records are never modified after being written.
 - A projection for a given viewer is computed from the subset of the record that viewer may see. Two viewers with different roles may legitimately see different current states for the same entity.
 - Each entry carries an effect visibility and a detail visibility, as described in Core Principles. Detail visibility is never wider than effect visibility.
 - An entry that changes a value a viewer can see pins its effect visibility to that viewer and cannot be hidden from them.
+- A reference to an entity the viewer cannot discover is presented as undisclosed, without the entity's identifier or name, in current state and in history.
+- Nothing a viewer receives may reveal that a hidden entry exists. This includes an entity's version, which is therefore resolved per viewer.
 
 ## Projection Requirements
 
@@ -188,7 +192,7 @@ Records are never modified after being written.
 - A projection is deterministic: the same record and the same viewer role always produce the same result.
 - Projections are rebuildable from the record in full. No projection may hold state that cannot be recomputed.
 - When an entry is superseded, every projection and derived value affected by it must recompute from the corrected sequence rather than being patched in place.
-- Entries fold in the order they were recorded.
+- Entries fold in the order they were recorded, except that a fact asserted with a future effective date takes effect in date order. See [ADR 007](../adr/007-future-dated-facts.md).
 - Projections expose the provenance and veracity of each value they present.
 - A projection distinguishes three states for an entry: fully visible, effect visible with detail and provenance redacted, and hidden. The middle state is an explicit shape, not an omission. A hidden entry is omitted entirely.
 - Projection storage and caching are internal concerns and must not appear in the contract.
@@ -233,29 +237,31 @@ The first increment implements exactly what `app-be` already calls through its g
 
 In scope:
 
-- Entity types: Character, and Location seeded from the map transcription.
+- Entity types: Character; and Region and Location, seeded from the map transcription with the visibility it records.
 - Three kinds of recorded entry: entity creation, fact assertion, and retraction.
-- The fact types listed in [`doc/contract/KB-API.md`](../contract/KB-API.md), Initial fact types: discoverability; a character's name, game-system data, lifecycle, location, and a GM note; a location's name, kind, and position.
+- The fact types listed in [`doc/contract/KB-API.md`](../contract/KB-API.md), Initial fact types: discoverability; a character's name, game-system data, lifecycle, location, and a GM note; a location's name, kind, and position; a region's name.
 - Appending batches: atomic, idempotent, with expected versions.
-- Character and location projections, and entity history, for viewer and system read contexts, with provenance on every projected value.
+- Character, location, and region projections, and entity history, for viewer and system read contexts, with provenance on every projected value.
 - All facts in this increment are `CANON`; the rumor path is exercised in a later increment.
+- GMs may assert facts about any region. Regional authority arrives with `GMRegionAuthorization`, in a later increment.
 
-Out of scope for this increment: rumors and their links, narrative facts and report ingestion, numeric or derived values, regions and hexes beyond the references a location carries, and the curation workflow.
+Out of scope for this increment: rumors and their links, narrative facts and report ingestion, numeric or derived values, hexes as entities, facts with a future effective date ([ADR 007](../adr/007-future-dated-facts.md)), GM regional authority, and the curation workflow.
 
 End-state demonstration:
 
-> A player creates a draft that only they and GMs can see, edits it, and activates it at a starting location, after which it is publicly visible. A GM records a GM-only note and overrides the character's lifecycle with a GM-only reason; the player sees the new status but neither the note nor the reason. A rename is retracted, after which the projection shows the original name while history shows both. A stale edit is rejected, a repeated batch records nothing twice, and every projected value traces to the entry that asserted it. The application's existing tests pass with the KB in place of the in-memory gateway.
+> A player creates a draft that only they can see, edits it, and activates it at a starting location, after which campaign members can see it and anonymous visitors cannot. A GM records a GM-only note and overrides the character's lifecycle with a GM-only reason; the player sees the new status but neither the note nor the reason. A rename is retracted, after which the projection shows the original name while history shows both. A stale edit is rejected, a repeated batch records nothing twice, and every projected value traces to the entry that asserted it. The application's existing tests pass with the KB in place of the in-memory gateway.
+
+The KB's own milestone demonstrates everything but the last sentence through the KB API. The last sentence is demonstrated at integration.
 
 ## Subsequent Increments
 
 **Character gold.** Introduces a derived numeric value accumulated across a sequence of facts. This is the increment that tests recomputation from a corrected sequence, and the first application of pinned visibility to a value that must reconcile across viewers.
 
-**Locations and movement.** Regions and hexes as entities, parent and child relationships between entities, and the application-directed travel sequence described above.
+**Locations and movement.** Hexes as entities, parent and child relationships between entities, facts with a future effective date, and the application-directed travel sequence described above.
 
 ## Open Questions
 
 1. **Surfacing discrepancies.** Gameplay is authoritative, so inconsistencies are left standing and surfaced for a GM -- a balance that goes negative after a retraction, a later fact that relied on a now-contradicted rumor, a report that places a character somewhere the record does not, a player patching back a value a GM set. Direction agreed 2026-12-08, to be iterated on: LLM processing helps identify discrepancies, following rules and guidelines that evolve over time; the scope it considers is limited by tags and links rather than the whole record; and GMs review a stream of recent updates. The rules, the stream's design, and what the KB must expose to support it are not yet defined.
-2. **References that are the effect itself.** Putting references in the detail covers causes -- who paid, who cast. It does not cover a reference that *is* the change, such as a character's current location being a location the viewer may not see. Revisit with the locations increment.
 
 ## Resolved Questions
 
@@ -268,7 +274,8 @@ Settled 2026-09-15 unless dated otherwise; recorded so they are not re-opened.
 - **Cross-boundary failure semantics** -- settled 2026-12-08. The application waits for the KB's success response and undoes its own write if the KB assertion fails. See [ADR 002](../adr/002-application-owned-identity-and-scheduling-state.md) Amendments.
 - **Hidden entries with observable effects** -- settled 2026-12-08. A value a viewer can see always reflects operational reality, so an entry that changes it cannot be hidden from that viewer. Secrets are kept as separate facts. See Core Principles, Visibility.
 - **Visible entries that reference hidden entities** -- settled 2026-12-08. References that name a cause go in the entry's detail and are redacted with it. See Entity and Fact Requirements.
-- **Who sees a draft** -- settled 2026-12-08. A new `OWNER` visibility level, between `CAMPAIGN` and `GM_ONLY`. A draft is discoverable only at `OWNER` until activation ([ADR 006](../adr/006-kb-app-wire-contract.md)).
+- **Who sees a draft** -- settled 2026-12-08. A new `OWNER` visibility level, between `CAMPAIGN` and `GM_ONLY`. A draft is discoverable only at `OWNER` until activation ([ADR 006](../adr/006-kb-app-wire-contract.md)). Narrowed 2026-12-28: as discoverability, `OWNER` excludes GMs, and activation makes a character discoverable to the campaign rather than publicly.
+- **References that are the effect itself** -- settled 2026-12-28. When a reference is itself the change, such as a character's current location, and the viewer cannot discover the entity it names, the value is presented as undisclosed. The viewer learns that there is a location, not which.
 - **How rumors get linked** -- settled 2026-12-08. The LLM suggests links at ingestion; the contributor accepts or rejects them.
 - **Hexes** -- settled 2026-12-08. Hexes are KB entities: part of the description of the world, with permanent coordinates.
 - **Timed-out writes** -- settled 2026-12-08. KB writes are idempotent, keyed by the application.

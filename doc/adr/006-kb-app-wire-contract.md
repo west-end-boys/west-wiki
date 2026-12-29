@@ -173,6 +173,31 @@ Settled by @benjaminbradley and @deastland0423 on 2026-12-08, together with the 
 
 ---
 
+## Amendments
+
+**2026-12-28.** Settled while preparing the KB's first increment.
+
+- **Activation makes a character discoverable at `CAMPAIGN`, not publicly.** This replaces the
+  default in section 4 and under Resolved at Acceptance. Redacting `gameData` does not make a
+  character safe to publish: an anonymous viewer would still learn where it is and who owns it.
+  Introduced in PR #126.
+- **A draft is discoverable to its owner alone.** GMs do not discover drafts. See
+  [ADR 004](004-fact-model-veracity-and-visibility.md), 2026-12-28 amendment.
+- **Names cannot be restricted separately from their entity.** They are pinned under the same
+  amendment. A character's location still can be.
+- **Versions are resolved per viewer.** An entity's version is the latest entry about it that the
+  reader may see, and an expected version is checked against entries the actor may see. A version
+  that counted hidden entries would reveal them.
+- **`EntityCreated` carries a character's `campaignId` and `gameSystem`,** which its projection
+  needs and no fact type supplied.
+- **Regions join the first increment** as entities with a name, because the gateway lists them
+  (#100) and section 6 requires the increment to cover what the gateway calls.
+- **Reusing an idempotency key with different content is rejected.**
+- **`packages/contract` is scaffolded first, in the KB's first milestone,** since the KB is built
+  against it.
+
+---
+
 ## References
 
 - `doc/adr/002-application-owned-identity-and-scheduling-state.md` -- the KB as a service; the

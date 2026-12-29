@@ -1,7 +1,7 @@
 # KB Projection Contract
 
 Status: Draft  
-Last updated: December 8, 2026
+Last updated: December 28, 2026
 
 ## Purpose
 
@@ -63,9 +63,11 @@ Provenance is required by [ADR 001](../adr/001-event-sourced-fact-store.md) and 
 
 **Visibility has three states.** Under [ADR 004](../adr/004-fact-model-veracity-and-visibility.md) as amended, each entry has an effect visibility and a detail visibility. A projection therefore distinguishes three states for an entry: fully visible; effect visible with detail and provenance redacted; and hidden. The middle state is a shape the contract must express, not an omission. A hidden entry is omitted entirely -- the viewer receives no trace of it, in current state or in history.
 
-**Entities have discoverability.** A viewer sees an entry only if they can also discover its entity; an entity they cannot discover reads as not found. Draft characters are discoverable only to their owner and GMs until activation. See [ADR 006](../adr/006-kb-app-wire-contract.md).
+**Entities have discoverability.** A viewer sees an entry only if they can also discover its entity; an entity they cannot discover reads as not found. Draft characters are discoverable only to their owner until activation. See [ADR 006](../adr/006-kb-app-wire-contract.md) Amendments.
 
-**Every projection carries its entity's version** -- the log position of the latest entry about it -- so a client can send it back as an expected version when writing.
+**A reference to an entity the viewer cannot discover is undisclosed.** The projection says that a reference exists and that it is withheld, and gives neither the entity's id nor its name.
+
+**Every projection carries its entity's version** -- the log position of the latest entry about it that the read context may see -- so a client can send it back as an expected version when writing.
 
 ## Projections
 
@@ -80,10 +82,11 @@ Values:
 - `ownerUserId` -- references an application-owned User
 - `name`
 - `lifecycleStatus`
-- `currentLocation` -- embedded location projection, undefined for drafts
+- `currentLocation` -- embedded location projection; undefined for drafts; undisclosed when the viewer cannot discover the location
 - `countsAgainstRosterLimit` -- derived from `lifecycleStatus`
 - `gameSystem`
 - `gameData` -- folded from JSON Merge Patches ([ADR 006](../adr/006-kb-app-wire-contract.md)); the provenance of each value is the patch that last set it
+- `notes` -- the notes the viewer may see, in recorded order
 - `createdAt`
 - `retiredAt`
 
@@ -125,7 +128,7 @@ Values:
 
 - `id`
 - `regionId`
-- `hex` -- the hex the location sits on; the identifier's format is [ADR 005](../adr/005-map-data-ownership-and-location-taxonomy.md) Open Question 3
+- `hex` -- the hex the location sits on, as `{ column, row }` with `0,0` at the top left of the map; see [ADR 005](../adr/005-map-data-ownership-and-location-taxonomy.md) Amendments
 - `name`
 - `kind` -- `settlement` or `point-of-interest`
 - `scale` -- settlements only: `city-state`, `city`, `town`, or `village`
@@ -160,7 +163,7 @@ The report is the source document from which rumors are extracted. It is never r
 
 1. **Attribute lists above are inherited as drafts.** They were written as "possible attributes" before the ownership split and have not been re-validated against the KB's fact-type model. Expect them to change as fact types are registered.
 
-2. **The redacted-detail projection shape is described but not designed.** The three-state value described under Projection Conventions needs a concrete type in `packages/contract` before the first viewer-differentiated projection is built.
+2. **The redacted-detail projection shape** is specified in [`doc/kb/SPECS.md`](../kb/SPECS.md), Projected values, and moves to `packages/contract` when that package is scaffolded (#7).
 
 ## Resolved
 
