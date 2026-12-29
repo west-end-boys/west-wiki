@@ -44,7 +44,7 @@ const TORDEK = {
   version: 2,
   name: "Tordek",
   lifecycleStatus: "ACTIVE",
-  currentLocation: MARINS_HOLD,
+  currentLocation: { disclosed: true, entity: MARINS_HOLD },
   countsAgainstRosterLimit: true,
   campaignId: "western-reaches",
   ownerUserId: "player-1",
@@ -93,7 +93,17 @@ function defaultRoutes(): Record<string, Route> {
     "POST /api/characters/mira/activate": (init) => {
       const { startingLocationId } = JSON.parse(String(init?.body)) as { startingLocationId: string };
       const location = [MARINS_HOLD, REME].find((l) => l.id === startingLocationId);
-      return { status: 200, body: { character: { ...MIRA, version: 2, lifecycleStatus: "ACTIVE", currentLocation: location } } };
+      return {
+        status: 200,
+        body: {
+          character: {
+            ...MIRA,
+            version: 2,
+            lifecycleStatus: "ACTIVE",
+            currentLocation: location ? { disclosed: true, entity: location } : undefined,
+          },
+        },
+      };
     },
   };
 }
@@ -1402,5 +1412,47 @@ describe("the downtime activities section", () => {
 
     const edit = calls.find((c) => c.key === "POST /api/campaign/edit");
     expect(edit?.body).toEqual({ characterRules: { maxRosterSize: 5 } });
+  });
+});
+
+describe("where a character is, on the dashboard", () => {
+  const cardText = (id: string) =>
+    query(`[data-character-id="${id}"]`).textContent?.replace(/\s+/g, " ").trim() ?? "";
+
+  async function dashboardWith(currentLocation: unknown) {
+    routes["GET /api/characters"] = () => ({
+      status: 200,
+      body: [{ ...TORDEK, currentLocation }],
+    });
+    await loadApp({ loggedIn: true });
+  }
+
+  it("names the place when the viewer may be told", async () => {
+    await dashboardWith({ disclosed: true, entity: MARINS_HOLD });
+
+    expect(cardText("tordek")).toContain("Marin's Hold");
+  });
+
+  it("says the character is somewhere, not nowhere, when it may not", async () => {
+    // ADR 006 Amendments: a viewer may learn that a character is somewhere
+    // without learning where. "Not yet in the campaign" would be a lie.
+    await dashboardWith({ disclosed: false });
+
+    const text = cardText("tordek");
+    expect(text).toMatch(/somewhere/i);
+    expect(text).not.toMatch(/not yet in the campaign/i);
+  });
+
+  it("still says a character with no location is not in the campaign", async () => {
+    await dashboardWith(undefined);
+
+    expect(cardText("tordek")).toContain("Not yet in the campaign");
+  });
+
+  it("leaks no place name when the location is undisclosed", async () => {
+    await dashboardWith({ disclosed: false });
+
+    expect(document.body.innerHTML).not.toContain("Marin's Hold");
+    expect(document.body.innerHTML).not.toContain("marins-hold");
   });
 });

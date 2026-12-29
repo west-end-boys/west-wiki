@@ -1,3 +1,4 @@
+import type { Reference } from "@west-wiki/contract";
 import { describe, expect, it } from "vitest";
 
 import { DEFAULT_DOWNTIME_TYPES } from "../index.js";
@@ -78,11 +79,19 @@ function character(
     gameSystem: "shadowdark",
     gameData: validShadowdarkGameData,
     lifecycleStatus,
-    currentLocation: lifecycleStatus === "DRAFT" ? undefined : marinsHold,
+    currentLocation:
+      lifecycleStatus === "DRAFT"
+        ? undefined
+        : { disclosed: true as const, entity: marinsHold },
     countsAgainstRosterLimit:
       lifecycleStatus === "ACTIVE" || lifecycleStatus === "MISSING",
     createdAt: "2026-08-24T00:00:00Z",
   };
+}
+
+/** Where the character is, when the viewer may be told. */
+function placeOf(character: { currentLocation?: Reference<LocationSummary> } | null | undefined) {
+  return character?.currentLocation?.disclosed === true ? character.currentLocation.entity : undefined;
 }
 
 describe("CharacterService", () => {
@@ -101,7 +110,7 @@ describe("CharacterService", () => {
     );
 
     expect(result.character.lifecycleStatus).toBe("ACTIVE");
-    expect(result.character.currentLocation?.id).toBe(marinsHold.id);
+    expect(placeOf(result.character)?.id).toBe(marinsHold.id);
     expect(result.character.countsAgainstRosterLimit).toBe(true);
     expect(result.eventIds).toHaveLength(1);
     expect(kb.activationWrites).toEqual([
@@ -563,7 +572,7 @@ describe("CharacterService.overrideCharacterLifecycle", () => {
 
     expect(result.character.lifecycleStatus).toBe("MISSING");
     expect(result.character.countsAgainstRosterLimit).toBe(true);
-    expect(result.character.currentLocation?.id).toBe(marinsHold.id);
+    expect(placeOf(result.character)?.id).toBe(marinsHold.id);
     expect(kb.lifecycleOverrideWrites).toHaveLength(1);
     expect(kb.lifecycleOverrideWrites[0]).toMatchObject({
       characterId: "tordek",
@@ -591,7 +600,7 @@ describe("CharacterService.overrideCharacterLifecycle", () => {
 
     expect(result.character.lifecycleStatus).toBe("DEAD");
     expect(result.character.countsAgainstRosterLimit).toBe(false);
-    expect(result.character.currentLocation?.id).toBe(marinsHold.id);
+    expect(placeOf(result.character)?.id).toBe(marinsHold.id);
   });
 
   it("archives a historical character", async () => {
@@ -672,7 +681,7 @@ describe("CharacterService.retireCharacter", () => {
     );
 
     expect(result.character.lifecycleStatus).toBe("RETIRED");
-    expect(result.character.currentLocation?.id).toBe(marinsHold.id);
+    expect(placeOf(result.character)?.id).toBe(marinsHold.id);
     expect(result.character.countsAgainstRosterLimit).toBe(false);
     expect(result.eventIds).toHaveLength(1);
     expect(kb.retirementWrites).toEqual([
@@ -705,7 +714,7 @@ describe("CharacterService.retireCharacter", () => {
     );
 
     expect(result.character.lifecycleStatus).toBe("RETIRED");
-    expect(result.character.currentLocation?.id).toBe(hermitsRest.id);
+    expect(placeOf(result.character)?.id).toBe(hermitsRest.id);
   });
 
   it("retires an eligible missing character", async () => {

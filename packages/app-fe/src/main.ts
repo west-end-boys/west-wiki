@@ -196,6 +196,24 @@ async function loadDashboard(sessionId: string): Promise<void> {
   }
 }
 
+/**
+ * Where a character is, in words.
+ *
+ * Three states, not two. Nowhere is a draft who has not entered play.
+ * Somewhere undisclosed is a character standing in a place this viewer may not
+ * see - saying "not yet in the campaign" there would be a lie, and naming the
+ * place would defeat the point (ADR 006 Amendments, #169).
+ */
+function whereabouts(current: CharacterSummary["currentLocation"]): string {
+  if (current === undefined) return "Not yet in the campaign";
+  return current.disclosed ? current.entity.name : "Somewhere unknown to you";
+}
+
+/** The place's name, only when the viewer may be told it. */
+function placeName(current: CharacterSummary["currentLocation"]): string | undefined {
+  return current?.disclosed === true ? current.entity.name : undefined;
+}
+
 function renderDashboard(
   sessionId: string,
   campaign: CampaignView,
@@ -207,7 +225,7 @@ function renderDashboard(
       ? `<p class="empty-state">You do not have any characters yet.</p>`
       : characters
           .map((character) => {
-            const location = character.currentLocation?.name ?? "Not yet in the campaign";
+            const location = whereabouts(character.currentLocation);
             return `
               <button
                 class="character-card"
@@ -1414,7 +1432,7 @@ async function handleActivate(
   submit?.setAttribute("disabled", "true");
   try {
     const result = await api.activateCharacter(sessionId, characterId, select.value);
-    const where = result.character.currentLocation?.name ?? "the campaign";
+    const where = placeName(result.character.currentLocation) ?? "the campaign";
     renderCharacterEditor(
       sessionId,
       result.character,

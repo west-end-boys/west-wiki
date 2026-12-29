@@ -111,6 +111,10 @@ const gm: ActorContext = { userId: "gm-1", viewerRole: "GM" };
 const admin: ActorContext = { userId: "admin-1", viewerRole: "ADMINISTRATOR" };
 const ids = (locations: LocationSummary[]) => locations.map((location) => location.id);
 
+/** The location when the viewer may see it, for tests that assert its fields. */
+const disclosedLocation = (character: CharacterDetail | null | undefined) =>
+  character?.currentLocation?.disclosed === true ? character.currentLocation.entity : undefined;
+
 /**
  * Declare the stand-in KnowledgeBaseGateway contract tests.
  *
@@ -174,8 +178,8 @@ export function describeKnowledgeBaseGatewayContract(
         actor,
       );
 
-      expect(result.character.currentLocation).toEqual(marinsHold);
-      expect((await kb.getCharacter("tordek", actor))?.currentLocation?.regionId).toBe("gloaming");
+      expect(result.character.currentLocation).toEqual({ disclosed: true, entity: marinsHold });
+      expect(disclosedLocation(await kb.getCharacter("tordek", actor))?.regionId).toBe("gloaming");
     });
 
     // Reads resolve on two independent axes (ADR 004): discoverability decides
@@ -283,7 +287,7 @@ export function describeKnowledgeBaseGatewayContract(
         const seen = await kb.getCharacter("tordek", otherPlayer);
 
         expect(seen?.gameData).toEqual({});
-        expect(seen?.currentLocation).toEqual(marinsHold);
+        expect(seen?.currentLocation).toEqual({ disclosed: true, entity: marinsHold });
       });
 
       it("returns null for a character that does not exist", async () => {
@@ -322,6 +326,62 @@ export function describeKnowledgeBaseGatewayContract(
     // Written from doc/contract/KB-API.md's gateway-to-batch table and the
     // interface types, not from either implementation, so that neither one's
     // current behaviour is mistaken for the specification.
+    describe("a location the viewer may not see", () => {
+      /** Tordek, activated, then travelled to a GM-only ruin. */
+      async function atTheRuins(kb: KnowledgeBaseGateway) {
+        await kb.recordCharacterActivated(
+          { characterId: "tordek", startingLocationId: "marins-hold" },
+          actor,
+        );
+        await kb.recordCharacterTraveled(
+          { characterId: "tordek", destinationLocationId: "myre-castle-ruins" },
+          actor,
+        );
+      }
+
+      it("tells a GM where the character is", async () => {
+        const kb = await gatewayFrom(SEED);
+        await atTheRuins(kb);
+
+        const character = await kb.getCharacter("tordek", gm);
+
+        expect(character?.currentLocation).toEqual({
+          disclosed: true,
+          entity: expect.objectContaining({ id: "myre-castle-ruins" }),
+        });
+      });
+
+      it("tells another player that the character is somewhere, but not where", async () => {
+        // ADR 006 Amendments, 2026-12-28: a viewer may learn that a character
+        // is somewhere without learning where. Absent would be a lie - it
+        // would say the character is nowhere at all.
+        const kb = await gatewayFrom(SEED);
+        await atTheRuins(kb);
+
+        const character = await kb.getCharacter("tordek", otherPlayer);
+
+        expect(character?.currentLocation).toEqual({ disclosed: false });
+      });
+
+      it("leaks nothing about the place it will not name", async () => {
+        const kb = await gatewayFrom(SEED);
+        await atTheRuins(kb);
+
+        const character = await kb.getCharacter("tordek", otherPlayer);
+
+        expect(JSON.stringify(character)).not.toContain("myre-castle-ruins");
+        expect(JSON.stringify(character)).not.toContain("Myre Castle Ruins");
+        expect(JSON.stringify(character)).not.toContain("gloaming");
+      });
+
+      it("says nothing at all about a character who has no location", async () => {
+        // A draft is nowhere, which is different from being somewhere unseen.
+        const kb = await gatewayFrom(SEED);
+
+        expect((await kb.getCharacter("tordek", actor))?.currentLocation).toBeUndefined();
+      });
+    });
+
     describe("character writes", () => {
       const activate = async (kb: KnowledgeBaseGateway) =>
         kb.recordCharacterActivated(
@@ -542,8 +602,8 @@ export function describeKnowledgeBaseGatewayContract(
           actor,
         );
 
-        expect(character.currentLocation?.id).toBe("swamp-siren");
-        expect(character.currentLocation?.regionId).toBe("myre");
+        expect(disclosedLocation(character)?.id).toBe("swamp-siren");
+        expect(disclosedLocation(character)?.regionId).toBe("myre");
       });
 
       it("leaves everything but the location alone when a character travels", async () => {

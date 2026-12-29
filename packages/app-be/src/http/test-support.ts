@@ -91,7 +91,8 @@ export function character(
     gameSystem: "shadowdark",
     gameData: validShadowdarkGameData,
     lifecycleStatus,
-    currentLocation: lifecycleStatus === "DRAFT" ? undefined : marinsHold,
+    currentLocation:
+      lifecycleStatus === "DRAFT" ? undefined : { disclosed: true, entity: marinsHold },
     countsAgainstRosterLimit:
       lifecycleStatus === "ACTIVE" || lifecycleStatus === "MISSING",
     createdAt: "2026-08-24T00:00:00Z",

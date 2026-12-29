@@ -130,7 +130,11 @@ export interface CharacterSummary {
   version: number;
   name: string;
   lifecycleStatus: CharacterLifecycleStatus;
-  currentLocation?: LocationSummary;
+  /**
+   * Absent when the character is nowhere. `{ disclosed: false }` when they are
+   * somewhere the viewer may not see, which is a different thing.
+   */
+  currentLocation?: { disclosed: true; entity: LocationSummary } | { disclosed: false };
   countsAgainstRosterLimit: boolean;
 }
 
