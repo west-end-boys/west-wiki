@@ -10,8 +10,8 @@ import type {
   VisibilityLevel,
 } from "@west-wiki/contract";
 
-import type { EventLog, StoredEntry } from "../log/event-log.js";
-import { findFold } from "../registry/registry.js";
+import { type EventLog, factsInForce, type StoredEntry } from "../log/event-log.js";
+import { definitionOf } from "../registry/registry.js";
 import { canDiscover, canSee, discoverabilityOf, ownerOf } from "../visibility/visibility.js";
 
 type Effect<T extends FactType> = FactPayloads[T]["effect"];
@@ -60,13 +60,8 @@ export class EntityView {
 
   /** The facts of a type that make up its current value: one, unless they accumulate. */
   facts<T extends FactType>(factType: T): ViewedFact<T>[] {
-    const current = this.visible.filter(
-      (entry) =>
-        entry.kind === "FactAsserted" &&
-        entry.factType === factType &&
-        entry.supersededBy === null,
-    );
-    const inForce = findFold(factType) === "replace" ? current.slice(-1) : current;
+    const current = factsInForce(this.visible).filter((fact) => fact.factType === factType);
+    const inForce = definitionOf(factType).fold === "replace" ? current.slice(-1) : current;
     return inForce.map((entry) => ({
       effect: entry.effect as Effect<T>,
       recordedAt: entry.recordedAt,

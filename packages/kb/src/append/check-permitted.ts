@@ -1,8 +1,9 @@
 /** Who may write what, and at which visibility. */
 import type { Actor, EntityType, Source, SourceType } from "@west-wiki/contract";
 
+import type { AnyFactTypeDefinition } from "../registry/fact-type.js";
 import { isAtLeast, isWider } from "../visibility/visibility.js";
-import type { BatchEntity } from "./batch-entities.js";
+import { type BatchEntity, widestInForce } from "./batch-entities.js";
 import { reject } from "./batch-rejected-error.js";
 import type { ParsedBatch, ParsedFact } from "./parse-batch.js";
 
@@ -40,7 +41,7 @@ export function checkMayCreate(source: Source, type: EntityType, entryIndex: num
 
 export function checkAuthority(
   { actor, source }: ParsedBatch,
-  { definition }: ParsedFact,
+  definition: AnyFactTypeDefinition,
   subject: BatchEntity,
   entryIndex: number,
 ): void {
@@ -64,7 +65,7 @@ export function checkVisibility(fact: ParsedFact, subject: BatchEntity, entryInd
     const message = `${definition.factType} cannot be restricted; hide the entity instead`;
     reject("INVALID_ENTRY", message, entryIndex);
   }
-  const widest = subject.widest.get(definition.factType);
+  const widest = widestInForce(subject, definition.factType);
   if (definition.fold === "append" || widest === undefined) return;
   // Otherwise whoever could see the old value would go on seeing it as current.
   if (isWider(widest, effectVisibility, subject.owner)) {

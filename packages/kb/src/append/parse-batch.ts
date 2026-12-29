@@ -4,6 +4,7 @@ import {
   ENTITY_TYPES,
   type EntityId,
   type EntityType,
+  type EntryId,
   type Source,
   type SourceType,
   type Subject,
@@ -46,7 +47,14 @@ export interface ParsedFact {
   llmInvolved: boolean;
 }
 
-export type ParsedEntry = ParsedCreation | ParsedFact;
+export interface ParsedRetraction {
+  kind: "FactRetracted";
+  subject: Subject;
+  /** At least one. */
+  supersedes: EntryId[];
+}
+
+export type ParsedEntry = ParsedCreation | ParsedFact | ParsedRetraction;
 
 export interface ParsedBatch {
   actor: Actor;
@@ -122,7 +130,23 @@ function parseEntry(input: unknown): ParsedEntry {
   const kind = parseOneOf(parseObject(input, "entry").kind, "entry kind", ENTRY_KINDS);
   if (kind === "EntityCreated") return parseCreation(input);
   if (kind === "FactAsserted") return parseFact(input);
-  throw new InvalidFactError("FactRetracted cannot be recorded yet (#154)");
+  return parseRetraction(input);
+}
+
+function parseRetraction(input: unknown): ParsedRetraction {
+  const { subject, supersedes } = parseFields(input, "retraction", [
+    "kind",
+    "subject",
+    "supersedes",
+  ]);
+  if (!Array.isArray(supersedes) || supersedes.length === 0) {
+    throw new InvalidFactError("supersedes must be a list with at least one entry id");
+  }
+  return {
+    kind: "FactRetracted",
+    subject: parseSubject(subject),
+    supersedes: supersedes.map((id: unknown) => parseText(id, "supersedes")),
+  };
 }
 
 const CREATION_FIELDS = ["kind", "localRef", "entityType", "discoverability"];

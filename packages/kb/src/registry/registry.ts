@@ -27,7 +27,7 @@ export function findFactType(factType: string, version: number): AnyFactTypeDefi
   return definition;
 }
 
-/** How a fact type's entries combine into its current value. */
-export function findFold(factType: FactType): AnyFactTypeDefinition["fold"] {
-  return DEFINITIONS[factType].fold;
+/** The definition behind a fact already recorded, whose type is therefore known. */
+export function definitionOf(factType: FactType): AnyFactTypeDefinition {
+  return DEFINITIONS[factType];
 }

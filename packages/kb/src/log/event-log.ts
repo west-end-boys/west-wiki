@@ -87,3 +87,12 @@ export interface LogTransaction {
   /** Keep the result a repeat of this batch will be given. Once per batch. */
   saveResult(idempotencyKey: string, result: AppendBatchResult): Promise<void>;
 }
+
+export type StoredFact = Extract<StoredEntry, { kind: "FactAsserted" }>;
+
+/** The assertions among these entries that nothing has superseded. */
+export function factsInForce(entries: readonly StoredEntry[]): StoredFact[] {
+  return entries.filter(
+    (entry): entry is StoredFact => entry.kind === "FactAsserted" && entry.supersededBy === null,
+  );
+}

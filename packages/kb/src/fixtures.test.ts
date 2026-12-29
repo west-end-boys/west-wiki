@@ -18,7 +18,6 @@ import { openSqliteEventLog } from "./log/sqlite-event-log.js";
 import { listCharactersOwnedBy, readCharacter } from "./projection/character.js";
 
 const NOT_YET: Record<string, string> = {
-  "a rename, retracted": "#154",
   "a draft, then activated": "#155",
   "a character at a GM-only location": "#155",
   "regions, and locations naming them": "#155",

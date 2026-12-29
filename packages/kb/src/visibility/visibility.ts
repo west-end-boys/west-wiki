@@ -8,7 +8,7 @@ import {
   type VisibilityLevel,
 } from "@west-wiki/contract";
 
-import type { StoredEntry } from "../log/event-log.js";
+import { factsInForce, type StoredEntry } from "../log/event-log.js";
 
 /**
  * Whether an entity at this level can be discovered. OWNER means the owner
@@ -67,13 +67,8 @@ export function ownerOf(entries: readonly StoredEntry[]): UserId | undefined {
  * one viewer may see: this decides whether they may see any.
  */
 export function discoverabilityOf(entries: readonly StoredEntry[]): VisibilityLevel {
-  const latest = entries
-    .filter(
-      (entry) =>
-        entry.kind === "FactAsserted" &&
-        entry.factType === "entity.discoverability" &&
-        entry.supersededBy === null,
-    )
+  const latest = factsInForce(entries)
+    .filter(({ factType }) => factType === "entity.discoverability")
     .at(-1);
   if (latest !== undefined) return latest.effect.level as VisibilityLevel;
   const creation = entries.find((entry) => entry.kind === "EntityCreated");

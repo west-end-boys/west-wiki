@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import type {
   EntityId,
   EntityType,
+  EntryId,
   FactType,
   ReadContext,
   Subject,
@@ -10,7 +11,7 @@ import type {
   VisibilityLevel,
 } from "@west-wiki/contract";
 
-import type { LogTransaction, StoredEntry } from "../log/event-log.js";
+import { factsInForce, type LogTransaction, type StoredEntry } from "../log/event-log.js";
 import { FACT_TYPES } from "../registry/registry.js";
 import {
   canDiscover,
@@ -22,19 +23,41 @@ import {
 import { BatchRejectedError, reject } from "./batch-rejected-error.js";
 import type { ParsedCreation } from "./parse-batch.js";
 
+interface CurrentFact {
+  entryId: EntryId;
+  factType: FactType;
+  effectVisibility: VisibilityLevel;
+}
+
 /** What the checks on a batch need to know about an entity it names. */
 export interface BatchEntity {
   id: EntityId;
   type: EntityType;
   owner: UserId | undefined;
-  /** The widest effect visibility in force for each fact type it has. */
-  widest: Map<FactType, VisibilityLevel>;
+  /** Its recorded entries that the actor may see. */
+  visible: ReadonlyMap<EntryId, StoredEntry>;
+  /** The facts in force, counting what earlier entries in the batch have changed. */
+  current: CurrentFact[];
   /** Decided when the batch arrived; an entity the batch creates is known to it. */
   discoverable: boolean;
   /** The latest entry about it that the actor may see: 0 until there is one. */
   version: number;
   /** Which entry created it, if this batch did. */
   createdAt?: number;
+}
+
+/** The widest effect visibility among the facts of a type in force, if there are any. */
+export function widestInForce(
+  { current, owner }: BatchEntity,
+  factType: FactType,
+): VisibilityLevel | undefined {
+  return current
+    .filter((fact) => fact.factType === factType)
+    .map((fact) => fact.effectVisibility)
+    .reduce<VisibilityLevel | undefined>(
+      (widest, level) => (widest === undefined || isWider(level, widest, owner) ? level : widest),
+      undefined,
+    );
 }
 
 /**
@@ -69,7 +92,8 @@ export class BatchEntities {
       id,
       type,
       owner: entry.effect.ownerUserId as UserId | undefined,
-      widest: new Map(),
+      visible: new Map(),
+      current: [],
       discoverable: true,
       version: 0,
       createdAt: entryIndex,
@@ -98,20 +122,13 @@ export class BatchEntities {
     return loaded;
   }
 
-  /** Take account of a fact this batch is about to record. */
-  noteFact(entity: BatchEntity, factType: FactType, visibility: VisibilityLevel): void {
-    const widest = entity.widest.get(factType);
-    if (widest === undefined || isWider(visibility, widest, entity.owner)) {
-      entity.widest.set(factType, visibility);
-    }
-  }
-
   /** Refuse the batch if an entity it creates lacks a fact every such entity must have. */
   checkRequiredFacts(): void {
-    for (const { id, type, createdAt, widest } of this.known.values()) {
+    for (const { id, type, createdAt, current } of this.known.values()) {
       if (createdAt === undefined) continue;
       const missing = FACT_TYPES.find(
-        ({ factType, required, subject }) => required && subject === type && !widest.has(factType),
+        ({ factType, required, subject }) =>
+          required && subject === type && !current.some((fact) => fact.factType === factType),
       );
       if (missing !== undefined) {
         reject("INVALID_ENTRY", `${id} is created without a ${missing.factType}`, createdAt);
@@ -138,17 +155,12 @@ export class BatchEntities {
     for (const entry of stored) {
       const entity = this.known.get(entry.entityId);
       if (entity === undefined) continue;
-      this.advance(entity, [entry]);
+      if (canSee(this.viewer, entry.effectVisibility, entity.owner)) {
+        entity.version = entry.position;
+      }
       versions[entity.id] = entity.version;
     }
     return versions;
-  }
-
-  /** Move an entity's version on to the last of these entries the actor may see. */
-  private advance(entity: BatchEntity, entries: readonly StoredEntry[]): void {
-    for (const { effectVisibility, position } of entries) {
-      if (canSee(this.viewer, effectVisibility, entity.owner)) entity.version = position;
-    }
   }
 
   private async load(id: EntityId): Promise<BatchEntity | undefined> {
@@ -156,19 +168,15 @@ export class BatchEntities {
     const [first] = entries;
     if (first === undefined) return undefined;
     const owner = ownerOf(entries);
-    const entity: BatchEntity = {
+    const visible = entries.filter((entry) => canSee(this.viewer, entry.effectVisibility, owner));
+    return {
       id,
       type: first.entityType,
       owner,
-      widest: new Map(),
+      visible: new Map(visible.map((entry) => [entry.entryId, entry])),
+      current: factsInForce(entries),
       discoverable: canDiscover(this.viewer, discoverabilityOf(entries), owner),
-      version: 0,
+      version: visible.at(-1)?.position ?? 0,
     };
-    this.advance(entity, entries);
-    for (const entry of entries) {
-      if (entry.kind !== "FactAsserted" || entry.supersededBy !== null) continue;
-      this.noteFact(entity, entry.factType, entry.effectVisibility);
-    }
-    return entity;
   }
 }

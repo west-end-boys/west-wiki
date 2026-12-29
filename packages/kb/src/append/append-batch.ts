@@ -13,7 +13,14 @@ import {
   checkVisibility,
 } from "./check-permitted.js";
 import { hashRequest } from "./hash-request.js";
-import { type ParsedBatch, type ParsedCreation, type ParsedFact, parseBatch } from "./parse-batch.js";
+import {
+  type ParsedBatch,
+  type ParsedCreation,
+  type ParsedEntry,
+  type ParsedFact,
+  parseBatch,
+} from "./parse-batch.js";
+import { resolveRetraction } from "./resolve-retraction.js";
 
 export interface AppendOutcome {
   /** The batch had been recorded before, and this is the result it got then. */
@@ -63,14 +70,26 @@ function repeat(previous: StoredBatch, requestHash: string): AppendOutcome {
 async function resolveEntries(batch: ParsedBatch, entities: BatchEntities): Promise<NewEntry[]> {
   const entries: NewEntry[] = [];
   for (const [index, entry] of batch.entries.entries()) {
-    entries.push(
-      entry.kind === "EntityCreated"
-        ? await resolveCreation(batch, entry, entities, index)
-        : await resolveFact(batch, entry, entities, index),
-    );
+    entries.push(await resolveEntry(batch, entry, entities, index));
   }
   entities.checkRequiredFacts();
   return entries;
+}
+
+async function resolveEntry(
+  batch: ParsedBatch,
+  entry: ParsedEntry,
+  entities: BatchEntities,
+  index: number,
+): Promise<NewEntry> {
+  switch (entry.kind) {
+    case "EntityCreated":
+      return resolveCreation(batch, entry, entities, index);
+    case "FactAsserted":
+      return resolveFact(batch, entry, entities, index);
+    case "FactRetracted":
+      return { entryId: newEntryId(), ...(await resolveRetraction(batch, entry, entities, index)) };
+  }
 }
 
 async function resolveCreation(
@@ -105,20 +124,22 @@ async function resolveFact(
     const message = `${definition.factType} is about a ${definition.subject}, not a ${subject.type}`;
     reject("INVALID_ENTRY", message, index);
   }
-  checkAuthority(batch, entry, subject, index);
+  checkAuthority(batch, definition, subject, index);
   await checkReferences(entry, entities, index);
   checkVisibility(entry, subject, index);
-  entities.noteFact(subject, definition.factType, entry.effectVisibility);
+  const entryId = newEntryId();
+  const { effectVisibility } = entry;
+  subject.current.push({ entryId, factType: definition.factType, effectVisibility });
   return {
     kind: "FactAsserted",
-    entryId: newEntryId(),
+    entryId,
     entityId: subject.id,
     entityType: subject.type,
     factType: definition.factType,
     factTypeVersion: definition.version,
     effect: entry.effect,
     ...(entry.detail !== undefined && { detail: entry.detail }),
-    effectVisibility: entry.effectVisibility,
+    effectVisibility,
     detailVisibility: entry.detailVisibility,
     veracity: "CANON",
     llmInvolved: entry.llmInvolved,
