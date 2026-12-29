@@ -1,27 +1,7 @@
 import { describe, expect, it } from "vitest";
 import request from "supertest";
 
-import { InMemoryEmailGateway } from "../../email/in-memory-email-gateway.js";
-import { InMemoryKnowledgeBaseGateway } from "../../kb/in-memory-knowledge-base-gateway.js";
-import { InMemoryCampaignStore } from "../../store/in-memory-campaign-store.js";
-import { InMemoryCharacterCommitmentStore } from "../../store/in-memory-character-commitment-store.js";
-import { createServer } from "../create-server.js";
-import { InMemorySessionStore } from "../in-memory-session-store.js";
-import { campaign, loginAs, testClock } from "../test-support.js";
-
-function setUp() {
-  const campaignStore = new InMemoryCampaignStore({ campaign });
-  const sessionStore = new InMemorySessionStore();
-  const app = createServer({
-    kb: new InMemoryKnowledgeBaseGateway({ campaign }),
-    campaignStore,
-    emailGateway: new InMemoryEmailGateway(),
-    sessionStore,
-    commitmentStore: new InMemoryCharacterCommitmentStore(),
-    clock: testClock,
-  });
-  return { app, campaignStore, sessionStore };
-}
+import { campaign, routeTest } from "../test-support.js";
 
 describe("GET /items", () => {
   it("serves the catalog to an anonymous viewer", async () => {
@@ -29,7 +9,7 @@ describe("GET /items", () => {
     // it needs no session. This is the first route in the application to
     // answer an unauthenticated request at all - every other one is behind
     // the auth middleware, which 401s without a valid session.
-    const { app } = setUp();
+    const { app } = await routeTest();
 
     const response = await request(app).get("/items");
 
@@ -39,13 +19,7 @@ describe("GET /items", () => {
   });
 
   it("serves the same catalog to a member", async () => {
-    const { app, campaignStore, sessionStore } = setUp();
-    const { authHeader } = await loginAs(
-      campaignStore,
-      sessionStore,
-      "player@example.com",
-      "PLAYER",
-    );
+    const { app, authHeader } = await routeTest();
 
     const anonymous = await request(app).get("/items");
     const member = await request(app).get("/items").set("Authorization", authHeader);
@@ -55,7 +29,7 @@ describe("GET /items", () => {
   });
 
   it("serves entries the sheet can count slots with", async () => {
-    const { app } = setUp();
+    const { app } = await routeTest();
 
     const response = await request(app).get("/items");
     const chainmail = response.body.items.find(
@@ -66,7 +40,7 @@ describe("GET /items", () => {
   });
 
   it("serves the catalog of the campaign's game system", async () => {
-    const { app } = setUp();
+    const { app } = await routeTest();
 
     const response = await request(app).get("/items");
 
@@ -74,7 +48,7 @@ describe("GET /items", () => {
   });
 
   it("does not accept writes", async () => {
-    const { app } = setUp();
+    const { app } = await routeTest();
 
     const response = await request(app).post("/items").send({ id: "sword-of-plot" });
 

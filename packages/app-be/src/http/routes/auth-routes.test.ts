@@ -8,7 +8,7 @@ import { InMemoryCampaignStore } from "../../store/in-memory-campaign-store.js";
 import { InMemoryCharacterCommitmentStore } from "../../store/in-memory-character-commitment-store.js";
 import { createServer } from "../create-server.js";
 import { InMemorySessionStore } from "../in-memory-session-store.js";
-import { campaign, loginAs, marinsHold, testClock } from "../test-support.js";
+import { campaign, marinsHold, routeTest, testClock } from "../test-support.js";
 
 describe("sessions and accounts", () => {
   it("rejects requests with no session", async () => {
@@ -96,23 +96,10 @@ describe("sessions and accounts", () => {
   });
 
   it("creates an account when called by an Administrator", async () => {
-    const campaignStore = new InMemoryCampaignStore({ campaign });
-    const sessionStore = new InMemorySessionStore();
-    const { authHeader } = await loginAs(
-      campaignStore,
-      sessionStore,
-      "admin@example.com",
-      "ADMINISTRATOR",
-    );
-    const kb = new InMemoryKnowledgeBaseGateway({ campaign });
-    const app = createServer({
-      kb,
-      campaignStore,
-      emailGateway: new InMemoryEmailGateway(),
-      sessionStore,
-      commitmentStore: new InMemoryCharacterCommitmentStore(),
-      clock: testClock,
+    const { app, members } = await routeTest({
+      members: { admin: "ADMINISTRATOR" } as const,
     });
+    const { authHeader } = members.admin;
 
     const response = await request(app)
       .post("/accounts")
@@ -125,23 +112,10 @@ describe("sessions and accounts", () => {
   });
 
   it("rejects account creation by a GM via the shared role guard", async () => {
-    const campaignStore = new InMemoryCampaignStore({ campaign });
-    const sessionStore = new InMemorySessionStore();
-    const { authHeader } = await loginAs(
-      campaignStore,
-      sessionStore,
-      "gm@example.com",
-      "GM",
-    );
-    const kb = new InMemoryKnowledgeBaseGateway({ campaign });
-    const app = createServer({
-      kb,
-      campaignStore,
-      emailGateway: new InMemoryEmailGateway(),
-      sessionStore,
-      commitmentStore: new InMemoryCharacterCommitmentStore(),
-      clock: testClock,
+    const { app, members } = await routeTest({
+      members: { gm: "GM" } as const,
     });
+    const { authHeader } = members.gm;
 
     const response = await request(app)
       .post("/accounts")
@@ -157,23 +131,10 @@ describe("sessions and accounts", () => {
   });
 
   it("rejects account creation by a non-Administrator over HTTP", async () => {
-    const campaignStore = new InMemoryCampaignStore({ campaign });
-    const sessionStore = new InMemorySessionStore();
-    const { authHeader } = await loginAs(
-      campaignStore,
-      sessionStore,
-      "player@example.com",
-      "PLAYER",
-    );
-    const kb = new InMemoryKnowledgeBaseGateway({ campaign });
-    const app = createServer({
-      kb,
-      campaignStore,
-      emailGateway: new InMemoryEmailGateway(),
-      sessionStore,
-      commitmentStore: new InMemoryCharacterCommitmentStore(),
-      clock: testClock,
+    const { app, members } = await routeTest({
+      members: { player: "PLAYER" } as const,
     });
+    const { authHeader } = members.player;
 
     const response = await request(app)
       .post("/accounts")
