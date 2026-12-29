@@ -6,6 +6,7 @@ import type {
   CampaignId,
   CampaignMembership,
   CampaignView,
+  DowntimeType,
   LocationId,
   MembershipRole,
   MembershipStatus,
@@ -104,6 +105,7 @@ export class SqliteCampaignStore implements CampaignStore {
         throw new Error(`Unknown campaign ${campaign.id}`);
       }
       this.writeStartingLocations(campaign);
+      this.writeDowntimeTypes(campaign);
     });
     return structuredClone(campaign);
   }
@@ -206,7 +208,54 @@ export class SqliteCampaignStore implements CampaignStore {
           campaign.travelRules.durationDays,
         );
       this.writeStartingLocations(campaign);
+      this.writeDowntimeTypes(campaign);
     });
+  }
+
+  /** Replace the campaign's downtime types, keeping the configured order. */
+  private writeDowntimeTypes(campaign: CampaignView): void {
+    this.db.prepare("DELETE FROM campaign_downtime_types WHERE campaign_id = ?").run(campaign.id);
+    const addType = this.db.prepare(
+      `INSERT INTO campaign_downtime_types
+         (campaign_id, id, name, description, uses_allowance, withdrawn, fields_json, position)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    );
+    campaign.downtimeRules.types.forEach((type, position) =>
+      addType.run(
+        campaign.id,
+        type.id,
+        type.name,
+        type.description,
+        type.usesAllowance ? 1 : 0,
+        type.withdrawn ? 1 : 0,
+        JSON.stringify(type.fields),
+        position,
+      ),
+    );
+  }
+
+  private downtimeTypes(campaignId: CampaignId): DowntimeType[] {
+    const rows = this.db
+      .prepare(
+        `SELECT id, name, description, uses_allowance, withdrawn, fields_json
+         FROM campaign_downtime_types WHERE campaign_id = ? ORDER BY position`,
+      )
+      .all(campaignId) as unknown as Array<{
+      id: string;
+      name: string;
+      description: string;
+      uses_allowance: number;
+      withdrawn: number;
+      fields_json: string;
+    }>;
+    return rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      description: row.description,
+      usesAllowance: row.uses_allowance === 1,
+      withdrawn: row.withdrawn === 1,
+      fields: JSON.parse(row.fields_json) as DowntimeType["fields"],
+    }));
   }
 
   /** Replace the campaign's starting locations with its current list, keeping the order. */
@@ -256,6 +305,7 @@ export class SqliteCampaignStore implements CampaignStore {
       },
       downtimeRules: {
         maxActivitiesBetweenExpeditions: row.max_activities_between_expeditions,
+        types: this.downtimeTypes(row.id),
       },
       travelRules: { durationDays: row.travel_duration_days },
     };

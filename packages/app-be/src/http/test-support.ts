@@ -4,6 +4,7 @@
  */
 import type { Express } from "express";
 
+import { DEFAULT_DOWNTIME_TYPES } from "../index.js";
 import type {
   CampaignView,
   CharacterCommitment,
@@ -35,6 +36,7 @@ export const campaign: CampaignView = {
   },
   downtimeRules: {
     maxActivitiesBetweenExpeditions: 1,
+    types: [...DEFAULT_DOWNTIME_TYPES],
   },
   travelRules: { durationDays: 14 },
 };

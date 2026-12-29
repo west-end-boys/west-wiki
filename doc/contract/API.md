@@ -232,7 +232,14 @@ An Administrator changes campaign settings; anyone else gets `FORBIDDEN`. The bo
 
 The response is the updated Campaign. Editable: `name`; `characterRules.maxRosterSize` (a whole
 number, at least 1), `activationPolicy` and `startingLocationIds` (each known to the KB, none
-repeated); `downtimeRules.maxActivitiesBetweenExpeditions` (a whole number, at least 0). `id`,
+repeated); `downtimeRules.maxActivitiesBetweenExpeditions` (a whole number, at least 0) and
+`downtimeRules.types`.
+
+`downtimeRules.types` is sent **whole**, not merged: a list has no stable key to patch against, and
+withdrawing a type is an edit to the list rather than a deletion. Each entry needs an `id` and a
+`name`; `usesAllowance` defaults to true, `withdrawn` to false, and `fields` to none. `TRAVEL` and
+`EXPEDITION` are reserved ids and are refused, as are a repeated id and a field with no key
+([app ADR 007](../app-be/adr/007-downtime-types-as-campaign-configuration.md)). `id`,
 `gameSystem` and `timezone` are not editable: the campaign's day boundaries are measured in its
 timezone. A refused edit -- `DOMAIN_VALIDATION_FAILED`, naming the field, or
 `INVALID_STARTING_LOCATION` -- changes nothing. Lowering the roster limit deactivates no one; it

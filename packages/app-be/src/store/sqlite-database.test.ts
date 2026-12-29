@@ -78,6 +78,73 @@ describe("openAppDatabase", () => {
     }
   });
 
+  it("gives an existing campaign the downtime types the code used to hard-code", () => {
+    // Migration 6 turns the fixed list into configuration (app ADR 007). A
+    // campaign that already existed must keep offering the same five, or an
+    // upgrade silently takes activities away from a live campaign.
+    const dir = mkdtempSync(join(tmpdir(), "app-db-test-"));
+    const path = join(dir, "app.db");
+    try {
+      const old = new DatabaseSync(path);
+      old.exec(`
+        CREATE TABLE character_commitments (
+          id                 TEXT PRIMARY KEY,
+          character_id       TEXT NOT NULL,
+          type               TEXT NOT NULL,
+          start_date         TEXT NOT NULL,
+          end_date           TEXT NOT NULL,
+          effective_end_date TEXT,
+          status             TEXT NOT NULL,
+          location_id        TEXT,
+          description        TEXT,
+          source_type        TEXT,
+          source_id          TEXT,
+          activity_data      TEXT
+        );
+        CREATE TABLE campaigns (
+          id                                  TEXT PRIMARY KEY,
+          name                                TEXT NOT NULL,
+          game_system                         TEXT NOT NULL,
+          timezone                            TEXT NOT NULL,
+          max_roster_size                     INTEGER NOT NULL,
+          activation_policy                   TEXT NOT NULL,
+          max_activities_between_expeditions  INTEGER NOT NULL,
+          created_seq                         INTEGER NOT NULL
+        );
+        INSERT INTO campaigns VALUES
+          ('western-reaches', 'Western Reaches', 'shadowdark', 'America/Chicago', 3, 'AUTOMATIC', 1, 1);
+        PRAGMA user_version = 3;
+      `);
+      old.close();
+
+      const db = openAppDatabase(path);
+      const rows = db
+        .prepare(
+          "SELECT id, uses_allowance, fields_json FROM campaign_downtime_types WHERE campaign_id = ? ORDER BY position",
+        )
+        .all("western-reaches") as unknown as Array<{
+        id: string;
+        uses_allowance: number;
+        fields_json: string;
+      }>;
+
+      expect(rows.map((row) => row.id)).toEqual([
+        "CAROUSING",
+        "CRAFTING",
+        "TRAINING",
+        "RECOVERY",
+        "OTHER",
+      ]);
+      expect(rows.every((row) => row.uses_allowance === 1)).toBe(true);
+      expect(JSON.parse(rows[1]?.fields_json ?? "[]")).toEqual([
+        { key: "what", label: "What is being made", required: false },
+      ]);
+      db.close();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it("refuses a database written by a newer version of the app", () => {
     // An older checkout must not run against, or migrate, data a newer one wrote.
     const dir = mkdtempSync(join(tmpdir(), "app-db-test-"));

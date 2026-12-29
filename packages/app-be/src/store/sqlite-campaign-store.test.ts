@@ -1,3 +1,4 @@
+import { DEFAULT_DOWNTIME_TYPES } from "../index.js";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -35,7 +36,10 @@ describe("SqliteCampaignStore", () => {
       gameSystem: "shadowdark",
       timezone: "America/Chicago",
       characterRules: { maxRosterSize: 3, activationPolicy: "GM_APPROVAL", startingLocationIds: ["marins-hold"] },
-      downtimeRules: { maxActivitiesBetweenExpeditions: 2 },
+      downtimeRules: {
+    maxActivitiesBetweenExpeditions: 2,
+    types: [...DEFAULT_DOWNTIME_TYPES],
+  },
   travelRules: { durationDays: 14 },
     });
     const user = await store.createUser({ email: "gm@example.com", passwordHash: "hash" });
@@ -65,7 +69,10 @@ describe("SqliteCampaignStore", () => {
       gameSystem: "shadowdark",
       timezone: "America/Chicago",
       characterRules: { maxRosterSize: 3, activationPolicy: "AUTOMATIC" as const, startingLocationIds: ["marins-hold"] },
-      downtimeRules: { maxActivitiesBetweenExpeditions: 1 },
+      downtimeRules: {
+    maxActivitiesBetweenExpeditions: 1,
+    types: [...DEFAULT_DOWNTIME_TYPES],
+  },
   travelRules: { durationDays: 14 },
     };
 

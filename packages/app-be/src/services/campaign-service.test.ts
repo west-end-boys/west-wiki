@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { DEFAULT_DOWNTIME_TYPES } from "../index.js";
 import type { CampaignView, LocationSummary } from "../index.js";
 import { InMemoryKnowledgeBaseGateway } from "../kb/in-memory-knowledge-base-gateway.js";
 import type { ActorContext } from "../kb/knowledge-base-gateway.js";
@@ -16,7 +17,10 @@ const campaign: CampaignView = {
     activationPolicy: "AUTOMATIC",
     startingLocationIds: ["marins-hold"],
   },
-  downtimeRules: { maxActivitiesBetweenExpeditions: 1 },
+  downtimeRules: {
+    maxActivitiesBetweenExpeditions: 1,
+    types: [...DEFAULT_DOWNTIME_TYPES],
+  },
   travelRules: { durationDays: 14 },
 };
 
@@ -77,7 +81,10 @@ describe("CampaignService.editCampaign", () => {
     const expected: CampaignView = {
       ...campaign,
       characterRules: { ...campaign.characterRules, maxRosterSize: 5 },
-      downtimeRules: { maxActivitiesBetweenExpeditions: 2 },
+      downtimeRules: {
+    maxActivitiesBetweenExpeditions: 2,
+    types: [...DEFAULT_DOWNTIME_TYPES],
+  },
     };
     expect(result).toEqual(expected);
     expect(await store.getCampaign()).toEqual(expected);
@@ -159,5 +166,89 @@ describe("CampaignService.editCampaign", () => {
       "FORBIDDEN",
       { userId: "gm-1", viewerRole: "GM" },
     );
+  });
+});
+
+describe("CampaignService.editCampaign on downtime types", () => {
+  const pilgrimage = {
+    id: "PILGRIMAGE",
+    name: "Pilgrimage",
+    description: "Walking to a shrine.",
+    usesAllowance: false,
+    withdrawn: false,
+    fields: [{ key: "shrine", label: "Which shrine", required: true }],
+  };
+
+  it("lets an Administrator add an activity", async () => {
+    // #112's acceptance test, the first half.
+    const { service, store } = setUp();
+    const current = await store.getCampaign();
+
+    const result = await service.editCampaign(
+      { downtimeRules: { types: [...(current?.downtimeRules.types ?? []), pilgrimage] } },
+      admin,
+    );
+
+    expect(result.downtimeRules.types).toContainEqual(pilgrimage);
+  });
+
+  it("lets an Administrator withdraw one", async () => {
+    const { service, store } = setUp();
+    const current = await store.getCampaign();
+    const withdrawn = (current?.downtimeRules.types ?? []).map((type) =>
+      type.id === "CAROUSING" ? { ...type, withdrawn: true } : type,
+    );
+
+    const result = await service.editCampaign({ downtimeRules: { types: withdrawn } }, admin);
+
+    expect(result.downtimeRules.types.find((type) => type.id === "CAROUSING")?.withdrawn).toBe(true);
+  });
+
+  it("refuses a reserved id, because code hangs off it", async () => {
+    const { service } = setUp();
+
+    await expect(
+      service.editCampaign(
+        { downtimeRules: { types: [{ ...pilgrimage, id: "TRAVEL" }] } },
+        admin,
+      ),
+    ).rejects.toMatchObject({ code: "DOMAIN_VALIDATION_FAILED" });
+  });
+
+  it("refuses the same id twice", async () => {
+    const { service } = setUp();
+
+    await expect(
+      service.editCampaign(
+        { downtimeRules: { types: [pilgrimage, { ...pilgrimage, name: "Other" }] } },
+        admin,
+      ),
+    ).rejects.toMatchObject({ code: "DOMAIN_VALIDATION_FAILED" });
+  });
+
+  it("refuses a type with no id or no name", async () => {
+    const { service } = setUp();
+
+    await expect(
+      service.editCampaign({ downtimeRules: { types: [{ ...pilgrimage, id: "" }] } }, admin),
+    ).rejects.toMatchObject({ code: "DOMAIN_VALIDATION_FAILED" });
+    await expect(
+      service.editCampaign({ downtimeRules: { types: [{ ...pilgrimage, name: "" }] } }, admin),
+    ).rejects.toMatchObject({ code: "DOMAIN_VALIDATION_FAILED" });
+  });
+
+  it("refuses a field with no key", async () => {
+    const { service } = setUp();
+
+    await expect(
+      service.editCampaign(
+        {
+          downtimeRules: {
+            types: [{ ...pilgrimage, fields: [{ key: "", label: "Which shrine", required: true }] }],
+          },
+        },
+        admin,
+      ),
+    ).rejects.toMatchObject({ code: "DOMAIN_VALIDATION_FAILED" });
   });
 });

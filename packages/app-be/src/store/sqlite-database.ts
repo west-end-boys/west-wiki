@@ -73,6 +73,40 @@ const MIGRATIONS: readonly string[] = [
   // not yet, which is every row that already exists - correct, because nothing
   // before this migration ever asserted one.
   `ALTER TABLE character_commitments ADD COLUMN travel_arrived_at TEXT;`,
+
+  // 6: downtime activities as campaign configuration rather than a list in
+  // code (app ADR 007). `fields` is JSON because it is a small list read and
+  // written whole, the same reasoning as character_commitments.activity_data.
+  // Existing campaigns are seeded with the five the code used to hard-code, so
+  // no campaign loses an activity it already offered.
+  `CREATE TABLE campaign_downtime_types (
+     campaign_id     TEXT NOT NULL,
+     id              TEXT NOT NULL,
+     name            TEXT NOT NULL,
+     description     TEXT NOT NULL,
+     uses_allowance  INTEGER NOT NULL,
+     withdrawn       INTEGER NOT NULL DEFAULT 0,
+     fields_json     TEXT NOT NULL,
+     position        INTEGER NOT NULL,
+     PRIMARY KEY (campaign_id, id)
+   );
+   INSERT INTO campaign_downtime_types
+     (campaign_id, id, name, description, uses_allowance, withdrawn, fields_json, position)
+   SELECT c.id, t.id, t.name, t.description, 1, 0, t.fields_json, t.position
+   FROM campaigns c
+   CROSS JOIN (
+     SELECT 'CAROUSING' AS id, 'Carousing' AS name,
+            'Spending treasure in town for experience.' AS description,
+            '[]' AS fields_json, 0 AS position
+     UNION ALL SELECT 'CRAFTING', 'Crafting', 'Making something over several days.',
+            '[{"key":"what","label":"What is being made","required":false}]', 1
+     UNION ALL SELECT 'TRAINING', 'Training', 'Practising a skill or craft.',
+            '[{"key":"what","label":"What is being trained","required":false}]', 2
+     UNION ALL SELECT 'RECOVERY', 'Recovery', 'Resting to recover from injury.',
+            '[]', 3
+     UNION ALL SELECT 'OTHER', 'Other', 'Anything the campaign has not configured yet.',
+            '[{"key":"what","label":"What the character is doing","required":false}]', 4
+   ) t;`,
 ];
 
 /**

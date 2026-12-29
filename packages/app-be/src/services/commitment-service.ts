@@ -1,5 +1,6 @@
 import type {
   CharacterCommitment,
+  DowntimeType,
   CharacterCommitmentStatus,
   CharacterCommitmentType,
   CharacterId,
@@ -15,21 +16,24 @@ import type {
 const ISO_LOCAL_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
- * Downtime types that use a downtime allowance. TRAVEL is downtime - it blocks
- * the calendar - but does not use one (ADR 003 amendment, #34), so a character
- * can travel somewhere and still carouse there before the next expedition.
+ * Whether a type uses the between-expedition allowance, read from the
+ * campaign's configuration (app ADR 007) rather than a list in code.
+ *
+ * TRAVEL never does: it blocks the calendar but is not an activity the player
+ * spends their allowance on (ADR 003 amendment, #34), so a character can
+ * travel somewhere and still carouse there before the next expedition.
+ * EXPEDITION is not downtime at all. A type the campaign no longer lists is
+ * treated as using one - an unrecognised activity must not become the cheap
+ * way past a limit.
  */
-const ALLOWANCE_TYPES: ReadonlySet<CharacterCommitmentType> = new Set([
-  "CAROUSING",
-  "CRAFTING",
-  "TRAINING",
-  "RECOVERY",
-  "OTHER",
-]);
-
-/** Does an activity of this type use a downtime allowance? */
-export function usesDowntimeAllowance(type: CharacterCommitmentType): boolean {
-  return ALLOWANCE_TYPES.has(type);
+export function allowanceRule(
+  types: readonly DowntimeType[],
+): (type: CharacterCommitmentType) => boolean {
+  const byId = new Map(types.map((type) => [type.id, type]));
+  return (type) => {
+    if (type === "TRAVEL" || type === "EXPEDITION") return false;
+    return byId.get(type)?.usesAllowance ?? true;
+  };
 }
 
 export class CommitmentService {
@@ -163,7 +167,10 @@ export class CommitmentService {
    *
    * Derived from the commitment history every time, never a stored counter.
    */
-  async countAllowanceInUse(characterId: CharacterId): Promise<number> {
+  async countAllowanceInUse(
+    characterId: CharacterId,
+    usesAllowance: (type: CharacterCommitmentType) => boolean,
+  ): Promise<number> {
     const today = this.clock.today();
     const commitments = await this.store.listCommitmentsForCharacter(characterId);
     const expeditionEnds = commitments
@@ -174,7 +181,7 @@ export class CommitmentService {
 
     return commitments.filter(
       (c) =>
-        usesDowntimeAllowance(c.type) &&
+        usesAllowance(c.type) &&
         this.statusAsOf(c, today) !== "CANCELLED" &&
         (lastExpeditionEnd === undefined || c.startDate > lastExpeditionEnd),
     ).length;

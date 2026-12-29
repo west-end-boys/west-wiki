@@ -62,16 +62,20 @@ Possible attributes:
 - `sourceId`
 - activity-specific data
 
-Initial downtime types may include:
+Downtime types are **campaign configuration**, not a list in code
+([app ADR 007](adr/007-downtime-types-as-campaign-configuration.md)). Each carries an id, a name, a
+description, whether it uses the between-expedition allowance, and the fields a player must supply.
+A campaign starts with `CAROUSING`, `CRAFTING`, `TRAINING`, `RECOVERY` and `OTHER`, all of which an
+Administrator may rename, withdraw or add to.
 
-- `TRAVEL`
-- `CAROUSING`
-- `CRAFTING`
-- `TRAINING`
-- `RECOVERY`
-- `OTHER`
+`TRAVEL` and `EXPEDITION` are reserved and never configured: behaviour hangs off them. Travel
+derives its end date and moves the character when it ends; an expedition is a blocking commitment
+but is not downtime. Configuration may add an activity that occupies time, not one that changes the
+world.
 
-`EXPEDITION` is a blocking commitment but is not downtime.
+A type is withdrawn, never deleted, so an existing commitment keeps its type and a read never fails
+because configuration moved underneath it. A request naming a type the campaign does not offer, or
+has withdrawn, is refused when it is scheduled.
 
 Initial downtime statuses:
 

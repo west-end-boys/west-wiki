@@ -19,16 +19,58 @@ export type CharacterLifecycleStatus =
 
 export type ActivationPolicy = "AUTOMATIC" | "GM_APPROVAL";
 
-export type CharacterCommitmentType =
-  | "TRAVEL"
-  | "CAROUSING"
-  | "CRAFTING"
-  | "TRAINING"
-  | "RECOVERY"
-  | "OTHER"
-  | "EXPEDITION";
+/** What a player must supply when scheduling an activity (app ADR 007). */
+export interface DowntimeTypeField {
+  key: string;
+  label: string;
+  required: boolean;
+}
 
-export type DowntimeType = Exclude<CharacterCommitmentType, "EXPEDITION">;
+/**
+ * One downtime activity a campaign offers.
+ *
+ * Withdrawn, never deleted: an existing commitment keeps its type, and a read
+ * never fails because configuration moved underneath it.
+ */
+export interface DowntimeType {
+  id: string;
+  name: string;
+  description: string;
+  /** Whether it consumes the campaign's between-expedition allowance. */
+  usesAllowance: boolean;
+  /** Out of the scheduling picker; existing commitments are unaffected. */
+  withdrawn: boolean;
+  fields: DowntimeTypeField[];
+}
+
+/** Ids configuration may not define, because code hangs off them. */
+export const RESERVED_COMMITMENT_TYPES = ["TRAVEL", "EXPEDITION"] as const;
+
+/**
+ * The activities a Shadowdark campaign starts with (app ADR 003).
+ *
+ * Every field is optional, because the code these replace required nothing:
+ * seeding a requirement would start refusing requests that used to work.
+ * Requiring one is an Administrator's choice.
+ */
+export const DEFAULT_DOWNTIME_TYPES: readonly DowntimeType[] = [
+  { id: "CAROUSING", name: "Carousing", description: "Spending treasure in town for experience.", usesAllowance: true, withdrawn: false, fields: [] },
+  { id: "CRAFTING", name: "Crafting", description: "Making something over several days.", usesAllowance: true, withdrawn: false, fields: [{ key: "what", label: "What is being made", required: false }] },
+  { id: "TRAINING", name: "Training", description: "Practising a skill or craft.", usesAllowance: true, withdrawn: false, fields: [{ key: "what", label: "What is being trained", required: false }] },
+  { id: "RECOVERY", name: "Recovery", description: "Resting to recover from injury.", usesAllowance: true, withdrawn: false, fields: [] },
+  { id: "OTHER", name: "Other", description: "Anything the campaign has not configured yet.", usesAllowance: true, withdrawn: false, fields: [{ key: "what", label: "What the character is doing", required: false }] },
+];
+
+/**
+ * `TRAVEL` and `EXPEDITION` are reserved: code hangs off them, so they are
+ * named here. Every other value is a downtime type id the campaign configures
+ * (app ADR 007), which is why this is not a closed union. A request's type is
+ * checked against the campaign's configuration when it is scheduled, never
+ * when it is read.
+ */
+export type CharacterCommitmentType = ReservedCommitmentType | (string & {});
+
+export type ReservedCommitmentType = (typeof RESERVED_COMMITMENT_TYPES)[number];
 
 export type CharacterCommitmentStatus =
   | "SCHEDULED"
@@ -153,6 +195,13 @@ export interface CampaignView {
   };
   downtimeRules: {
     maxActivitiesBetweenExpeditions: number;
+    /**
+     * What a player may schedule, as campaign configuration rather than a
+     * list in code (app ADR 007). `TRAVEL` and `EXPEDITION` are reserved and
+     * never appear here: behaviour hangs off them, and configuration may add
+     * an activity that occupies time, not one that changes the world.
+     */
+    types: DowntimeType[];
   };
   /**
    * What the rules let a character do, which ADR 005 places on the application
@@ -242,7 +291,8 @@ export interface RetireCharacterRequest {
 }
 
 export interface ScheduleDowntimeRequest {
-  type: DowntimeType;
+  /** `TRAVEL`, or a downtime type the campaign configures. Never `EXPEDITION`. */
+  type: CharacterCommitmentType;
   startDate: LocalDate;
   /**
    * Required for every downtime type except `TRAVEL`, whose length is campaign

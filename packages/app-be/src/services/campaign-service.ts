@@ -1,8 +1,11 @@
+import { RESERVED_COMMITMENT_TYPES } from "../index.js";
 import type {
   ActivationPolicy,
   CampaignView,
+  DowntimeType,
   EditCampaignRequest,
   LocationId,
+  ReservedCommitmentType,
 } from "../index.js";
 import { DomainError } from "../domain/domain-error.js";
 import { hasAtLeast } from "../domain/role.js";
@@ -22,7 +25,7 @@ const MIN_TRAVEL_DAYS = 1;
 const EDITABLE_FIELDS = {
   campaign: new Set(["name", "characterRules", "downtimeRules", "travelRules"]),
   characterRules: new Set(["maxRosterSize", "activationPolicy", "startingLocationIds"]),
-  downtimeRules: new Set(["maxActivitiesBetweenExpeditions"]),
+  downtimeRules: new Set(["maxActivitiesBetweenExpeditions", "types"]),
   travelRules: new Set(["durationDays"]),
 };
 
@@ -109,6 +112,61 @@ function fieldsOf(value: unknown, group: keyof typeof EDITABLE_FIELDS): Record<s
   return value;
 }
 
+/**
+ * The campaign's downtime activities (app ADR 007).
+ *
+ * Sent whole rather than as a patch: a list has no stable key to patch
+ * against, and withdrawing a type is an edit to the list rather than a
+ * deletion. Reserved ids are refused here rather than at scheduling, so a
+ * campaign can never hold one.
+ */
+function parseDowntimeTypes(value: unknown): DowntimeType[] {
+  if (!Array.isArray(value)) refuse("downtimeRules.types", "downtimeRules.types must be a list.");
+
+  const seen = new Set<string>();
+  return value.map((entry, index) => {
+    const where = `downtimeRules.types[${index}]`;
+    if (!isRecord(entry)) refuse(where, `${where} must be an object.`);
+
+    const id = nonEmptyString(entry.id, `${where}.id`);
+    if (RESERVED_COMMITMENT_TYPES.includes(id as ReservedCommitmentType)) {
+      refuse(`${where}.id`, `${id} is reserved and cannot be configured.`);
+    }
+    if (seen.has(id)) refuse(`${where}.id`, `${id} is listed more than once.`);
+    seen.add(id);
+
+    return {
+      id,
+      name: nonEmptyString(entry.name, `${where}.name`),
+      description: typeof entry.description === "string" ? entry.description : "",
+      usesAllowance: entry.usesAllowance !== false,
+      withdrawn: entry.withdrawn === true,
+      fields: parseDowntimeFields(entry.fields, `${where}.fields`),
+    };
+  });
+}
+
+function parseDowntimeFields(value: unknown, where: string): DowntimeType["fields"] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value)) refuse(where, `${where} must be a list.`);
+  return value.map((entry, index) => {
+    const at = `${where}[${index}]`;
+    if (!isRecord(entry)) refuse(at, `${at} must be an object.`);
+    return {
+      key: nonEmptyString(entry.key, `${at}.key`),
+      label: nonEmptyString(entry.label, `${at}.label`),
+      required: entry.required === true,
+    };
+  });
+}
+
+function nonEmptyString(value: unknown, field: string): string {
+  if (typeof value !== "string" || value.trim() === "") {
+    refuse(field, `${field} must be a non-empty string.`);
+  }
+  return value.trim();
+}
+
 function wholeNumberAtLeast(value: unknown, minimum: number, field: string): number {
   if (typeof value !== "number" || !Number.isInteger(value) || value < minimum) {
     refuse(field, `${field} must be a whole number of at least ${minimum}.`);
@@ -139,6 +197,9 @@ function parseEdit(request: unknown): EditCampaignRequest {
         MIN_DOWNTIME_ALLOWANCE,
         "downtimeRules.maxActivitiesBetweenExpeditions",
       );
+    }
+    if (downtime.types !== undefined) {
+      edit.downtimeRules.types = parseDowntimeTypes(downtime.types);
     }
   }
   if (fields.travelRules !== undefined) {

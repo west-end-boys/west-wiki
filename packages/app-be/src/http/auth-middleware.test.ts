@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { NextFunction, Request, Response } from "express";
 
+import { DEFAULT_DOWNTIME_TYPES } from "../index.js";
 import type { CampaignView, UserId } from "../index.js";
 import { InMemoryCampaignStore } from "../store/in-memory-campaign-store.js";
 import { createAuthMiddleware } from "./auth-middleware.js";
@@ -12,7 +13,10 @@ const campaign: CampaignView = {
   gameSystem: "shadowdark",
   timezone: "America/Chicago",
   characterRules: { maxRosterSize: 3, activationPolicy: "AUTOMATIC", startingLocationIds: ["marins-hold"] },
-  downtimeRules: { maxActivitiesBetweenExpeditions: 1 },
+  downtimeRules: {
+    maxActivitiesBetweenExpeditions: 1,
+    types: [...DEFAULT_DOWNTIME_TYPES],
+  },
   travelRules: { durationDays: 14 },
 };
 

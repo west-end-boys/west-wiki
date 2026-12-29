@@ -10,6 +10,7 @@ import { readMapSeed } from "./kb/map-seed.js";
 import { SqliteCampaignStore } from "./store/sqlite-campaign-store.js";
 import { SqliteCharacterCommitmentStore } from "./store/sqlite-character-commitment-store.js";
 import { openAppDatabase } from "./store/sqlite-database.js";
+import { DEFAULT_DOWNTIME_TYPES } from "./index.js";
 import type { CampaignView, CharacterDetail, UserId } from "./index.js";
 
 /** The campaign, before its starting locations - those come from the map. */
@@ -26,6 +27,7 @@ const campaignSettings: Omit<CampaignView, "characterRules"> & {
   },
   downtimeRules: {
     maxActivitiesBetweenExpeditions: 1,
+    types: [...DEFAULT_DOWNTIME_TYPES],
   },
   travelRules: { durationDays: 14 },
 };
