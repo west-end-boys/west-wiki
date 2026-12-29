@@ -8,8 +8,9 @@ import {
 import { dirname } from "node:path";
 import { randomUUID } from "node:crypto";
 
+import { applyMergePatch, type FactType, type VisibilityLevel } from "@west-wiki/contract";
+
 import { DomainError } from "../domain/domain-error.js";
-import { applyMergePatch } from "./json-merge-patch.js";
 import { type SeedLocation, visibleLocations } from "./stand-in-seed.js";
 import type {
   CampaignView,
@@ -35,15 +36,6 @@ import type {
   ViewerContext,
 } from "./knowledge-base-gateway.js";
 
-type Discoverability = "PUBLIC" | "CAMPAIGN" | "OWNER" | "GM_ONLY";
-
-type FactType =
-  | "entity.discoverability"
-  | "character.name"
-  | "character.gameData"
-  | "character.lifecycle"
-  | "character.location";
-
 interface EntityCreatedEntry {
   kind: "EntityCreated";
   entryId: EventId;
@@ -51,7 +43,7 @@ interface EntityCreatedEntry {
   entityId: CharacterId;
   entityType: "character";
   ownerUserId: UserId;
-  discoverability: Discoverability;
+  discoverability: VisibilityLevel;
   occurredAt: string;
 }
 
@@ -86,7 +78,7 @@ interface PersistedKnowledgeBaseFile {
 }
 
 interface InternalCharacterProjection extends CharacterDetail {
-  discoverability: Discoverability;
+  discoverability: VisibilityLevel;
 }
 
 export interface FileKnowledgeBaseSeed {
@@ -464,7 +456,7 @@ export class FileKnowledgeBaseGateway implements KnowledgeBaseGateway {
   ): void {
     switch (entry.factType) {
       case "entity.discoverability":
-        character.discoverability = entry.effect as Discoverability;
+        character.discoverability = entry.effect as VisibilityLevel;
         return;
       case "character.name":
         character.name = String(entry.effect);

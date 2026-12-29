@@ -10,8 +10,8 @@ reading projections. It is normative prose for the KB/app boundary alongside
 [`KB-PROJECTIONS.md`](KB-PROJECTIONS.md), which owns entity ownership and projection shapes.
 [`API.md`](API.md) covers the separate HTTP API `app-be` exposes to its own clients.
 
-Executable types and shared fixtures belong in `packages/contract`, which does not exist yet. This
-document describes them; it does not replace them.
+The executable types and shared fixtures are in `packages/contract`. This document says what they
+mean; it does not repeat them.
 
 ## Contexts
 
@@ -82,7 +82,7 @@ and undoes its own write only on a definite rejection (ADR 002, Amendments).
 ## HTTP shape
 
 HTTP with JSON payloads, RESTful where it fits. Paths are indicative until the service is
-scaffolded; `packages/contract` will be authoritative.
+built (#158).
 
 | Operation | Request |
 |---|---|
@@ -161,7 +161,7 @@ viewer context.
 
 ## Shared fixtures
 
-`packages/contract` should carry fixtures both sides test against:
+`packages/contract/src/fixtures/` carries the fixtures both sides test against:
 
 - a character created, renamed, and the rename retracted -- the projection shows the original name,
   history shows both;

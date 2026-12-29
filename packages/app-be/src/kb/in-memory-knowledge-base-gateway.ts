@@ -1,5 +1,6 @@
+import { applyMergePatch } from "@west-wiki/contract";
+
 import { DomainError } from "../domain/domain-error.js";
-import { applyMergePatch } from "./json-merge-patch.js";
 import { type SeedLocation, visibleLocations } from "./stand-in-seed.js";
 import type {
   CampaignView,

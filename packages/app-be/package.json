@@ -12,6 +12,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@west-wiki/contract": "*",
     "bcryptjs": "^3.0.3",
     "express": "^5.1.0"
   },

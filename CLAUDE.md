@@ -24,8 +24,8 @@ See `doc/REPO-STRUCTURE.md` for the full layout and ownership table.
 
 ## Key Commands
 
-npm workspace at the repo root, with `packages/app-be` and `packages/app-fe` (TypeScript, Vitest,
-ESLint). `packages/kb` and `packages/contract` do not exist yet.
+npm workspace at the repo root, with `packages/app-be`, `packages/app-fe` and `packages/contract`
+(TypeScript, Vitest, ESLint). `packages/kb` does not exist yet.
 
 ```
 npm install
