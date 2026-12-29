@@ -102,6 +102,7 @@ const SEED: GatewaySeed = {
 
 const otherPlayer: ActorContext = { userId: "player-2", viewerRole: "PLAYER" };
 const anonymous: ViewerContext = { viewerRole: "ANONYMOUS" };
+const system: ViewerContext = { viewerRole: "SYSTEM" };
 const gm: ActorContext = { userId: "gm-1", viewerRole: "GM" };
 const admin: ActorContext = { userId: "admin-1", viewerRole: "ADMINISTRATOR" };
 const ids = (locations: LocationSummary[]) => locations.map((location) => location.id);
@@ -205,6 +206,31 @@ export function describeKnowledgeBaseGatewayContract(
 
         expect(await kb.getCharacter("tordek", gm)).toBeNull();
         expect(await kb.getCharacter("tordek", admin)).toBeNull();
+      });
+
+      it("shows the system context a draft nobody else may see", async () => {
+        // ADR 006: the system context sees every entry, hidden or not, so an
+        // application workflow can validate a command against what is really
+        // there. Its results must never reach a person.
+        const kb = await gatewayFrom(SEED);
+
+        expect((await kb.getCharacter("tordek", system))?.name).toBe("Tordek");
+      });
+
+      it("does not redact game data from the system context", async () => {
+        const kb = await gatewayFrom(SEED);
+
+        expect((await kb.getCharacter("tordek", system))?.gameData).toEqual(draft.gameData);
+      });
+
+      it("shows the system context a character it does not own, unredacted", async () => {
+        const kb = await gatewayFrom(SEED);
+        await activate(kb);
+
+        const seen = await kb.getCharacter("tordek", system);
+
+        expect(seen?.gameData).toEqual(draft.gameData);
+        expect(seen?.ownerUserId).toBe(draft.ownerUserId);
       });
 
       it("hides a draft from an anonymous viewer", async () => {

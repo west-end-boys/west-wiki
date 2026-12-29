@@ -53,6 +53,7 @@ export interface InMemoryKnowledgeBaseSeed {
  * it.
  */
 function canDiscover(character: CharacterDetail, context: ViewerContext): boolean {
+  if (context.viewerRole === "SYSTEM") return true;
   if (context.viewerRole === "ANONYMOUS") return false;
   if (character.lifecycleStatus === "DRAFT") {
     return context.userId === character.ownerUserId;
@@ -67,6 +68,7 @@ function canDiscover(character: CharacterDetail, context: ViewerContext): boolea
  */
 function toViewerDetail(character: CharacterDetail, context: ViewerContext): CharacterDetail {
   const seesOwnerData =
+    context.viewerRole === "SYSTEM" ||
     context.viewerRole === "ADMINISTRATOR" ||
     context.viewerRole === "GM" ||
     (context.viewerRole !== "ANONYMOUS" && context.userId === character.ownerUserId);
