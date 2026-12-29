@@ -16,12 +16,7 @@ import { BatchRejectedError } from "./append/batch-rejected-error.js";
 import type { EventLog } from "./log/event-log.js";
 import { openSqliteEventLog } from "./log/sqlite-event-log.js";
 import { listCharactersOwnedBy, readCharacter } from "./projection/character.js";
-
-const NOT_YET: Record<string, string> = {
-  "a draft, then activated": "#155",
-  "a character at a GM-only location": "#155",
-  "regions, and locations naming them": "#155",
-};
+import { listLocations, listRegions, readLocation } from "./projection/place.js";
 
 describe("the shared fixtures", () => {
   let log: EventLog;
@@ -34,8 +29,7 @@ describe("the shared fixtures", () => {
   afterEach(() => log.close());
 
   for (const fixture of FIXTURES) {
-    const issue = NOT_YET[fixture.name];
-    it.skipIf(issue !== undefined)(`${fixture.name}${issue ? ` (${issue})` : ""}`, async () => {
+    it(fixture.name, async () => {
       for (const unresolved of fixture.steps) {
         const step = resolvePlaceholders(unresolved, bindings);
         if ("append" in step) await runAppend(step);
@@ -83,6 +77,8 @@ describe("the shared fixtures", () => {
     if ("charactersOwnedBy" in request) {
       return listCharactersOwnedBy(log, as, request.charactersOwnedBy);
     }
-    throw new Error(`Nothing reads ${JSON.stringify(request)} yet`);
+    if ("location" in request) return readLocation(log, as, request.location);
+    if ("historyOf" in request) throw new Error("History cannot be read yet (#156)");
+    return request.all === "locations" ? listLocations(log, as) : listRegions(log, as);
   }
 });

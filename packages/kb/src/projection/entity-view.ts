@@ -53,6 +53,10 @@ export class EntityView {
     return new EntityView(context, owner, discoverability, visible, creation);
   }
 
+  get id(): EntityId {
+    return this.creation.entityId;
+  }
+
   /** The entity's level, for those who may know it: its owner and GMs. */
   get discoverability(): VisibilityLevel | undefined {
     return canSee(this.context, "OWNER", this.owner) ? this.currentDiscoverability : undefined;
@@ -72,7 +76,7 @@ export class EntityView {
   /** The value of a fact type every such entity has. */
   required<T extends FactType, V>(factType: T, pick: (effect: Effect<T>) => V): Projected<V> {
     const [fact] = this.facts(factType);
-    if (fact === undefined) throw new Error(`${this.creation.entityId} has no ${factType}`);
+    if (fact === undefined) throw new Error(`${this.id} has no ${factType}`);
     return { value: pick(fact.effect), provenance: fact.provenance };
   }
 
@@ -104,6 +108,27 @@ export async function viewEntity(
 ): Promise<EntityView | null> {
   const entries = await log.readEntity(id);
   return entries[0]?.entityType === type ? EntityView.of(entries, context) : null;
+}
+
+/**
+ * View those of these entities that the context can discover, by id. Reads the
+ * log at most once, however many there are.
+ */
+export async function viewEntities(
+  log: EventLog,
+  context: ReadContext,
+  type: EntityType,
+  ids: readonly EntityId[],
+): Promise<ReadonlyMap<EntityId, EntityView>> {
+  const wanted = new Set(ids);
+  const [only] = wanted;
+  if (only === undefined) return new Map();
+  if (wanted.size === 1) {
+    const view = await viewEntity(log, context, type, only);
+    return new Map(view === null ? [] : [[only, view]]);
+  }
+  const views = await viewEntitiesOfType(log, context, type);
+  return new Map(views.filter(({ id }) => wanted.has(id)).map((view) => [view.id, view]));
 }
 
 /** View every entity of a type the context can discover, oldest first. */

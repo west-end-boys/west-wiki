@@ -271,6 +271,10 @@ leaf too, set by the last patch to touch it.
   `{ id, name }`.
 - **Region** -- `id`, `version`, and `name` as `Projected`.
 
+A character's `currentLocation` holds a `LocationSummary`, which includes the region's id. If the viewer
+can discover the location but not its region, the whole location is undisclosed there, because the
+summary has no way to withhold the region alone.
+
 ### History
 
 The entries the context may see, in recorded order, superseded ones included. A reference the viewer
