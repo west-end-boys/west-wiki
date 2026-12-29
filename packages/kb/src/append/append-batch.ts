@@ -11,6 +11,12 @@ import type {
 import { parseObject, parseText } from "../registry/parse.js";
 import { BatchEntities } from "./batch-entities.js";
 import { reject, rejectingInvalid } from "./batch-rejected-error.js";
+import {
+  checkAuthority,
+  checkMayCreate,
+  checkSource,
+  checkVisibility,
+} from "./check-permitted.js";
 import { hashRequest } from "./hash-request.js";
 import { type ParsedBatch, type ParsedCreation, type ParsedFact, parseBatch } from "./parse-batch.js";
 
@@ -35,7 +41,8 @@ export async function appendBatch(log: EventLog, request: unknown): Promise<Appe
     if (previous !== null) return repeat(previous, requestHash);
 
     const batch = parseBatch(fields);
-    const entities = new BatchEntities(tx, batch.source.type);
+    const entities = new BatchEntities(tx, batch.actor);
+    checkSource(batch);
     const entries = await resolveEntries(batch, entities);
     const { actor, source } = batch;
     const stored = await tx.append({ idempotencyKey, requestHash, actor, source }, entries);
@@ -58,8 +65,8 @@ async function resolveEntries(batch: ParsedBatch, entities: BatchEntities): Prom
   for (const [index, entry] of batch.entries.entries()) {
     entries.push(
       entry.kind === "EntityCreated"
-        ? await resolveCreation(entry, entities, index)
-        : await resolveFact(entry, entities, index),
+        ? await resolveCreation(batch, entry, entities, index)
+        : await resolveFact(batch, entry, entities, index),
     );
   }
   entities.checkRequiredFacts();
@@ -67,10 +74,12 @@ async function resolveEntries(batch: ParsedBatch, entities: BatchEntities): Prom
 }
 
 async function resolveCreation(
+  batch: ParsedBatch,
   entry: ParsedCreation,
   entities: BatchEntities,
   index: number,
 ): Promise<NewEntry> {
+  checkMayCreate(batch.source, entry.entityType, index);
   return {
     kind: "EntityCreated",
     entryId: newEntryId(),
@@ -85,6 +94,7 @@ async function resolveCreation(
 }
 
 async function resolveFact(
+  batch: ParsedBatch,
   entry: ParsedFact,
   entities: BatchEntities,
   index: number,
@@ -95,8 +105,10 @@ async function resolveFact(
     const message = `${definition.factType} is about a ${definition.subject}, not a ${subject.type}`;
     reject("INVALID_ENTRY", message, index);
   }
+  checkAuthority(batch, entry, subject, index);
   await checkReferences(entry, entities, index);
-  entities.noteFact(subject.id, definition.factType);
+  checkVisibility(entry, subject, index);
+  entities.noteFact(subject, definition.factType, entry.effectVisibility);
   return {
     kind: "FactAsserted",
     entryId: newEntryId(),
@@ -120,7 +132,7 @@ async function checkReferences(
 ): Promise<void> {
   for (const [field, type] of Object.entries(definition.references)) {
     const id = effect[field] as EntityId;
-    if ((await entities.typeOf(id)) !== type) {
+    if ((await entities.find(id))?.type !== type) {
       reject("INVALID_ENTRY", `${field} ${id} is not a ${type}`, index);
     }
   }

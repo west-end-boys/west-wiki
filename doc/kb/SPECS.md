@@ -38,6 +38,9 @@ record, never from a viewer's filtered part of it.
 
 A viewer sees an entry only if they discover its subject **and** see its effect.
 
+An actor is held to the same rule when writing, by the discoverability in force before the batch: a
+subject they cannot discover is `UNKNOWN_ENTITY`. A batch may always write about an entity it creates.
+
 ### Bounds on a write
 
 A write is rejected with `INVALID_ENTRY` if:
