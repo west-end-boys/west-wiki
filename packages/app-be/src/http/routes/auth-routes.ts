@@ -20,6 +20,21 @@ export function registerLoginRoute(app: Express, authService: AuthService): void
   });
 }
 
+/**
+ * `GET /me`. Who the caller is and what tier they hold.
+ *
+ * The front end cannot show or hide anything by role without this: a session id
+ * says a caller is signed in, not what they may do. It is a display aid only -
+ * every route still refuses on its own, so a stale or tampered answer gains
+ * nobody anything.
+ */
+export function registerIdentityRoute(app: Express): void {
+  app.get("/me", (req: Request, res: Response) => {
+    const context = requireViewerContext(req);
+    res.status(200).json({ userId: context.userId, role: context.viewerRole });
+  });
+}
+
 /** Account management; requires an authenticated Administrator. */
 export function registerAccountRoutes(app: Express, authService: AuthService): void {
   app.post("/accounts", requireRole("ADMINISTRATOR"), async (req: Request, res: Response, next: NextFunction) => {

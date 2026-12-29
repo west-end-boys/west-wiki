@@ -7,6 +7,9 @@ import {
   type CharacterOption,
   type CharacterOptions,
   type CharacterSummary,
+  type EditCampaignRequest,
+  type LocationSummary,
+  type MeView,
 } from "./api.js";
 
 import {
@@ -163,11 +166,12 @@ async function loadDashboard(sessionId: string): Promise<void> {
   `;
 
   try {
-    const [campaign, characters] = await Promise.all([
+    const [campaign, characters, me] = await Promise.all([
       api.getCampaign(sessionId),
       api.getCharacters(sessionId),
+      api.getMe(sessionId),
     ]);
-    renderDashboard(sessionId, campaign, characters);
+    renderDashboard(sessionId, campaign, characters, me);
   } catch (error) {
     if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
       sessionStorage.removeItem(SESSION_KEY);
@@ -194,6 +198,7 @@ function renderDashboard(
   sessionId: string,
   campaign: CampaignView,
   characters: CharacterSummary[],
+  me: MeView,
 ): void {
   const characterCards =
     characters.length === 0
@@ -224,7 +229,10 @@ function renderDashboard(
         <p class="eyebrow">Current campaign</p>
         <h1>${escapeHtml(campaign.name)}</h1>
       </div>
-      <button id="logout" class="secondary" type="button">Log out</button>
+      <div class="header-actions">
+        ${me.role === "ADMINISTRATOR" ? `<button id="open-admin" class="secondary" type="button">Administration</button>` : ""}
+        <button id="logout" class="secondary" type="button">Log out</button>
+      </div>
     </header>
 
     <main class="dashboard-shell">
@@ -242,6 +250,10 @@ function renderDashboard(
       </section>
     </main>
   `;
+
+  document.querySelector("#open-admin")?.addEventListener("click", () => {
+    void loadAdmin(sessionId);
+  });
 
   document.querySelector("#logout")?.addEventListener("click", () => {
     sessionStorage.removeItem(SESSION_KEY);
@@ -395,6 +407,186 @@ async function itemCatalog(): Promise<CatalogItem[]> {
 
 function draftMessage(imported: ImportedCharacter | undefined): string {
   return imported === undefined ? "Draft created." : `Draft created. ${imported.notes.join(" ")}`;
+}
+
+/**
+ * The Administrator area.
+ *
+ * One area with sections rather than a page per concern: #110's accounts and
+ * members is the same audience under the same permission rule, and adds a
+ * section here. Downtime types join it if app ADR 007 (#112) is accepted.
+ *
+ * The entry is hidden below ADMINISTRATOR, which is a courtesy and not a
+ * control - every route refuses on its own.
+ */
+async function loadAdmin(sessionId: string, message?: string, kind = "success"): Promise<void> {
+  try {
+    const [campaign, settlements] = await Promise.all([
+      api.getCampaign(sessionId),
+      api.listStartingLocations(sessionId),
+    ]);
+    renderAdmin(sessionId, campaign, settlements, message, kind);
+  } catch (error) {
+    renderAdmin(
+      sessionId,
+      await api.getCampaign(sessionId),
+      [],
+      errorMessage(error),
+      "error",
+    );
+  }
+}
+
+function renderAdmin(
+  sessionId: string,
+  campaign: CampaignView,
+  settlements: LocationSummary[],
+  message?: string,
+  kind = "success",
+): void {
+  const chosen = new Set(campaign.characterRules.startingLocationIds ?? []);
+  const settlementBoxes = settlements
+    .map(
+      (settlement) => `
+        <label class="checkbox">
+          <input name="startingLocationIds" type="checkbox" value="${escapeHtml(settlement.id)}"
+                 ${chosen.has(settlement.id) ? "checked" : ""} />
+          ${escapeHtml(settlement.name)}
+        </label>`,
+    )
+    .join("");
+
+  app.innerHTML = `
+    <header class="site-header dashboard-header">
+      <div>
+        <p class="eyebrow">Administration</p>
+        <h1>${escapeHtml(campaign.name)}</h1>
+      </div>
+      <button id="back-to-dashboard" class="secondary" type="button">← My characters</button>
+    </header>
+
+    <main class="editor-shell">
+      ${message ? `<p class="notice ${kind}">${escapeHtml(message)}</p>` : ""}
+      <section class="panel editor-panel">
+        <p class="eyebrow">Campaign settings</p>
+        <form id="campaign-settings-form">
+          <label class="field-wide">
+            Campaign name
+            <input name="name" type="text" value="${escapeHtml(campaign.name)}" required />
+          </label>
+
+          <div class="two-column">
+            <label>
+              Active characters per player
+              <input name="maxRosterSize" type="number" min="1"
+                     value="${campaign.characterRules.maxRosterSize}" />
+            </label>
+            <label>
+              Activation
+              <select name="activationPolicy">
+                ${["AUTOMATIC", "GM_APPROVAL"]
+                  .map(
+                    (policy) =>
+                      `<option value="${policy}"${policy === campaign.characterRules.activationPolicy ? " selected" : ""}>${policy === "AUTOMATIC" ? "Automatic" : "GM approval"}</option>`,
+                  )
+                  .join("")}
+              </select>
+            </label>
+            <label>
+              Downtime activities between expeditions
+              <input name="maxActivitiesBetweenExpeditions" type="number" min="0"
+                     value="${campaign.downtimeRules.maxActivitiesBetweenExpeditions}" />
+            </label>
+            <label>
+              Travel duration (days)
+              <input name="travelDurationDays" type="number" min="1"
+                     value="${campaign.travelRules.durationDays}" />
+            </label>
+          </div>
+
+          <fieldset class="checkbox-set">
+            <legend>Starting settlements</legend>
+            ${settlementBoxes || `<p class="empty-state">This campaign has no settlements yet.</p>`}
+          </fieldset>
+
+          <div class="form-actions">
+            <button type="submit">Save settings</button>
+          </div>
+        </form>
+      </section>
+    </main>
+  `;
+
+  document.querySelector("#back-to-dashboard")?.addEventListener("click", () => {
+    void loadDashboard(sessionId);
+  });
+
+  const form = document.querySelector<HTMLFormElement>("#campaign-settings-form");
+  form?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    void handleSaveSettings(sessionId, campaign, form);
+  });
+}
+
+/**
+ * Save only what changed.
+ *
+ * A patch of the whole form would overwrite a setting another Administrator
+ * changed between this page loading and the save, and would send a
+ * startingLocationIds list identical to the one already stored on every save.
+ */
+async function handleSaveSettings(
+  sessionId: string,
+  campaign: CampaignView,
+  form: HTMLFormElement,
+): Promise<void> {
+  const values = new FormData(form);
+  const patch: EditCampaignRequest = {};
+
+  const name = formString(values, "name");
+  if (name !== campaign.name) patch.name = name;
+
+  const characterRules: EditCampaignRequest["characterRules"] = {};
+  const rosterSize = formNumber(values, "maxRosterSize");
+  if (rosterSize !== campaign.characterRules.maxRosterSize) {
+    characterRules.maxRosterSize = rosterSize;
+  }
+  const policy = formString(values, "activationPolicy");
+  if (policy !== campaign.characterRules.activationPolicy) {
+    characterRules.activationPolicy = policy as CampaignView["characterRules"]["activationPolicy"];
+  }
+  const startingLocationIds = values.getAll("startingLocationIds").map(String);
+  if (!sameMembers(startingLocationIds, campaign.characterRules.startingLocationIds ?? [])) {
+    characterRules.startingLocationIds = startingLocationIds;
+  }
+  if (Object.keys(characterRules).length > 0) patch.characterRules = characterRules;
+
+  const activities = formNumber(values, "maxActivitiesBetweenExpeditions");
+  if (activities !== campaign.downtimeRules.maxActivitiesBetweenExpeditions) {
+    patch.downtimeRules = { maxActivitiesBetweenExpeditions: activities };
+  }
+
+  const durationDays = formNumber(values, "travelDurationDays");
+  if (durationDays !== campaign.travelRules.durationDays) {
+    patch.travelRules = { durationDays };
+  }
+
+  if (Object.keys(patch).length === 0) {
+    void loadAdmin(sessionId, "Nothing to save - no setting changed.");
+    return;
+  }
+
+  try {
+    await api.editCampaign(sessionId, patch);
+    void loadAdmin(sessionId, "Settings saved.");
+  } catch (error) {
+    void loadAdmin(sessionId, errorMessage(error), "error");
+  }
+}
+
+/** Same ids, order disregarded: a checkbox list has no meaningful order. */
+function sameMembers(a: string[], b: string[]): boolean {
+  return a.length === b.length && [...a].sort().join("|") === [...b].sort().join("|");
 }
 
 async function loadCharacter(sessionId: string, characterId: string): Promise<void> {
