@@ -16,7 +16,11 @@ const CAMPAIGN = {
   name: "Western Reaches",
   gameSystem: "shadowdark",
   timezone: "America/Chicago",
-  characterRules: { maxRosterSize: 3, activationPolicy: "AUTOMATIC" },
+  characterRules: {
+    maxRosterSize: 3,
+    activationPolicy: "AUTOMATIC",
+    startingLocationIds: ["marins-hold"],
+  },
   downtimeRules: { maxActivitiesBetweenExpeditions: 1 },
   travelRules: { durationDays: 14 },
 };
@@ -72,6 +76,7 @@ function defaultRoutes(): Record<string, Route> {
   return {
     "POST /api/auth/login": ok({ sessionId: "session-1", userId: "player-1" }),
     "GET /api/campaign": ok(CAMPAIGN),
+    "GET /api/me": ok({ userId: "player-1", role: "PLAYER" }),
     "GET /api/characters": ok([TORDEK, MIRA]),
     "GET /api/characters/tordek": ok(TORDEK),
     "GET /api/characters/mira": ok(MIRA),
@@ -1135,5 +1140,125 @@ describe("pasting a shadowdarklings export", () => {
     const gear = created().gameData.gear as Array<Record<string, unknown>>;
     expect(created().gameData).toMatchObject({ ac: 10 });
     expect(gear.find((entry) => entry.name === "Arrows")).toMatchObject({ quantity: 20, perSlot: 20 });
+  });
+});
+
+describe("the administrator area", () => {
+  const openAdmin = () => query<HTMLButtonElement>("#open-admin").click();
+
+  async function loadAs(role: string) {
+    routes["GET /api/me"] = () => ({ status: 200, body: { userId: "u-1", role } });
+    routes["POST /api/campaign/edit"] = (init) => {
+      const patch = JSON.parse(String(init?.body)) as Record<string, unknown>;
+      // The route returns the CampaignView itself, not a wrapper.
+      return { status: 200, body: { ...CAMPAIGN, ...patch } };
+    };
+    await loadApp({ loggedIn: true });
+  }
+
+  it("offers the area to an Administrator", async () => {
+    await loadAs("ADMINISTRATOR");
+
+    expect(document.querySelector("#open-admin")).not.toBeNull();
+  });
+
+  it("hides it from a GM and from a player", async () => {
+    await loadAs("GM");
+    expect(document.querySelector("#open-admin")).toBeNull();
+
+    await loadAs("PLAYER");
+    expect(document.querySelector("#open-admin")).toBeNull();
+  });
+
+  it("shows the campaign's current settings", async () => {
+    await loadAs("ADMINISTRATOR");
+
+    openAdmin();
+    await settle();
+
+    expect(query<HTMLInputElement>('[name="name"]').value).toBe("Western Reaches");
+    expect(query<HTMLInputElement>('[name="maxRosterSize"]').value).toBe("3");
+    expect(query<HTMLInputElement>('[name="maxActivitiesBetweenExpeditions"]').value).toBe("1");
+    expect(query<HTMLInputElement>('[name="travelDurationDays"]').value).toBe("14");
+  });
+
+  it("offers the campaign's settlements rather than free text", async () => {
+    await loadAs("ADMINISTRATOR");
+
+    openAdmin();
+    await settle();
+
+    const offered = Array.from(
+      document.querySelectorAll<HTMLInputElement>('[name="startingLocationIds"]'),
+    ).map((box) => box.value);
+    expect(offered).toEqual(["marins-hold", "reme"]);
+  });
+
+  it("sends only the settings that changed", async () => {
+    await loadAs("ADMINISTRATOR");
+    openAdmin();
+    await settle();
+    query<HTMLInputElement>('[name="maxRosterSize"]').value = "5";
+
+    query<HTMLFormElement>("#campaign-settings-form").requestSubmit();
+    await settle();
+
+    const edit = calls.find((c) => c.key === "POST /api/campaign/edit");
+    expect(edit?.body).toEqual({ characterRules: { maxRosterSize: 5 } });
+  });
+
+  it("confirms a saved change", async () => {
+    await loadAs("ADMINISTRATOR");
+    openAdmin();
+    await settle();
+    query<HTMLInputElement>('[name="travelDurationDays"]').value = "7";
+
+    query<HTMLFormElement>("#campaign-settings-form").requestSubmit();
+    await settle();
+
+    expect(query(".notice").textContent ?? "").toMatch(/saved/i);
+  });
+
+  it("shows the API's own message when a value is refused", async () => {
+    // A value the form itself accepts: the inputs carry min constraints, so a
+    // client-invalid one never reaches the API at all.
+    await loadAs("ADMINISTRATOR");
+    routes["POST /api/campaign/edit"] = () => ({
+      status: 422,
+      body: { code: "DOMAIN_VALIDATION_FAILED", message: "Roster size is above the campaign cap." },
+    });
+    openAdmin();
+    await settle();
+    query<HTMLInputElement>('[name="maxRosterSize"]').value = "99";
+
+    query<HTMLFormElement>("#campaign-settings-form").requestSubmit();
+    await settle();
+
+    expect(query(".notice").textContent ?? "").toContain("Roster size is above the campaign cap.");
+  });
+
+  it("does not send a value the form itself rejects", async () => {
+    // maxRosterSize has min="1", so the browser blocks the submit and nothing
+    // is sent. Worth pinning: it is the first line of defence.
+    await loadAs("ADMINISTRATOR");
+    openAdmin();
+    await settle();
+    query<HTMLInputElement>('[name="maxRosterSize"]').value = "0";
+
+    query<HTMLFormElement>("#campaign-settings-form").requestSubmit();
+    await settle();
+
+    expect(calls.some((c) => c.key === "POST /api/campaign/edit")).toBe(false);
+  });
+
+  it("sends nothing when nothing changed", async () => {
+    await loadAs("ADMINISTRATOR");
+    openAdmin();
+    await settle();
+
+    query<HTMLFormElement>("#campaign-settings-form").requestSubmit();
+    await settle();
+
+    expect(calls.some((c) => c.key === "POST /api/campaign/edit")).toBe(false);
   });
 });

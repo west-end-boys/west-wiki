@@ -594,3 +594,35 @@ label small {
     display: none;
   }
 }
+
+/* Administrator area (#167). */
+.header-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.checkbox-set {
+  border: 1px solid #8f8976;
+  padding: 0.85rem 1rem 1rem;
+  margin: 0.85rem 0 0;
+  background: #f8f2df;
+}
+
+.checkbox-set legend {
+  padding: 0 0.4rem;
+  font-weight: 700;
+}
+
+/* A checkbox sits beside its label, unlike every other field on these forms. */
+label.checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 400;
+}
+
+label.checkbox input {
+  width: auto;
+  /* Default blue reads as a browser control against the parchment palette. */
+  accent-color: #263225;
+}

@@ -8,6 +8,15 @@ export interface CampaignView {
   name: string;
   gameSystem: string;
   timezone: string;
+  /** Settings an Administrator may change (#167). */
+  characterRules: {
+    maxRosterSize: number;
+    activationPolicy: "AUTOMATIC" | "GM_APPROVAL";
+    /** Optional in older stored campaigns, which predate starting locations. */
+    startingLocationIds?: string[];
+  };
+  downtimeRules: { maxActivitiesBetweenExpeditions: number };
+  travelRules: { durationDays: number };
 }
 
 /** A location, as the back end projects it (ADR 005's kind and scale; #100's region). */
@@ -60,6 +69,20 @@ export interface CharacterOptions {
   ancestries: CharacterOption[];
   /** The core classes. Regional ones arrive with campaign availability (#61). */
   classes: CharacterOption[];
+}
+
+/** Who the caller is, so the front end can show or hide by role. */
+export interface MeView {
+  userId: string;
+  role: "PLAYER" | "GM" | "ADMINISTRATOR";
+}
+
+/** A patch of campaign settings; only what changed is sent. */
+export interface EditCampaignRequest {
+  name?: string;
+  characterRules?: Partial<CampaignView["characterRules"]>;
+  downtimeRules?: Partial<CampaignView["downtimeRules"]>;
+  travelRules?: Partial<CampaignView["travelRules"]>;
 }
 
 export interface RegionSummary {
@@ -186,6 +209,22 @@ export const api = {
    */
   listCharacterOptions(): Promise<CharacterOptions> {
     return request<CharacterOptions>("/character-options", {});
+  },
+
+  /**
+   * Who the caller is. A display aid only: every route refuses on its own, so
+   * a stale answer hides a button and grants nothing.
+   */
+  getMe(sessionId: string): Promise<MeView> {
+    return request<MeView>("/me", {}, sessionId);
+  },
+
+  editCampaign(sessionId: string, patch: EditCampaignRequest): Promise<CampaignView> {
+    return request<CampaignView>(
+      "/campaign/edit",
+      { method: "POST", body: JSON.stringify(patch) },
+      sessionId,
+    );
   },
 
   listRegions(sessionId: string): Promise<RegionSummary[]> {
