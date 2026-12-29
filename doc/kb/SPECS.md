@@ -297,7 +297,9 @@ Paths are in [`KB-API.md`](../contract/KB-API.md), HTTP shape. The read context 
 - A missing, unknown or contradictory context is `400`.
 - A write must be `application/json`, or it is `415`. A body that is not valid JSON is `400`.
 - An entity that does not exist, and one the context cannot discover, give the same `404`.
-- A connection from an address outside `127.0.0.0/8` and `::1` is `403`.
+- A connection from an address outside `127.0.0.0/8` and `::1` is `403`, and so is a request whose
+  `Host` is not `127.0.0.1`, `localhost` or `[::1]`.
+- A refusal that is not one of the Rejections above has the body `{ message }`.
 - An unexpected fault is `500` with no internal detail, and is logged.
 
 ## Configuration

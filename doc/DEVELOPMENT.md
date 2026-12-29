@@ -63,7 +63,9 @@ character in the KB is owned by the Administrator in `app.db`, and a KB file fro
 existed has that character owned by an id the new database does not have.
 
 **The knowledge base has a database of its own**, `data/runtime/kb.db` (`KB_DB_PATH` overrides), which
-the application does not use yet. `npm run import:map` creates it and records the map's regions and
+the application does not use yet. `npm start --workspace packages/kb` serves it on
+`http://127.0.0.1:7390` (`KB_PORT` overrides), to this machine only; `npm run dev` there restarts on
+every change. `npm run import:map` creates it and records the map's regions and
 locations. Running it again does nothing. If the map's regions or locations have changed since, it
 refuses: delete `kb.db` and import again, which also discards everything else recorded in it.
 

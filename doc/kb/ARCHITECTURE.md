@@ -219,7 +219,8 @@ others.
 - **A read with no context is refused.** Nothing defaults to the system context.
 - **A web page cannot reach it.** A page open on the same computer could otherwise send requests to
   the loopback address. Reads need custom headers, writes need a JSON content type, and the KB sends
-  no CORS permission, so browsers block both.
+  no CORS permission, so browsers block both. A page could still point its own domain at this machine
+  and count as the same site, so the KB also refuses a `Host` that is not a local name.
 
 ## Testing
 

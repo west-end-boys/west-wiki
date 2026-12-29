@@ -5,9 +5,8 @@ import { readConfig } from "../config.js";
 import { openSqliteEventLog } from "../log/sqlite-event-log.js";
 import { importMap } from "./import-map.js";
 
-const { dbPath, mapPath } = readConfig(process.env);
-
 try {
+  const { dbPath, mapPath } = readConfig(process.env);
   // Read first, so that a wrong path does not leave an empty database behind.
   const map: unknown = JSON.parse(await readFile(mapPath, "utf8"));
   const log = openSqliteEventLog(dbPath);
