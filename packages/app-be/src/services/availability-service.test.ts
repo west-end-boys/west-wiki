@@ -51,7 +51,10 @@ function character(
     gameSystem: "shadowdark",
     gameData: {},
     lifecycleStatus,
-    currentLocation: lifecycleStatus === "DRAFT" ? undefined : marinsHold,
+    currentLocation:
+      lifecycleStatus === "DRAFT"
+        ? undefined
+        : { disclosed: true as const, entity: marinsHold },
     countsAgainstRosterLimit:
       lifecycleStatus === "ACTIVE" || lifecycleStatus === "MISSING",
     createdAt: "2026-08-24T00:00:00Z",

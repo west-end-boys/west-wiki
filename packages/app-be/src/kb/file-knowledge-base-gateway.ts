@@ -10,6 +10,7 @@ import { randomUUID } from "node:crypto";
 
 import {
   applyMergePatch,
+  type Reference,
   type Actor,
   type FactType,
   type Source,
@@ -154,7 +155,7 @@ export class FileKnowledgeBaseGateway implements KnowledgeBaseGateway {
           character.ownerUserId === ownerUserId &&
           this.canDiscover(character, context),
       )
-      .map((character) => this.toSummary(character));
+      .map((character) => this.toSummary(character, context));
   }
 
   async getCharacter(
@@ -496,7 +497,7 @@ export class FileKnowledgeBaseGateway implements KnowledgeBaseGateway {
           (candidate) => candidate.id === entry.effect,
         );
         character.currentLocation = location
-          ? structuredClone(location)
+          ? { disclosed: true, entity: strippedOfFloor(location) }
           : undefined;
         return;
       }
@@ -565,9 +566,7 @@ export class FileKnowledgeBaseGateway implements KnowledgeBaseGateway {
       ownerUserId: character.ownerUserId,
       name: character.name,
       lifecycleStatus: character.lifecycleStatus,
-      currentLocation: character.currentLocation
-        ? structuredClone(character.currentLocation)
-        : undefined,
+      currentLocation: this.locationFor(character, context),
       countsAgainstRosterLimit: character.countsAgainstRosterLimit,
       gameSystem: character.gameSystem,
       gameData: canSeeOwnerData ? character.gameData : {},
@@ -577,15 +576,35 @@ export class FileKnowledgeBaseGateway implements KnowledgeBaseGateway {
     return structuredClone(detail);
   }
 
-  private toSummary(character: InternalCharacterProjection): CharacterSummary {
+  /**
+   * Where the character is, as this viewer may know it.
+   *
+   * Nowhere stays nowhere. Somewhere the viewer cannot discover becomes
+   * `{ disclosed: false }`: they learn there is a place, not which (ADR 006
+   * Amendments). Saying nothing would claim the character is nowhere.
+   */
+  private locationFor(
+    character: InternalCharacterProjection,
+    context: ViewerContext,
+  ): Reference<LocationSummary> | undefined {
+    const current = character.currentLocation;
+    if (current === undefined || !current.disclosed) return current;
+    const visible = visibleLocations(this.locations, context);
+    return visible.some((location) => location.id === current.entity.id)
+      ? structuredClone(current)
+      : { disclosed: false };
+  }
+
+  private toSummary(
+    character: InternalCharacterProjection,
+    context: ViewerContext,
+  ): CharacterSummary {
     return {
       id: character.id,
       version: character.version,
       name: character.name,
       lifecycleStatus: character.lifecycleStatus,
-      currentLocation: character.currentLocation
-        ? structuredClone(character.currentLocation)
-        : undefined,
+      currentLocation: this.locationFor(character, context),
       countsAgainstRosterLimit: character.countsAgainstRosterLimit,
     };
   }
@@ -718,12 +737,12 @@ export class FileKnowledgeBaseGateway implements KnowledgeBaseGateway {
         ),
       );
     }
-    if (character.currentLocation) {
+    if (character.currentLocation?.disclosed === true) {
       entries.push(
         this.unpositionedFact(
           character.id,
           "character.location",
-          character.currentLocation.id,
+          character.currentLocation.entity.id,
           occurredAt,
         ),
       );
@@ -779,4 +798,11 @@ function migrateFromVersion1(version1: PersistedBatch[]): PersistedKnowledgeBase
     };
   });
   return { schemaVersion: SCHEMA_VERSION, batches };
+}
+
+/** A seeded location as the contract knows it: the visibility floor is ours, not the KB's. */
+function strippedOfFloor(location: SeedLocation): LocationSummary {
+  const summary = structuredClone(location);
+  delete (summary as { visibleTo?: unknown }).visibleTo;
+  return summary;
 }

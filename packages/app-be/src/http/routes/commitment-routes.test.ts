@@ -184,8 +184,8 @@ describe("commitment, downtime and availability routes", () => {
       .set("Authorization", authHeader);
 
     expect(first.status).toBe(200);
-    expect(first.body.currentLocation.id).toBe(wardenwood.id);
-    expect(second.body.currentLocation.id).toBe(wardenwood.id);
+    expect(first.body.currentLocation).toEqual({ disclosed: true, entity: wardenwood });
+    expect(second.body.currentLocation).toEqual({ disclosed: true, entity: wardenwood });
     expect(kb.travelWrites).toHaveLength(1);
   });
 

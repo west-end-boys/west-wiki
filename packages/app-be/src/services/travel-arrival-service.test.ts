@@ -1,3 +1,4 @@
+import type { Reference } from "@west-wiki/contract";
 import { describe, expect, it } from "vitest";
 
 import { DEFAULT_DOWNTIME_TYPES } from "../index.js";
@@ -55,7 +56,7 @@ function character(): CharacterDetail {
     gameSystem: "shadowdark",
     gameData: {},
     lifecycleStatus: "ACTIVE",
-    currentLocation: marinsHold,
+    currentLocation: { disclosed: true, entity: marinsHold },
     countsAgainstRosterLimit: true,
     createdAt: "2026-08-24T00:00:00Z",
   };
@@ -95,6 +96,11 @@ const trip = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
+/** Where the character is, when the viewer may be told. */
+function placeOf(character: { currentLocation?: Reference<LocationSummary> } | null | undefined) {
+  return character?.currentLocation?.disclosed === true ? character.currentLocation.entity : undefined;
+}
+
 describe("TravelArrivalService.applyArrivals", () => {
   it("moves a character whose journey has finished", async () => {
     const { kb, store, service } = setUp();
@@ -102,7 +108,7 @@ describe("TravelArrivalService.applyArrivals", () => {
 
     await service.applyArrivals("tordek", context);
 
-    expect((await kb.getCharacter("tordek", context))?.currentLocation?.id).toBe("wardenwood");
+    expect(placeOf(await kb.getCharacter("tordek", context))?.id).toBe("wardenwood");
   });
 
   it("leaves a character whose journey is still running where they are", async () => {
@@ -111,7 +117,7 @@ describe("TravelArrivalService.applyArrivals", () => {
 
     await service.applyArrivals("tordek", context);
 
-    expect((await kb.getCharacter("tordek", context))?.currentLocation?.id).toBe("marins-hold");
+    expect(placeOf(await kb.getCharacter("tordek", context))?.id).toBe("marins-hold");
     expect(kb.travelWrites).toHaveLength(0);
   });
 
@@ -144,7 +150,7 @@ describe("TravelArrivalService.applyArrivals", () => {
     await service.applyArrivals("tordek", context);
 
     expect(kb.travelWrites).toHaveLength(0);
-    expect((await kb.getCharacter("tordek", context))?.currentLocation?.id).toBe("marins-hold");
+    expect(placeOf(await kb.getCharacter("tordek", context))?.id).toBe("marins-hold");
   });
 
   it("arrives at the effective end when a journey ended early", async () => {
@@ -155,7 +161,7 @@ describe("TravelArrivalService.applyArrivals", () => {
 
     await service.applyArrivals("tordek", context);
 
-    expect((await kb.getCharacter("tordek", context))?.currentLocation?.id).toBe("wardenwood");
+    expect(placeOf(await kb.getCharacter("tordek", context))?.id).toBe("wardenwood");
   });
 
   it("ends at the destination of the last journey, not the first", async () => {
@@ -173,7 +179,7 @@ describe("TravelArrivalService.applyArrivals", () => {
 
     await service.applyArrivals("tordek", context);
 
-    expect((await kb.getCharacter("tordek", context))?.currentLocation?.id).toBe("marins-hold");
+    expect(placeOf(await kb.getCharacter("tordek", context))?.id).toBe("marins-hold");
     expect(kb.travelWrites).toHaveLength(2);
   });
 
@@ -242,7 +248,7 @@ describe("who the arrival is recorded on behalf of", () => {
 
     await service.applyArrivals("tordek", otherPlayer);
 
-    expect((await kb.getCharacter("tordek", context))?.currentLocation?.id).toBe("wardenwood");
+    expect(placeOf(await kb.getCharacter("tordek", context))?.id).toBe("wardenwood");
     expect(kb.travelActors[0]).toEqual({ userId: "player-1", viewerRole: "PLAYER" });
   });
 

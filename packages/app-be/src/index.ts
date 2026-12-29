@@ -1,3 +1,5 @@
+import type { Reference } from "@west-wiki/contract";
+
 export type CampaignId = string;
 export type UserId = string;
 export type CharacterId = string;
@@ -247,7 +249,13 @@ export interface CharacterSummary {
   version: number;
   name: string;
   lifecycleStatus: CharacterLifecycleStatus;
-  currentLocation?: LocationSummary;
+  /**
+   * Absent when the character is nowhere - a draft has no location yet.
+   * `{ disclosed: false }` when they are somewhere the viewer may not see,
+   * which is a different thing and must not read as nowhere (ADR 006
+   * Amendments, 2026-12-28).
+   */
+  currentLocation?: Reference<LocationSummary>;
   countsAgainstRosterLimit: boolean;
 }
 

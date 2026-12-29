@@ -1,4 +1,4 @@
-import { applyMergePatch } from "@west-wiki/contract";
+import { applyMergePatch, type Reference } from "@west-wiki/contract";
 
 import { DomainError } from "../domain/domain-error.js";
 import { type SeedLocation, visibleLocations } from "./stand-in-seed.js";
@@ -66,7 +66,11 @@ function canDiscover(character: CharacterDetail, context: ViewerContext): boolea
  * ADR 004's hybrid rule: the effect is visible, the detail may not be. Another
  * player sees that a character exists and where it is, not its sheet.
  */
-function toViewerDetail(character: CharacterDetail, context: ViewerContext): CharacterDetail {
+function toViewerDetail(
+  character: CharacterDetail,
+  context: ViewerContext,
+  visible: readonly LocationSummary[],
+): CharacterDetail {
   const seesOwnerData =
     context.viewerRole === "SYSTEM" ||
     context.viewerRole === "ADMINISTRATOR" ||
@@ -76,7 +80,25 @@ function toViewerDetail(character: CharacterDetail, context: ViewerContext): Cha
   return structuredClone({
     ...character,
     gameData: seesOwnerData ? character.gameData : {},
+    currentLocation: locationFor(character.currentLocation, visible),
   });
+}
+
+/**
+ * Where the character is, as this viewer may know it.
+ *
+ * Nowhere stays nowhere. Somewhere the viewer cannot discover becomes
+ * `{ disclosed: false }` - they learn there is a place, not which (ADR 006
+ * Amendments). Returning nothing would say the character is nowhere at all.
+ */
+function locationFor(
+  current: Reference<LocationSummary> | undefined,
+  visible: readonly LocationSummary[],
+): Reference<LocationSummary> | undefined {
+  if (current === undefined || !current.disclosed) return current;
+  return visible.some((location) => location.id === current.entity.id)
+    ? current
+    : { disclosed: false };
 }
 
 export class InMemoryKnowledgeBaseGateway implements KnowledgeBaseGateway {
@@ -132,7 +154,7 @@ export class InMemoryKnowledgeBaseGateway implements KnowledgeBaseGateway {
     if (!character || !canDiscover(character, context)) {
       return null;
     }
-    return toViewerDetail(character, context);
+    return toViewerDetail(character, context, visibleLocations(this.locations, context));
   }
 
   async listLocations(context: ViewerContext): Promise<LocationSummary[]> {
@@ -166,7 +188,7 @@ export class InMemoryKnowledgeBaseGateway implements KnowledgeBaseGateway {
       ...character,
       version: character.version + 1,
       lifecycleStatus: "ACTIVE",
-      currentLocation: structuredClone(location),
+      currentLocation: { disclosed: true, entity: structuredClone(location) },
       countsAgainstRosterLimit: true,
     };
     this.characters.set(updated.id, updated);
@@ -303,7 +325,7 @@ export class InMemoryKnowledgeBaseGateway implements KnowledgeBaseGateway {
     const updated: CharacterDetail = {
       ...character,
       version: character.version + 1,
-      currentLocation: structuredClone(location),
+      currentLocation: { disclosed: true, entity: structuredClone(location) },
     };
     this.characters.set(updated.id, updated);
 
@@ -333,7 +355,7 @@ export class InMemoryKnowledgeBaseGateway implements KnowledgeBaseGateway {
       ...character,
       version: character.version + 1,
       lifecycleStatus: "RETIRED",
-      currentLocation: structuredClone(location),
+      currentLocation: { disclosed: true, entity: structuredClone(location) },
       countsAgainstRosterLimit: false,
       retiredAt: new Date().toISOString(),
     };
