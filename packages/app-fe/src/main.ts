@@ -10,6 +10,12 @@ import {
 } from "./api.js";
 
 import {
+  importShadowdarklings,
+  looksLikeShadowdarklings,
+  type ImportedCharacter,
+} from "./shadowdarklings.js";
+
+import {
   ABILITIES,
   abilityScore,
   carryCapacity,
@@ -299,10 +305,44 @@ function renderCreateDraft(sessionId: string, message?: string): void {
   document.querySelector("#cancel-create")?.addEventListener("click", back);
 
   const form = document.querySelector<HTMLFormElement>("#create-character-form");
+  if (form) bindPastedExport(form);
   form?.addEventListener("submit", (event) => {
     event.preventDefault();
     void handleCreateDraft(sessionId, form);
   });
+}
+
+/**
+ * Name a character from the export the moment it is pasted.
+ *
+ * The export carries the name the player already chose on shadowdarklings, and
+ * the name field is required, so without this they type it twice. A name they
+ * have already typed is never overwritten.
+ */
+function bindPastedExport(form: HTMLFormElement): void {
+  const nameInput = form.elements.namedItem("name");
+  const dataInput = form.elements.namedItem("gameData");
+  if (!(nameInput instanceof HTMLInputElement) || !(dataInput instanceof HTMLTextAreaElement)) {
+    return;
+  }
+
+  dataInput.addEventListener("input", () => {
+    if (nameInput.value.trim() !== "") return;
+    const exported = readExport(dataInput.value);
+    if (exported !== undefined && typeof exported.name === "string") {
+      nameInput.value = exported.name;
+    }
+  });
+}
+
+/** The pasted text as a shadowdarklings export, or nothing. Never throws. */
+function readExport(value: string): Record<string, unknown> | undefined {
+  try {
+    const parsed = parseGameData(value);
+    return looksLikeShadowdarklings(parsed) ? parsed : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 async function handleCreateDraft(sessionId: string, form: HTMLFormElement): Promise<void> {
@@ -315,12 +355,18 @@ async function handleCreateDraft(sessionId: string, form: HTMLFormElement): Prom
   }
 
   try {
-    const gameData = parseGameData(gameDataInput.value);
+    const parsed = parseGameData(gameDataInput.value);
     submit?.setAttribute("disabled", "true");
     if (submit) submit.textContent = "Creating draft…";
 
-    const result = await api.createCharacter(sessionId, nameInput.value, gameData);
-    renderCharacterEditor(sessionId, result.character, "Draft created.");
+    const imported = looksLikeShadowdarklings(parsed)
+      ? importShadowdarklings(parsed, await itemCatalog())
+      : undefined;
+    const gameData = imported?.gameData ?? parsed;
+    const name = nameInput.value.trim() === "" ? (imported?.name ?? "") : nameInput.value;
+
+    const result = await api.createCharacter(sessionId, name, gameData);
+    renderCharacterEditor(sessionId, result.character, draftMessage(imported));
   } catch (error) {
     const message =
       error instanceof SyntaxError
@@ -330,6 +376,25 @@ async function handleCreateDraft(sessionId: string, form: HTMLFormElement): Prom
           : errorMessage(error);
     renderCreateDraft(sessionId, message);
   }
+}
+
+/**
+ * The catalog, or an empty one.
+ *
+ * An import without it still counts slots correctly - the export states each
+ * stack's slot cost, which the importer reshapes - but the rows carry no
+ * catalog reference and no `firstFree`. Better than refusing the import.
+ */
+async function itemCatalog(): Promise<CatalogItem[]> {
+  try {
+    return (await api.listItems()).items;
+  } catch {
+    return [];
+  }
+}
+
+function draftMessage(imported: ImportedCharacter | undefined): string {
+  return imported === undefined ? "Draft created." : `Draft created. ${imported.notes.join(" ")}`;
 }
 
 async function loadCharacter(sessionId: string, characterId: string): Promise<void> {
