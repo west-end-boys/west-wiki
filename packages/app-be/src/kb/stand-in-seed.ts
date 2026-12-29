@@ -34,6 +34,8 @@ export function visibleLocations(
 }
 
 function mayView(location: SeedLocation, context: ViewerContext): boolean {
+  // The system context reads on the application's behalf: no floor applies.
+  if (context.viewerRole === "SYSTEM") return true;
   if (location.visibleTo === undefined) return true;
   if (!VIEWER_ROLES.has(location.visibleTo)) return false;
   return hasAtLeast(context.viewerRole, location.visibleTo);

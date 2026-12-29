@@ -23,8 +23,23 @@ export interface MemberViewerContext {
   viewerRole: MembershipRole;
 }
 
+/**
+ * The application reading on its own behalf, not a person's.
+ *
+ * Sees every entry, hidden or not, so a workflow can validate a command
+ * against what is really there (ADR 006). **Its results must never reach a
+ * person** - not an HTTP response, a notification, or an LLM prompt built for
+ * a player.
+ */
+export interface SystemViewerContext {
+  viewerRole: "SYSTEM";
+}
+
 /** Who a KB read is resolved for. Every read takes one. */
-export type ViewerContext = AnonymousViewerContext | MemberViewerContext;
+export type ViewerContext =
+  | AnonymousViewerContext
+  | MemberViewerContext
+  | SystemViewerContext;
 
 /** Who is asserting. Writes always come from a member; anonymous viewers cannot write. */
 export type ActorContext = MemberViewerContext;

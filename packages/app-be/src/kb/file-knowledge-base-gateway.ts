@@ -515,6 +515,10 @@ export class FileKnowledgeBaseGateway implements KnowledgeBaseGateway {
     // owner's alone. GMs reach a character *sheet* through detail redaction in
     // toViewerDetail, which is a separate axis (ADR 004) - so nothing a GM
     // needs to run the game depends on discovering drafts.
+    // The system context reads on the application's behalf and sees every
+    // entry, whatever its discoverability (ADR 006).
+    if (context.viewerRole === "SYSTEM") return true;
+
     switch (character.discoverability) {
       case "PUBLIC":
         return true;
@@ -535,10 +539,10 @@ export class FileKnowledgeBaseGateway implements KnowledgeBaseGateway {
     context: ViewerContext,
   ): CharacterDetail {
     const canSeeOwnerData =
+      context.viewerRole === "SYSTEM" ||
       context.viewerRole === "ADMINISTRATOR" ||
       context.viewerRole === "GM" ||
-      (context.viewerRole !== "ANONYMOUS" &&
-        context.userId === character.ownerUserId);
+      (context.viewerRole !== "ANONYMOUS" && context.userId === character.ownerUserId);
 
     const detail: CharacterDetail = {
       id: character.id,
