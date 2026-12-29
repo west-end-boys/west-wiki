@@ -626,3 +626,87 @@ label.checkbox input {
   /* Default blue reads as a browser control against the parchment palette. */
   accent-color: #263225;
 }
+
+/* Downtime activities on the Administrator page (#177). */
+.downtime-set {
+  border: 1px solid #8f8976;
+  padding: 0.85rem 1rem 1rem;
+  margin: 0.85rem 0 0;
+  background: #f8f2df;
+}
+
+.downtime-set legend {
+  padding: 0 0.4rem;
+  font-weight: 700;
+}
+
+.hint {
+  margin: 0 0 0.85rem;
+  color: #6b6658;
+  font-size: 0.92rem;
+}
+
+.downtime-type {
+  border: 1px solid #b9b2a0;
+  border-radius: 2px;
+  padding: 0.8rem;
+  margin-bottom: 0.85rem;
+  background: #fffdf7;
+}
+
+/* Withdrawn is marked, never hidden: it keeps its commitments and can return. */
+.downtime-type.withdrawn {
+  background: #efe9da;
+  border-style: dashed;
+}
+
+.downtime-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 0.6rem;
+}
+
+.downtime-flags {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 0.6rem 0;
+  flex-wrap: wrap;
+}
+
+.downtime-id {
+  margin-left: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.85rem;
+  color: #6b6658;
+}
+
+.downtime-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto 2rem;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 0.4rem;
+}
+
+button.small {
+  padding: 0.35rem 0.7rem;
+  font-size: 0.9rem;
+}
+
+@media (max-width: 640px) {
+  .downtime-head,
+  .downtime-field {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Key and label are opaque without these, the same problem the gear table
+   had in #121. Shown only when there is a row to label. */
+.downtime-field-headers {
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #6b6658;
+  margin-bottom: 0.1rem;
+}

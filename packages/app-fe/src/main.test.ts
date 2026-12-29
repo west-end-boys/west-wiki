@@ -21,7 +21,14 @@ const CAMPAIGN = {
     activationPolicy: "AUTOMATIC",
     startingLocationIds: ["marins-hold"],
   },
-  downtimeRules: { maxActivitiesBetweenExpeditions: 1 },
+  downtimeRules: {
+    maxActivitiesBetweenExpeditions: 1,
+    types: [
+      { id: "CAROUSING", name: "Carousing", description: "Spending treasure in town.", usesAllowance: true, withdrawn: false, fields: [] },
+      { id: "CRAFTING", name: "Crafting", description: "Making something.", usesAllowance: true, withdrawn: false, fields: [{ key: "what", label: "What is being made", required: false }] },
+      { id: "RECOVERY", name: "Recovery", description: "Resting.", usesAllowance: true, withdrawn: true, fields: [] },
+    ],
+  },
   travelRules: { durationDays: 14 },
 };
 
@@ -1260,5 +1267,140 @@ describe("the administrator area", () => {
     await settle();
 
     expect(calls.some((c) => c.key === "POST /api/campaign/edit")).toBe(false);
+  });
+});
+
+describe("the downtime activities section", () => {
+  const openAdmin = () => query<HTMLButtonElement>("#open-admin").click();
+  const blocks = () => Array.from(document.querySelectorAll("[data-downtime-type]"));
+  const named = (sel: string) => Array.from(document.querySelectorAll<HTMLInputElement>(sel));
+
+  async function openSettings() {
+    routes["GET /api/me"] = () => ({ status: 200, body: { userId: "u-1", role: "ADMINISTRATOR" } });
+    routes["POST /api/campaign/edit"] = (init) => {
+      const patch = JSON.parse(String(init?.body)) as Record<string, unknown>;
+      return { status: 200, body: { ...CAMPAIGN, ...patch } };
+    };
+    await loadApp({ loggedIn: true });
+    openAdmin();
+    await settle();
+  }
+
+  function sentTypes(): Array<Record<string, unknown>> {
+    const edit = calls.find((c) => c.key === "POST /api/campaign/edit");
+    const body = edit?.body as { downtimeRules?: { types?: Array<Record<string, unknown>> } };
+    return body.downtimeRules?.types ?? [];
+  }
+
+  const save = async () => {
+    query<HTMLFormElement>("#campaign-settings-form").requestSubmit();
+    await settle();
+  };
+
+  it("lists the campaign's activities in the order they are configured", async () => {
+    await openSettings();
+
+    expect(blocks().map((block) => (block as HTMLElement).dataset.downtimeType)).toEqual([
+      "CAROUSING",
+      "CRAFTING",
+      "RECOVERY",
+    ]);
+  });
+
+  it("marks a withdrawn activity rather than hiding it", async () => {
+    // Withdrawn, never deleted: an Administrator must see it to restore it.
+    await openSettings();
+
+    const recovery = blocks().find((b) => (b as HTMLElement).dataset.downtimeType === "RECOVERY");
+    expect(recovery?.classList.contains("withdrawn")).toBe(true);
+    expect(
+      recovery?.querySelector<HTMLInputElement>('[name="downtimeWithdrawn"]')?.checked,
+    ).toBe(true);
+  });
+
+  it("sends the whole list when one activity changes", async () => {
+    // The route replaces the list rather than merging it (#112).
+    await openSettings();
+    named('[name="downtimeName"]')[0]!.value = "Carousing and feasting";
+
+    await save();
+
+    expect(sentTypes()).toHaveLength(3);
+    expect(sentTypes()[0]).toMatchObject({ id: "CAROUSING", name: "Carousing and feasting" });
+  });
+
+  it("adds an activity, giving it an id from its name", async () => {
+    await openSettings();
+
+    query<HTMLButtonElement>("#add-downtime-type").click();
+    named('[name="downtimeName"]').at(-1)!.value = "Pilgrimage to a shrine";
+    await save();
+
+    expect(sentTypes().at(-1)).toMatchObject({
+      id: "PILGRIMAGE_TO_A_SHRINE",
+      name: "Pilgrimage to a shrine",
+      usesAllowance: true,
+      withdrawn: false,
+    });
+  });
+
+  it("withdraws an activity without removing it from the list", async () => {
+    await openSettings();
+    const carousing = blocks()[0] as HTMLElement;
+    carousing.querySelector<HTMLInputElement>('[name="downtimeWithdrawn"]')!.checked = true;
+
+    await save();
+
+    expect(sentTypes()).toHaveLength(3);
+    expect(sentTypes()[0]).toMatchObject({ id: "CAROUSING", withdrawn: true });
+  });
+
+  it("keeps each activity's fields", async () => {
+    await openSettings();
+    named('[name="downtimeName"]')[0]!.value = "Carousing and feasting";
+
+    await save();
+
+    expect(sentTypes()[1]).toMatchObject({
+      id: "CRAFTING",
+      fields: [{ key: "what", label: "What is being made", required: false }],
+    });
+  });
+
+  it("adds a field to an activity", async () => {
+    await openSettings();
+
+    (blocks()[0] as HTMLElement).querySelector<HTMLButtonElement>("[data-add-field]")!.click();
+    const block = blocks()[0] as HTMLElement;
+    block.querySelector<HTMLInputElement>('[name="downtimeFieldKey"]')!.value = "where";
+    block.querySelector<HTMLInputElement>('[name="downtimeFieldLabel"]')!.value = "Which tavern";
+    await save();
+
+    expect(sentTypes()[0]).toMatchObject({
+      fields: [{ key: "where", label: "Which tavern", required: false }],
+    });
+  });
+
+  it("shows the API's message when an activity is refused", async () => {
+    await openSettings();
+    routes["POST /api/campaign/edit"] = () => ({
+      status: 422,
+      body: { code: "DOMAIN_VALIDATION_FAILED", message: "PILGRIMAGE is listed more than once." },
+    });
+    named('[name="downtimeName"]')[0]!.value = "Carousing and feasting";
+
+    await save();
+
+    expect(query(".notice").textContent ?? "").toContain("PILGRIMAGE is listed more than once.");
+  });
+
+  it("sends no activities when none changed", async () => {
+    await openSettings();
+    query<HTMLInputElement>('[name="maxRosterSize"]').value = "5";
+
+    await save();
+
+    const edit = calls.find((c) => c.key === "POST /api/campaign/edit");
+    expect(edit?.body).toEqual({ characterRules: { maxRosterSize: 5 } });
   });
 });
