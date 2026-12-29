@@ -9,23 +9,9 @@ The KB's schemas and rules, precise enough to implement directly. The reasoning 
 [`ARCHITECTURE.md`](ARCHITECTURE.md). The operations and their meaning are in
 [`KB-API.md`](../contract/KB-API.md), which wins where the two disagree.
 
-Types shown here that cross the boundary belong in `packages/contract`. Once that package exists it
-is authoritative for them, and they should be removed from this document.
-
-## Vocabulary
-
-```ts
-type VisibilityLevel = 'PUBLIC' | 'CAMPAIGN' | 'OWNER' | 'GM_ONLY'; // widest to narrowest
-type Tier = 'PLAYER' | 'GM' | 'ADMINISTRATOR';
-type EntityType = 'character' | 'location' | 'region';
-type SourceType =
-  'APP_WORKFLOW' | 'GM_ACTION' | 'PLAYER_SUBMISSION' | 'EXPEDITION_REPORT' | 'IMPORT';
-
-type ReadContext =
-  | { kind: 'system' }
-  | { kind: 'viewer'; tier: 'ANONYMOUS' }
-  | { kind: 'viewer'; tier: Tier; userId: string };
-```
+Everything that crosses the boundary -- requests, results, read contexts, projections, provenance --
+is typed in `packages/contract`, which is authoritative for it. This document says how the KB fills
+those types in.
 
 ## Visibility
 
@@ -287,25 +273,9 @@ The body is `{ reason, message, entryIndex?, details? }`. `VERSION_CONFLICT` giv
 
 ## Projected values
 
-```ts
-type Provenance =
-  | {
-      redacted: false;
-      entryId: string;
-      factType: string;
-      author: { userId: string; tier: Tier };
-      llmInvolved: boolean;
-      recordedAt: string;
-      veracity: 'CANON' | 'RUMOR';
-      source: { type: SourceType; ref?: string };
-    }
-  | { redacted: true; entryId: string; recordedAt: string; veracity: 'CANON' | 'RUMOR' };
-
-type Projected<T> = { value: T; provenance: Provenance };
-
-/** A reference to another entity. Undisclosed when the viewer cannot discover it. */
-type Reference<T> = { disclosed: true; entity: T } | { disclosed: false };
-```
+The types are in `packages/contract/src/projection.ts`. A projected value is a value with the
+provenance of the entry that set it. Provenance is redacted when the viewer may not see that entry's
+detail. A reference to another entity is undisclosed when the viewer cannot discover it.
 
 ### Character
 
@@ -326,8 +296,6 @@ type Reference<T> = { disclosed: true; entity: T } | { disclosed: false };
 
 An array in `gameData` is one leaf, because a merge patch replaces arrays whole.
 
-`LocationSummary` is `{ id, name, kind, scale?, regionId }`, as plain values.
-
 ### Location and region
 
 - **Location** -- `id`, `version`, `discoverability` (GMs and the system context only), and
@@ -337,18 +305,9 @@ An array in `gameData` is one leaf, because a merge patch replaces arrays whole.
 
 ### History
 
-The entries the context may see, in recorded order, superseded ones included:
-
-```ts
-type HistoryEntry = {
-  kind: 'EntityCreated' | 'FactAsserted' | 'FactRetracted';
-  factType?: string;
-  effect: unknown;        // references the viewer cannot discover become { disclosed: false }
-  detail?: unknown;       // only when provenance is not redacted
-  superseded: boolean;
-  provenance: Provenance;
-};
-```
+The entries the context may see, in recorded order, superseded ones included. A reference the viewer
+cannot discover is replaced by `{ disclosed: false }`, and detail is present only when provenance is
+not redacted.
 
 Log positions are not included. The `EntityCreated` effect omits `discoverability` for a context that
 does not receive that field.

@@ -173,7 +173,7 @@ Two contracts exist and they are not the same thing.
 - TypeScript contract types: `packages/app-be/src/index.ts`
 - OpenAPI description: not yet written.
 
-**The KB/app boundary** is a separate contract concern. `doc/REPO-STRUCTURE.md` designates `packages/contract` as its home; that package does not exist yet, and the boundary is currently expressed by `packages/app-be/src/kb/knowledge-base-gateway.ts` as a client-side interface. Moving it into `packages/contract` is outstanding work, not a decision to revisit. Entity ownership and the shape of the projections the KB provides to `app-be` are documented in [`doc/contract/KB-PROJECTIONS.md`](KB-PROJECTIONS.md), and the operations `app-be` calls in [`doc/contract/KB-API.md`](KB-API.md).
+**The KB/app boundary** is a separate contract concern. Its types are in `packages/contract`. `app-be` reaches the KB through `packages/app-be/src/kb/knowledge-base-gateway.ts`, whose methods do not build contract batches yet (#59). Entity ownership and the shape of the projections the KB provides to `app-be` are documented in [`doc/contract/KB-PROJECTIONS.md`](KB-PROJECTIONS.md), and the operations `app-be` calls in [`doc/contract/KB-API.md`](KB-API.md).
 
 ## Initial Slice
 
