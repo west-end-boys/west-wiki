@@ -145,3 +145,31 @@ describe("sessions and accounts", () => {
     expect(response.body.code).toBe("FORBIDDEN");
   });
 });
+
+describe("GET /me", () => {
+  it("tells a caller who they are and what tier they hold", async () => {
+    // The front end cannot gate an Administrator-only page without this (#167).
+    const { app, members } = await routeTest({ members: { admin: "ADMINISTRATOR" } as const });
+
+    const response = await request(app).get("/me").set("Authorization", members.admin.authHeader);
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ userId: members.admin.userId, role: "ADMINISTRATOR" });
+  });
+
+  it("reports a player's own tier, not a flattering one", async () => {
+    const { app, members } = await routeTest({ members: { player: "PLAYER" } as const });
+
+    const response = await request(app).get("/me").set("Authorization", members.player.authHeader);
+
+    expect(response.body.role).toBe("PLAYER");
+  });
+
+  it("refuses a caller with no session", async () => {
+    const { app } = await routeTest();
+
+    const response = await request(app).get("/me");
+
+    expect(response.status).toBe(401);
+  });
+});

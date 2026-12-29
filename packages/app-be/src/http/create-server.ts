@@ -29,7 +29,11 @@ import type { CharacterCommitmentStore } from "../store/character-commitment-sto
 import { createAuthMiddleware } from "./auth-middleware.js";
 import { mapDomainErrorToStatus } from "./error-mapping.js";
 import { registerAnnouncementRoutes } from "./routes/announcement-routes.js";
-import { registerAccountRoutes, registerLoginRoute } from "./routes/auth-routes.js";
+import {
+  registerAccountRoutes,
+  registerIdentityRoute,
+  registerLoginRoute,
+} from "./routes/auth-routes.js";
 import { registerCampaignRoutes } from "./routes/campaign-routes.js";
 import { registerCharacterRoutes } from "./routes/character-routes.js";
 import { registerCommitmentRoutes } from "./routes/commitment-routes.js";
@@ -87,6 +91,7 @@ export function createServer(deps: CreateServerDependencies): Express {
   registerCharacterOptionRoutes(app, deps.characterOptions ?? shadowdarkCharacterOptions());
 
   app.use(createAuthMiddleware(sessionStore, campaignStore));
+  registerIdentityRoute(app);
   registerAccountRoutes(app, authService);
   registerCampaignRoutes(app, { kb, campaignStore, campaignService });
   registerCharacterRoutes(app, { kb, characterService, travelArrivalService });

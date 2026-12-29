@@ -24,6 +24,7 @@ Reads use conventional resource-oriented HTTP operations and return current proj
 Examples:
 
 ```text
+GET /me
 GET /campaign
 GET /characters
 GET /characters/{characterId}
@@ -31,6 +32,11 @@ GET /locations
 GET /items
 GET /character-options
 ```
+
+`GET /me` answers the caller's own id and tier. The front end cannot show or hide anything by role
+without it: a session id says a caller is signed in, not what they may do. It is a display aid only
+-- every route still refuses on its own, so a stale or tampered answer hides a button and grants
+nothing.
 
 `GET /items` and `GET /character-options` are the two reads that take **no session**. They serve
 the game system's reference data -- what a torch costs and how many arrows share a gear slot; the
