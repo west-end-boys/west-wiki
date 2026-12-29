@@ -1085,7 +1085,7 @@ describe("pasting a shadowdarklings export", () => {
     expect(gear.find((entry) => entry.name === "Rations")).toMatchObject({ quantity: 3, perSlot: 3 });
   });
 
-  it("reports what it imported and what it left behind", async () => {
+  it("reports what it imported", async () => {
     await openCreateForm();
     nameField().value = "Thistle";
     await paste(THISTLE);
@@ -1095,7 +1095,20 @@ describe("pasting a shadowdarklings export", () => {
 
     const notice = query(".notice").textContent ?? "";
     expect(notice).toContain("12 items");
-    expect(notice).toMatch(/talents were not imported/i);
+    expect(notice).toContain("4 talents");
+  });
+
+  it("puts the imported talents on the character", async () => {
+    await openCreateForm();
+    nameField().value = "Thistle";
+    await paste(THISTLE);
+
+    query<HTMLFormElement>("#create-character-form").requestSubmit();
+    await settle();
+
+    const talents = created().gameData.talents as string[];
+    expect(talents).toContain("Human Ambition 1: AdvOnCastOneSpell (Eyebite)");
+    expect(talents).toHaveLength(4);
   });
 
   it("sends our own game data through untouched", async () => {

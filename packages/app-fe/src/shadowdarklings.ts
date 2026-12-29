@@ -20,14 +20,25 @@ import { ABILITIES, type GearEntry } from "./gear.js";
  *   compute coin slots from `gold`/`silver`/`copper`, so importing it would
  *   count the same coins twice.
  *
- * Talents, boons and patron are deliberately left out (#139): their shape is
- * inferred rather than specified, and the licence forbids storing the talent
- * table's wording. The summary says so rather than leaving a blank field.
+ * Talents, boons and a patron are read from `bonuses[]` alone. The issue that
+ * asked for them expected a join with `levels[]`, which carries each talent's
+ * description - but ADR 008 forbids storing that wording, because talent tables
+ * are not in the licence's verbatim carve-out. With the description out of
+ * scope, `levels[]` adds nothing `bonuses[]` does not already have.
  */
 const SOURCE = "shadowdarklings.net";
 
 /** Their rendering of loose change, which we count from the coin fields. */
 const COINS_ENTRY = "bag of coins";
+
+/** `sourceCategory` values. "Ability" (class and ancestry features) is not read. */
+const TALENT = "Talent";
+const BOON = "Boon";
+const PATRON = "Patron";
+const ABILITY = "Ability";
+
+/** A talent kind whose choice is the stat it was spent on, e.g. "CON:+2". */
+const STAT_BONUS = "StatBonus";
 
 /** Source keys we read and replace, so the converted data holds no stale copy. */
 const CONSUMED = new Set([
@@ -71,6 +82,8 @@ export function importShadowdarklings(
   const carried = carriedFrom(parsed.gear, catalog);
   const spells = spellsFrom(parsed.bonuses);
   const languages = splitList(parsed.languages);
+  const bonuses = bonusesFrom(parsed.bonuses);
+  const talents = talentsFrom(bonuses);
 
   const gameData: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(parsed)) {
@@ -90,13 +103,13 @@ export function importShadowdarklings(
   gameData.freeToCarry = carried.freeToCarry;
   gameData.spells = spells;
   gameData.languages = languages;
-  gameData.talents = [];
+  gameData.talents = talents;
   gameData.importedFrom = SOURCE;
 
   return {
     name: typeof parsed.name === "string" ? parsed.name : "",
     gameData,
-    notes: notesFor(parsed, carried, spells, languages),
+    notes: notesFor(parsed, carried, spells, languages, bonuses, talents),
   };
 }
 
@@ -206,6 +219,75 @@ function spellsFrom(raw: unknown): string[] {
     .filter((name) => name !== "");
 }
 
+interface Bonus {
+  name: string;
+  bonusName: string;
+  bonusTo: string;
+  sourceName: string;
+  sourceCategory: string;
+  gainedAtLevel: number;
+}
+
+function bonusesFrom(raw: unknown): Bonus[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter(isRecord).map((bonus) => ({
+    name: asText(bonus.name),
+    bonusName: asText(bonus.bonusName),
+    bonusTo: asText(bonus.bonusTo),
+    sourceName: asText(bonus.sourceName),
+    sourceCategory: asText(bonus.sourceCategory),
+    gainedAtLevel: asNumber(bonus.gainedAtLevel, 1),
+  }));
+}
+
+/**
+ * Talents, patron boons and the patron, as lines for the sheet.
+ *
+ * A warlock carries the same talent twice - once as a Boon from his patron,
+ * once as the Talent he rolled - and both apply, so the categories stay apart
+ * rather than being deduplicated by name. A character may also roll one talent
+ * at several levels and spend it differently each time, so nothing is grouped
+ * by name either.
+ *
+ * Skipped: `TalentOrBoon`, which only records which branch a warlock took, and
+ * any Talent record with an empty `bonusTo`, which states no effect. That
+ * second rule is the only thing making one wizard talent look like two.
+ */
+function talentsFrom(bonuses: readonly Bonus[]): string[] {
+  const lines: string[] = [];
+  const patron = bonuses.find((bonus) => bonus.sourceCategory === PATRON);
+  if (patron) lines.push(`Patron: ${choiceOf(patron)}`);
+
+  for (const bonus of bonuses) {
+    if (bonus.sourceCategory !== TALENT && bonus.sourceCategory !== BOON) continue;
+    if (bonus.bonusTo === "") continue;
+    const kind = bonus.sourceCategory === BOON ? " boon" : "";
+    lines.push(
+      `${bonus.sourceName} ${bonus.gainedAtLevel}${kind}: ${bonus.name} (${choiceOf(bonus)})`,
+    );
+  }
+  return lines;
+}
+
+/**
+ * What the player chose, which is not in a consistent field.
+ *
+ * A stat bonus spends itself on a stat, named in `bonusTo` ("CON:+2"). Where
+ * `bonusName` merely repeats the record's own name it is noise and `bonusTo`
+ * carries the choice - a fighter's Armor Mastery spent on a shield. Otherwise
+ * `bonusName` holds it: a witch spending her fifth-level roll on casting
+ * rather than Charisma, or a human naming the spell her Ambition applies to.
+ */
+function choiceOf(bonus: Bonus): string {
+  if (bonus.bonusName === STAT_BONUS) return bonus.bonusTo;
+  if (bonus.bonusName === bonus.name) return bonus.bonusTo;
+  return bonus.bonusName;
+}
+
+function asText(value: unknown): string {
+  return typeof value === "string" ? value : "";
+}
+
 /** A comma-separated list, with "None" meaning empty. Safe for languages. */
 function splitList(raw: unknown): string[] {
   if (typeof raw !== "string") return [];
@@ -232,15 +314,34 @@ function notesFor(
   carried: Carried,
   spells: string[],
   languages: string[],
+  bonuses: readonly Bonus[],
+  talents: readonly string[],
 ): string[] {
   const items = carried.gear.length + carried.freeToCarry.length;
+  const imported = talents.filter((line) => !line.startsWith("Patron:")).length;
   const notes = [
-    `Imported ${items} items, ${spells.length} spells, ${languages.length} languages.`,
+    `Imported ${items} items, ${spells.length} spells, ${languages.length} languages, ` +
+      `${imported} talents.`,
   ];
 
-  const talents = talentCount(parsed);
-  if (talents > 0) {
-    notes.push(`${talents} talents were not imported; add them by hand for now.`);
+  // Spells and extra languages are "Ability" records too, and both are
+  // imported, so counting the category wholesale would claim they were not.
+  const abilities = bonuses.filter(
+    (bonus) =>
+      bonus.sourceCategory === ABILITY &&
+      !bonus.name.startsWith("Spell:") &&
+      bonus.bonusTo !== "Languages",
+  ).length;
+  if (abilities > 0) {
+    notes.push(`${abilities} class and ancestry abilities were not imported.`);
+  }
+
+  const rolls = talentCount(parsed);
+  if (rolls !== imported) {
+    notes.push(
+      `The export records ${rolls} talent rolls but describes ${imported}; ` +
+        `the ${imported} described were used.`,
+    );
   }
 
   const declared = splitList(parsed.spellsKnown).length;

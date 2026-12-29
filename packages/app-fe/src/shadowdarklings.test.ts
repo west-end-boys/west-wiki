@@ -181,14 +181,86 @@ describe("importing spells and languages", () => {
   });
 });
 
-describe("what the import does not take", () => {
-  it("leaves talents for later and says so", () => {
-    const result = importOf(FELDSPAR);
+describe("importing talents, boons and a patron", () => {
+  const talents = (source: Export) => strings(dataOf(source).talents);
 
-    expect(strings(result.gameData.talents)).toEqual([]);
-    expect(result.notes.join(" ")).toMatch(/talent/i);
+  it("takes one talent per roll, naming the class and level", () => {
+    expect(talents(FELDSPAR)).toEqual([
+      "Fighter 1: ArmorMastery (Shield)",
+      "Fighter 3: Plus1ToHit (Melee and ranged attacks)",
+    ]);
   });
 
+  it("reads a stat bonus as the stat it was spent on", () => {
+    expect(talents(RAIN)).toEqual(["Fighter 1: StatBonus (CON:+2)"]);
+  });
+
+  it("collapses a talent recorded twice into one", () => {
+    // Cyndara has two Talent records at level 1. The first carries an empty
+    // bonusTo and no effect; the second holds the choice she made.
+    expect(talents(CYNDARA)).toHaveLength(1);
+    expect(talents(CYNDARA)[0]).toContain("INT:+2");
+  });
+
+  it("keeps three rolls of the same talent as three", () => {
+    // Thistle rolled Plus2CHAOrPlus1Casting at levels 1, 3 and 5, and spent
+    // the last one differently. Joining on name would lose two of them.
+    const witchRolls = talents(THISTLE).filter((line) => line.includes("Plus2CHAOrPlus1Casting"));
+
+    expect(witchRolls).toEqual([
+      "Witch 1: Plus2CHAOrPlus1Casting (CHA:+2)",
+      "Witch 3: Plus2CHAOrPlus1Casting (CHA:+2)",
+      "Witch 5: Plus2CHAOrPlus1Casting (Plus1ToCastingSpells)",
+    ]);
+  });
+
+  it("takes the Human ancestry's extra talent roll", () => {
+    expect(talents(THISTLE)).toContain("Human Ambition 1: AdvOnCastOneSpell (Eyebite)");
+  });
+
+  it("keeps a boon and a talent of the same name, because both apply", () => {
+    // Calthal's LONGSWORD: +3 is STR +1, boon +1 and talent +1. Deduplicating
+    // on name would silently drop one of them.
+    expect(talents(CALTHAL)).toEqual([
+      "Patron: The Willowman",
+      "Warlock 1 boon: Plus1ToHit (Melee attacks)",
+      "Warlock 1: Plus1ToHit (Melee attacks)",
+    ]);
+  });
+
+  it("ignores the marker recording which branch a warlock took", () => {
+    expect(talents(CALTHAL).join(" ")).not.toContain("ChooseWarlockTalentOrPatronBoon");
+  });
+
+  it("gives a character with no patron no patron line", () => {
+    expect(talents(FELDSPAR).join(" ")).not.toMatch(/patron/i);
+  });
+
+  it("stores no wording from the rulebook's talent tables", () => {
+    // ADR 008: the licence permits verbatim text for monsters, spells and
+    // magic items. Talent tables are not on that list, and talentRolledDesc
+    // is a verbatim row from one.
+    for (const [who, source] of ALL_EXPORTS) {
+      const descriptions = [
+        ...(Array.isArray(source.levels) ? source.levels : []),
+        source.ambitionTalentLevel,
+      ]
+        .map((entry) => (entry as Record<string, unknown> | undefined)?.talentRolledDesc)
+        .filter((text): text is string => typeof text === "string" && text !== "");
+
+      for (const description of descriptions) {
+        expect(talents(source).join(" "), `${who}: ${description}`).not.toContain(description);
+      }
+    }
+  });
+
+  it("does not mistake a class ability for a talent", () => {
+    expect(talents(RAIN).join(" ")).not.toContain("WeaponMastery");
+    expect(talents(RAIN).join(" ")).not.toContain("FarSight");
+  });
+});
+
+describe("what the import does not take", () => {
   it("drops the export's own slot counts, which go stale the moment gear changes", () => {
     const data = dataOf(RAIN);
 
@@ -217,6 +289,19 @@ describe("the import summary", () => {
     expect(notes).toContain("12 items");
     expect(notes).toContain("7 spells");
     expect(notes).toContain("5 languages");
+    expect(notes).toContain("4 talents");
+  });
+
+  it("names the class abilities it left behind", () => {
+    // FarSight, Weapon Mastery and Grit are features, not talents, and are
+    // out of scope. Saying so beats a silently short list.
+    expect(importOf(RAIN).notes.join(" ")).toMatch(/3 class and ancestry abilities/i);
+  });
+
+  it("flags the talent records disagreeing with the level rolls", () => {
+    const halfRecorded: Export = { ...FELDSPAR, bonuses: [] };
+
+    expect(importOf(halfRecorded).notes.join(" ")).toMatch(/2 talent rolls .* 0/i);
   });
 
   it("flags the spell list disagreeing with the bonus records", () => {
@@ -226,5 +311,17 @@ describe("the import summary", () => {
 
   it("says nothing about a mismatch when the two agree", () => {
     expect(importOf(CYNDARA).notes.join(" ")).not.toMatch(/spellsKnown/i);
+  });
+});
+
+describe("counting the abilities left behind", () => {
+  it("does not count imported spells and languages as skipped abilities", () => {
+    // Spells and extra languages carry sourceCategory "Ability" too. Cyndara
+    // has nine such records; only FarSight is genuinely left behind.
+    expect(importOf(CYNDARA).notes.join(" ")).toContain("1 class and ancestry abilities");
+  });
+
+  it("says nothing when every ability record was imported", () => {
+    expect(importOf(THISTLE).notes.join(" ")).not.toMatch(/abilities were not imported/i);
   });
 });
