@@ -1,3 +1,5 @@
+import type { UserId, VisibilityLevel } from "@west-wiki/contract";
+
 import type { LocationSummary, ViewerRole } from "../index.js";
 import { hasAtLeast } from "../domain/role.js";
 import type { ViewerContext } from "./knowledge-base-gateway.js";
@@ -45,4 +47,40 @@ function withoutFloor(location: SeedLocation): LocationSummary {
   const summary = structuredClone(location);
   delete summary.visibleTo;
   return summary;
+}
+
+/**
+ * The detail visibility a fact type takes when a write does not say.
+ *
+ * `character.lifecycle` is GM-only by default in the KB's registry
+ * (packages/kb/src/registry/fact-types.ts), which is right for a GM's reason
+ * for acting on someone's character and wrong for the owner's own send-off -
+ * so retirement asserts `OWNER` explicitly rather than changing this.
+ */
+export const DEFAULT_DETAIL_VISIBILITY: VisibilityLevel = "GM_ONLY";
+
+/**
+ * Whether `context` may read an entry's detail at `level`.
+ *
+ * Mirrors the KB's own `canSee` (packages/kb/src/visibility/visibility.ts),
+ * which reads OWNER as "the owner **or** a GM", not the owner alone. Shared by
+ * both stand-ins so they cannot disagree; it goes away with #181.
+ */
+export function canSeeDetail(
+  level: VisibilityLevel,
+  context: ViewerContext,
+  ownerUserId: UserId,
+): boolean {
+  if (context.viewerRole === "SYSTEM") return true;
+  switch (level) {
+    case "PUBLIC":
+      return true;
+    case "CAMPAIGN":
+      return context.viewerRole !== "ANONYMOUS";
+    case "OWNER":
+      if (context.viewerRole !== "ANONYMOUS" && context.userId === ownerUserId) return true;
+      return hasAtLeast(context.viewerRole, "GM");
+    case "GM_ONLY":
+      return hasAtLeast(context.viewerRole, "GM");
+  }
 }

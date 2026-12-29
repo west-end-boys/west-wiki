@@ -6,10 +6,16 @@ import {
   type HistoryEntry,
   type Reference,
   type Source,
+  type VisibilityLevel,
 } from "@west-wiki/contract";
 
 import { DomainError } from "../domain/domain-error.js";
-import { type SeedLocation, visibleLocations } from "./stand-in-seed.js";
+import {
+  canSeeDetail,
+  DEFAULT_DETAIL_VISIBILITY,
+  type SeedLocation,
+  visibleLocations,
+} from "./stand-in-seed.js";
 import type {
   CampaignView,
   CharacterCommandResult,
@@ -122,6 +128,7 @@ interface RecordedEntry {
   factType: FactType;
   effect: Record<string, unknown>;
   detail?: Record<string, unknown>;
+  detailVisibility: VisibilityLevel;
   recordedAt: string;
   author: Actor;
   source: Source;
@@ -195,25 +202,39 @@ export class InMemoryKnowledgeBaseGateway implements KnowledgeBaseGateway {
 
     const entries = this.entryLog.filter((entry) => entry.subjectId === characterId);
     const lastOfType = new Map(entries.map((entry, index) => [entry.factType, index]));
-    return entries.map((entry, index) => ({
-      kind: "FactAsserted" as const,
-      factType: entry.factType,
-      effect: structuredClone(entry.effect),
-      ...(entry.detail !== undefined && { detail: structuredClone(entry.detail) }),
-      // A fact holds until the same fact type is asserted again. The KB stores
-      // this as `supersededBy`; here the log order carries it.
-      superseded: lastOfType.get(entry.factType) !== index,
-      provenance: {
-        redacted: false as const,
-        entryId: entry.entryId,
+    return entries.map((entry, index) => {
+      // One gate for both, matching the KB's EntityView.provenanceOf: a viewer
+      // who may not read an entry's detail is told that it happened and when,
+      // not who recorded it or why.
+      const mayReadDetail = canSeeDetail(entry.detailVisibility, context, character.ownerUserId);
+      return {
+        kind: "FactAsserted" as const,
         factType: entry.factType,
-        author: structuredClone(entry.author),
-        llmInvolved: false,
-        recordedAt: entry.recordedAt,
-        veracity: "CANON" as const,
-        source: structuredClone(entry.source),
-      },
-    }));
+        effect: structuredClone(entry.effect),
+        ...(mayReadDetail &&
+          entry.detail !== undefined && { detail: structuredClone(entry.detail) }),
+        // A fact holds until the same fact type is asserted again. The KB stores
+        // this as `supersededBy`; here the log order carries it.
+        superseded: lastOfType.get(entry.factType) !== index,
+        provenance: mayReadDetail
+          ? {
+              redacted: false as const,
+              entryId: entry.entryId,
+              factType: entry.factType,
+              author: structuredClone(entry.author),
+              llmInvolved: false,
+              recordedAt: entry.recordedAt,
+              veracity: "CANON" as const,
+              source: structuredClone(entry.source),
+            }
+          : {
+              redacted: true as const,
+              entryId: entry.entryId,
+              recordedAt: entry.recordedAt,
+              veracity: "CANON" as const,
+            },
+      };
+    });
   }
 
   /** Append one recorded fact, in the contract's words, and return its id. */
@@ -224,6 +245,7 @@ export class InMemoryKnowledgeBaseGateway implements KnowledgeBaseGateway {
     context: ActorContext,
     source: Source,
     detail?: Record<string, unknown>,
+    detailVisibility: VisibilityLevel = DEFAULT_DETAIL_VISIBILITY,
   ): EntryId {
     const entryId = `entry-${++this.entrySequence}` as EntryId;
     this.entryLog.push({
@@ -232,6 +254,7 @@ export class InMemoryKnowledgeBaseGateway implements KnowledgeBaseGateway {
       factType,
       effect: structuredClone(effect),
       ...(detail !== undefined && { detail: structuredClone(detail) }),
+      detailVisibility,
       recordedAt: new Date().toISOString(),
       author: { userId: context.userId, tier: context.viewerRole },
       source,
@@ -433,7 +456,7 @@ export class InMemoryKnowledgeBaseGateway implements KnowledgeBaseGateway {
 
   async recordCharacterRetired(
     input: RetireCharacterEventInput,
-    _context: ActorContext,
+    context: ActorContext,
   ): Promise<CharacterCommandResult> {
     const character = this.characters.get(input.characterId);
     if (!character) {
@@ -458,6 +481,27 @@ export class InMemoryKnowledgeBaseGateway implements KnowledgeBaseGateway {
       retiredAt: new Date().toISOString(),
     };
     this.characters.set(updated.id, updated);
+
+    const retirement: Source = { type: "APP_WORKFLOW", ref: "retire-character" };
+    this.appendEntry(
+      input.characterId,
+      "character.lifecycle",
+      { status: "RETIRED" },
+      context,
+      retirement,
+      input.narrative === undefined ? undefined : { narrative: input.narrative },
+      // Detail defaults to GM-only, which would keep a player from reading the
+      // send-off they wrote for their own character (#171). OWNER is the owner
+      // and GMs, so only another player loses access.
+      "OWNER",
+    );
+    this.appendEntry(
+      input.characterId,
+      "character.location",
+      { locationId: input.locationId },
+      context,
+      retirement,
+    );
 
     const eventId = `event-${++this.eventSequence}` as EventId;
     return {
