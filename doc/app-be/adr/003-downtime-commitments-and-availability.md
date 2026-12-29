@@ -131,3 +131,13 @@ completed expedition, plus the scheduled ones not yet started, already reach the
 A scheduled activity therefore holds its slot until it is cancelled, and cancelling frees it.
 This is slightly strict when a future expedition would reset the count between two scheduled
 activities; that case can be relaxed once expeditions are scheduled through the application.
+
+**2026-12-28. Downtime types are campaign configuration**
+([ADR 007](007-downtime-types-as-campaign-configuration.md), #112). The amendment above names the
+types that use an allowance -- `CAROUSING`, `CRAFTING`, `TRAINING`, `RECOVERY` and `OTHER` -- as a
+fixed list in code. ADR 007 replaces the list with a `usesAllowance` flag carried by each configured
+type, so an Administrator can add an activity and say whether it consumes the allowance.
+
+The rule itself is unchanged and those five remain its defaults. `TRAVEL` is reserved and still does
+not use an allowance, for the reason given above. This ADR's `OTHER`, described here as standing in
+for "campaign-defined downtime types", is now that mechanism rather than a placeholder for it.

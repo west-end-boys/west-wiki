@@ -1,12 +1,7 @@
 # ADR 007: Downtime Types as Campaign Configuration
 
-**Scope:** Application (campaign configuration; downtime scheduling)
-**Status:** Proposed
-**Authors:** @deastland0423
-**Reviewers:** @benjaminbradley
-**Date:** 2026-12-28
-
----
+Status: Accepted
+Date: December 28, 2026
 
 ## Context
 
