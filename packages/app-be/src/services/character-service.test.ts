@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { DEFAULT_DOWNTIME_TYPES } from "../index.js";
 import type {
+  CharacterId,
   CampaignView,
   CharacterDetail,
   LocationSummary,
@@ -556,6 +557,19 @@ describe("CharacterService.overrideCharacterLifecycle", () => {
     viewerRole: "GM",
   };
 
+  /**
+   * The character's lifecycle facts as the acting GM may see them.
+   *
+   * Asserted through the gateway's history read rather than a side list the
+   * gateway kept for tests: provenance is the record (ADR 006), and a list
+   * only the tests could see proved the write happened, not that anyone could
+   * read it back.
+   */
+  const lifecycleHistory = async (kb: InMemoryKnowledgeBaseGateway, id: CharacterId) =>
+    ((await kb.getCharacterHistory(id, gmContext)) ?? []).filter(
+      (entry) => entry.factType === "character.lifecycle",
+    );
+
   it("marks an active character missing and preserves roster/location invariants", async () => {
     const kb = new InMemoryKnowledgeBaseGateway({
       campaign,
@@ -573,15 +587,19 @@ describe("CharacterService.overrideCharacterLifecycle", () => {
     expect(result.character.lifecycleStatus).toBe("MISSING");
     expect(result.character.countsAgainstRosterLimit).toBe(true);
     expect(placeOf(result.character)?.id).toBe(marinsHold.id);
-    expect(kb.lifecycleOverrideWrites).toHaveLength(1);
-    expect(kb.lifecycleOverrideWrites[0]).toMatchObject({
-      characterId: "tordek",
-      actorUserId: gmContext.userId,
-      previousStatus: "ACTIVE",
-      resultingStatus: "MISSING",
-      reason: "Lost beyond the Barrows",
+    const [override, ...rest] = await lifecycleHistory(kb, "tordek");
+    expect(rest).toEqual([]);
+    expect(override).toMatchObject({
+      factType: "character.lifecycle",
+      effect: { status: "MISSING" },
+      detail: { reason: "Lost beyond the Barrows" },
+      superseded: false,
     });
-    expect(kb.lifecycleOverrideWrites[0]?.occurredAt).toEqual(expect.any(String));
+    expect(override?.provenance).toMatchObject({
+      redacted: false,
+      author: { userId: gmContext.userId, tier: "GM" },
+      recordedAt: expect.any(String),
+    });
   });
 
   it("marks a character dead and removes it from the roster", async () => {
@@ -642,7 +660,7 @@ describe("CharacterService.overrideCharacterLifecycle", () => {
     await expect(result).rejects.toMatchObject({
       code: "DOMAIN_VALIDATION_FAILED",
     });
-    expect(kb.lifecycleOverrideWrites).toHaveLength(0);
+    expect(await lifecycleHistory(kb, "tordek")).toEqual([]);
   });
 
   it("rejects a no-op lifecycle override", async () => {
@@ -661,7 +679,7 @@ describe("CharacterService.overrideCharacterLifecycle", () => {
     await expect(result).rejects.toMatchObject({
       code: "DOMAIN_VALIDATION_FAILED",
     });
-    expect(kb.lifecycleOverrideWrites).toHaveLength(0);
+    expect(await lifecycleHistory(kb, "tordek")).toEqual([]);
   });
 });
 

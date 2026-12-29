@@ -1,4 +1,12 @@
-import { applyMergePatch, type Reference } from "@west-wiki/contract";
+import {
+  applyMergePatch,
+  type Actor,
+  type EntryId,
+  type FactType,
+  type HistoryEntry,
+  type Reference,
+  type Source,
+} from "@west-wiki/contract";
 
 import { DomainError } from "../domain/domain-error.js";
 import { type SeedLocation, visibleLocations } from "./stand-in-seed.js";
@@ -20,7 +28,6 @@ import type {
   CreateCharacterEventInput,
   EditCharacterEventInput,
   KnowledgeBaseGateway,
-  LifecycleOverrideAuditRecord,
   LifecycleOverrideEventInput,
   RetireCharacterEventInput,
   ViewerContext,
@@ -101,6 +108,25 @@ function locationFor(
     : { disclosed: false };
 }
 
+/**
+ * One recorded entry, in the contract's own words.
+ *
+ * The gateway previously kept lifecycle overrides in a bespoke audit list. ADR
+ * 006 puts that on the KB: a recorded fact already carries who asserted it,
+ * when, and - through supersession - what it replaced. Keeping both meant two
+ * records of one event, and the application's copy was invisible to the KB.
+ */
+interface RecordedEntry {
+  entryId: EntryId;
+  subjectId: CharacterId;
+  factType: FactType;
+  effect: Record<string, unknown>;
+  detail?: Record<string, unknown>;
+  recordedAt: string;
+  author: Actor;
+  source: Source;
+}
+
 export class InMemoryKnowledgeBaseGateway implements KnowledgeBaseGateway {
   /**
    * Not exposed via KnowledgeBaseGateway - Campaign is application-owned
@@ -113,12 +139,13 @@ export class InMemoryKnowledgeBaseGateway implements KnowledgeBaseGateway {
   private readonly locations: SeedLocation[];
   private readonly regions: RegionSummary[];
   private eventSequence = 0;
+  private entrySequence = 0;
+  private readonly entryLog: RecordedEntry[] = [];
   private characterSequence = 0;
 
   readonly activationWrites: ActivateCharacterEventInput[] = [];
   readonly creationWrites: CreateCharacterEventInput[] = [];
   readonly editWrites: EditCharacterEventInput[] = [];
-  readonly lifecycleOverrideWrites: LifecycleOverrideAuditRecord[] = [];
   readonly retirementWrites: RetireCharacterEventInput[] = [];
   readonly travelWrites: TravelCharacterEventInput[] = [];
   /** Who each travel write ran on behalf of, so tests can check attribution. */
@@ -157,6 +184,61 @@ export class InMemoryKnowledgeBaseGateway implements KnowledgeBaseGateway {
     return toViewerDetail(character, context, visibleLocations(this.locations, context));
   }
 
+  async getCharacterHistory(
+    characterId: CharacterId,
+    context: ViewerContext,
+  ): Promise<HistoryEntry[] | null> {
+    const character = this.characters.get(characterId);
+    if (!character || !canDiscover(character, context)) {
+      return null;
+    }
+
+    const entries = this.entryLog.filter((entry) => entry.subjectId === characterId);
+    const lastOfType = new Map(entries.map((entry, index) => [entry.factType, index]));
+    return entries.map((entry, index) => ({
+      kind: "FactAsserted" as const,
+      factType: entry.factType,
+      effect: structuredClone(entry.effect),
+      ...(entry.detail !== undefined && { detail: structuredClone(entry.detail) }),
+      // A fact holds until the same fact type is asserted again. The KB stores
+      // this as `supersededBy`; here the log order carries it.
+      superseded: lastOfType.get(entry.factType) !== index,
+      provenance: {
+        redacted: false as const,
+        entryId: entry.entryId,
+        factType: entry.factType,
+        author: structuredClone(entry.author),
+        llmInvolved: false,
+        recordedAt: entry.recordedAt,
+        veracity: "CANON" as const,
+        source: structuredClone(entry.source),
+      },
+    }));
+  }
+
+  /** Append one recorded fact, in the contract's words, and return its id. */
+  private appendEntry(
+    subjectId: CharacterId,
+    factType: FactType,
+    effect: Record<string, unknown>,
+    context: ActorContext,
+    source: Source,
+    detail?: Record<string, unknown>,
+  ): EntryId {
+    const entryId = `entry-${++this.entrySequence}` as EntryId;
+    this.entryLog.push({
+      entryId,
+      subjectId,
+      factType,
+      effect: structuredClone(effect),
+      ...(detail !== undefined && { detail: structuredClone(detail) }),
+      recordedAt: new Date().toISOString(),
+      author: { userId: context.userId, tier: context.viewerRole },
+      source,
+    });
+    return entryId;
+  }
+
   async listLocations(context: ViewerContext): Promise<LocationSummary[]> {
     return visibleLocations(this.locations, context);
   }
@@ -167,7 +249,7 @@ export class InMemoryKnowledgeBaseGateway implements KnowledgeBaseGateway {
 
   async recordCharacterActivated(
     input: ActivateCharacterEventInput,
-    _context: ActorContext,
+    context: ActorContext,
   ): Promise<CharacterCommandResult> {
     const character = this.characters.get(input.characterId);
     if (!character) {
@@ -192,6 +274,23 @@ export class InMemoryKnowledgeBaseGateway implements KnowledgeBaseGateway {
       countsAgainstRosterLimit: true,
     };
     this.characters.set(updated.id, updated);
+
+    const activation: Source = { type: "APP_WORKFLOW", ref: "activate-character" };
+    this.appendEntry(input.characterId, "character.lifecycle", { status: "ACTIVE" }, context, activation);
+    this.appendEntry(
+      input.characterId,
+      "character.location",
+      { locationId: input.startingLocationId },
+      context,
+      activation,
+    );
+    this.appendEntry(
+      input.characterId,
+      "entity.discoverability",
+      { level: "CAMPAIGN" },
+      context,
+      activation,
+    );
 
     this.eventSequence = Math.max(this.eventSequence + 1, updated.version);
     const eventId = `event-${this.eventSequence}` as EventId;
@@ -278,7 +377,6 @@ export class InMemoryKnowledgeBaseGateway implements KnowledgeBaseGateway {
       throw new Error(`Unknown character ${input.characterId}`);
     }
 
-    const previousStatus = character.lifecycleStatus;
     const updated: CharacterDetail = {
       ...character,
       version: character.version + 1,
@@ -287,14 +385,14 @@ export class InMemoryKnowledgeBaseGateway implements KnowledgeBaseGateway {
     };
     this.characters.set(updated.id, updated);
 
-    this.lifecycleOverrideWrites.push({
-      characterId: input.characterId,
-      actorUserId: context.userId,
-      occurredAt: new Date().toISOString(),
-      previousStatus,
-      resultingStatus: input.lifecycleStatus,
-      reason: input.reason,
-    });
+    this.appendEntry(
+      input.characterId,
+      "character.lifecycle",
+      { status: input.lifecycleStatus },
+      context,
+      { type: "GM_ACTION" },
+      input.reason === undefined ? undefined : { reason: input.reason },
+    );
 
     const eventId = `event-${++this.eventSequence}` as EventId;
     return {

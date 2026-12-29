@@ -1,8 +1,9 @@
+import type { HistoryEntry } from "@west-wiki/contract";
+
 import type {
   CharacterCommandResult,
   CharacterDetail,
   CharacterId,
-  CharacterLifecycleStatus,
   CharacterSummary,
   LocationId,
   LocationSummary,
@@ -68,15 +69,6 @@ export interface LifecycleOverrideEventInput {
   reason?: string;
 }
 
-export interface LifecycleOverrideAuditRecord {
-  characterId: CharacterId;
-  actorUserId: UserId;
-  occurredAt: string;
-  previousStatus: CharacterLifecycleStatus;
-  resultingStatus: LifecycleOverrideTarget;
-  reason?: string;
-}
-
 /**
  * A character has finished travelling and is now somewhere else.
  *
@@ -113,6 +105,21 @@ export interface KnowledgeBaseGateway {
     characterId: CharacterId,
     context: ViewerContext,
   ): Promise<CharacterDetail | null>;
+
+  /**
+   * A character's entries as the viewer may see them, oldest first. Null when
+   * there is no such character, or the viewer cannot discover it.
+   *
+   * Deliberately the same signature and null semantics as the KB's own
+   * `readHistory` (`GET /entities/:id/history`), so #181 replaces the
+   * implementation without reshaping the seam. Provenance is where a lifecycle
+   * override is recorded; the application keeps no audit record of its own
+   * (ADR 006).
+   */
+  getCharacterHistory(
+    characterId: CharacterId,
+    context: ViewerContext,
+  ): Promise<HistoryEntry[] | null>;
 
   listLocations(context: ViewerContext): Promise<LocationSummary[]>;
 

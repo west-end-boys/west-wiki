@@ -22,6 +22,7 @@ import type {
   KnowledgeBaseGateway,
   ViewerContext,
 } from "./knowledge-base-gateway.js";
+import type { HistoryEntry } from "@west-wiki/contract";
 import type { SeedLocation } from "./stand-in-seed.js";
 
 export interface GatewaySeed {
@@ -564,6 +565,97 @@ export function describeKnowledgeBaseGatewayContract(
         );
 
         expect(character.lifecycleStatus).toBe("MISSING");
+      });
+
+      // ADR 006 puts this on the KB: a recorded fact already carries who
+      // asserted it, when, and what it replaced. An audit record the
+      // application keeps alongside is a second copy that drifts, and one the
+      // KB cannot see - so a GM auditing a character would miss the override.
+      describe("a lifecycle override is recorded as provenance", () => {
+        const REASON = "Lost in the Gloaming.";
+
+        const overridden = async (kb: KnowledgeBaseGateway) => {
+          await activate(kb);
+          await kb.recordCharacterLifecycleOverridden(
+            { characterId: "tordek", lifecycleStatus: "MISSING", reason: REASON },
+            gm,
+          );
+          return (await kb.getCharacterHistory("tordek", gm)) ?? [];
+        };
+
+        const lifecycleEntries = (history: readonly HistoryEntry[]) =>
+          history.filter((entry) => entry.factType === "character.lifecycle");
+
+        it("appears in the character's history as a lifecycle fact", async () => {
+          const kb = await gatewayFrom(SEED);
+
+          const entries = lifecycleEntries(await overridden(kb));
+
+          expect(entries.at(-1)).toMatchObject({
+            kind: "FactAsserted",
+            factType: "character.lifecycle",
+            effect: { status: "MISSING" },
+          });
+        });
+
+        it("attributes the override to the member who made it", async () => {
+          const startedAt = Date.now();
+          const kb = await gatewayFrom(SEED);
+
+          const { provenance } = lifecycleEntries(await overridden(kb)).at(-1)!;
+
+          expect(provenance.redacted).toBe(false);
+          if (provenance.redacted) return;
+          expect(provenance.author).toEqual({ userId: gm.userId, tier: "GM" });
+          expect(provenance.source).toEqual({ type: "GM_ACTION" });
+          // Not merely parseable: a fixed timestamp satisfies both "parses" and
+          // "is in order", so neither caught a gateway stamping the epoch.
+          expect(Date.parse(provenance.recordedAt)).toBeGreaterThanOrEqual(startedAt);
+          expect(Date.parse(provenance.recordedAt)).toBeLessThanOrEqual(Date.now());
+        });
+
+        it("marks the status the override replaced as superseded", async () => {
+          // This is the "what it superseded" half of provenance. Without it a
+          // reader sees two lifecycle facts and cannot tell which one holds.
+          const kb = await gatewayFrom(SEED);
+
+          const entries = lifecycleEntries(await overridden(kb));
+
+          expect(entries.length).toBeGreaterThan(1);
+          expect(entries.at(-2)?.superseded).toBe(true);
+          expect(entries.at(-1)?.superseded).toBe(false);
+        });
+
+        it("gives the reason to the GM who recorded it", async () => {
+          const kb = await gatewayFrom(SEED);
+
+          expect(lifecycleEntries(await overridden(kb)).at(-1)?.detail).toEqual({ reason: REASON });
+        });
+
+        it("returns entries oldest first", async () => {
+          const kb = await gatewayFrom(SEED);
+
+          const times = (await overridden(kb)).map((entry) =>
+            Date.parse(entry.provenance.recordedAt),
+          );
+
+          // Asserting sortedness alone passes on an empty history, which is
+          // how this test first went green against a stub returning [].
+          expect(times.length).toBeGreaterThan(2);
+          expect(times).toEqual([...times].sort((a, b) => a - b));
+        });
+
+        it("has no history to give for a character the viewer cannot discover", async () => {
+          // A draft is private to its owner, so it is the case that tests this.
+          // Activating first would make the character campaign-discoverable and
+          // the assertion would be wrong rather than strict - which is how this
+          // test first failed.
+          const kb = await gatewayFrom(SEED);
+
+          expect(await kb.getCharacterHistory("tordek", otherPlayer)).toBeNull();
+          expect(await kb.getCharacterHistory("tordek", gm)).toBeNull();
+          expect(await kb.getCharacterHistory("ghost", gm)).toBeNull();
+        });
       });
 
       it("advances the version on every write, not only on edits", async () => {
