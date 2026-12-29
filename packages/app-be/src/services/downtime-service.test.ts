@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { DEFAULT_DOWNTIME_TYPES } from "../index.js";
 import type {
   CampaignView,
   CharacterCommitment,
@@ -21,7 +22,10 @@ const campaign: CampaignView = {
   gameSystem: "shadowdark",
   timezone: "America/Chicago",
   characterRules: { maxRosterSize: 3, activationPolicy: "AUTOMATIC", startingLocationIds: ["marins-hold"] },
-  downtimeRules: { maxActivitiesBetweenExpeditions: 1 },
+  downtimeRules: {
+    maxActivitiesBetweenExpeditions: 1,
+    types: [...DEFAULT_DOWNTIME_TYPES],
+  },
   travelRules: { durationDays: 14 },
 };
 

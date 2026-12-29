@@ -6,6 +6,7 @@
  */
 import { describe, expect, it } from "vitest";
 
+import { DEFAULT_DOWNTIME_TYPES } from "../index.js";
 import type { CampaignId, UserId } from "../index.js";
 import type { CampaignStore, CreateCampaignInput } from "./campaign-store.js";
 
@@ -19,7 +20,10 @@ const CAMPAIGN: CreateCampaignInput = {
     activationPolicy: "AUTOMATIC",
     startingLocationIds: ["wardenwood", "marins-hold"],
   },
-  downtimeRules: { maxActivitiesBetweenExpeditions: 1 },
+  downtimeRules: {
+    maxActivitiesBetweenExpeditions: 1,
+    types: [...DEFAULT_DOWNTIME_TYPES],
+  },
   travelRules: { durationDays: 14 },
 };
 
@@ -71,7 +75,10 @@ export function describeCampaignStoreContract(
           activationPolicy: "GM_APPROVAL" as const,
           startingLocationIds: ["reme", "wardenwood", "alkesh"],
         },
-        downtimeRules: { maxActivitiesBetweenExpeditions: 2 },
+        downtimeRules: {
+    maxActivitiesBetweenExpeditions: 2,
+    types: [...DEFAULT_DOWNTIME_TYPES],
+  },
   travelRules: { durationDays: 14 },
       };
 
@@ -79,6 +86,75 @@ export function describeCampaignStoreContract(
 
       expect(returned).toEqual(updated);
       expect(await store.getCampaign()).toEqual(updated);
+    });
+
+    it("keeps every downtime type, in the order configured", async () => {
+      const store = await freshStore();
+
+      const campaign = await store.createCampaign(CAMPAIGN);
+
+      expect(campaign.downtimeRules.types.map((type) => type.id)).toEqual(
+        DEFAULT_DOWNTIME_TYPES.map((type) => type.id),
+      );
+    });
+
+    it("keeps each type's allowance flag and its fields", async () => {
+      const store = await freshStore();
+      await store.createCampaign(CAMPAIGN);
+
+      const types = (await store.getCampaign())?.downtimeRules.types ?? [];
+      const crafting = types.find((type) => type.id === "CRAFTING");
+
+      expect(crafting).toMatchObject({
+        name: "Crafting",
+        usesAllowance: true,
+        withdrawn: false,
+        fields: [{ key: "what", label: "What is being made", required: true }],
+      });
+    });
+
+    it("stores a type the campaign added, with no fields and no allowance", async () => {
+      const store = await freshStore();
+      const created = await store.createCampaign(CAMPAIGN);
+      const pilgrimage = {
+        id: "PILGRIMAGE",
+        name: "Pilgrimage",
+        description: "Walking to a shrine.",
+        usesAllowance: false,
+        withdrawn: false,
+        fields: [],
+      };
+
+      await store.updateCampaign({
+        ...created,
+        downtimeRules: {
+          ...created.downtimeRules,
+          types: [...created.downtimeRules.types, pilgrimage],
+        },
+      });
+
+      expect((await store.getCampaign())?.downtimeRules.types).toContainEqual(pilgrimage);
+    });
+
+    it("keeps a withdrawn type rather than dropping it", async () => {
+      // Withdrawn, never deleted (app ADR 007): an existing commitment keeps
+      // its type, and a read never fails because configuration moved.
+      const store = await freshStore();
+      const created = await store.createCampaign(CAMPAIGN);
+
+      await store.updateCampaign({
+        ...created,
+        downtimeRules: {
+          ...created.downtimeRules,
+          types: created.downtimeRules.types.map((type) =>
+            type.id === "CAROUSING" ? { ...type, withdrawn: true } : type,
+          ),
+        },
+      });
+
+      const types = (await store.getCampaign())?.downtimeRules.types ?? [];
+      expect(types.find((type) => type.id === "CAROUSING")?.withdrawn).toBe(true);
+      expect(types).toHaveLength(DEFAULT_DOWNTIME_TYPES.length);
     });
 
     it("refuses to update a campaign it does not have", async () => {

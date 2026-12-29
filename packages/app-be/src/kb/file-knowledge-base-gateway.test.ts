@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { DomainError } from "../domain/domain-error.js";
+import { DEFAULT_DOWNTIME_TYPES } from "../index.js";
 import type { CampaignView, LocationSummary } from "../index.js";
 import type { ActorContext } from "./knowledge-base-gateway.js";
 import { FileKnowledgeBaseGateway } from "./file-knowledge-base-gateway.js";
@@ -22,6 +23,7 @@ const campaign: CampaignView = {
   },
   downtimeRules: {
     maxActivitiesBetweenExpeditions: 1,
+    types: [...DEFAULT_DOWNTIME_TYPES],
   },
   travelRules: { durationDays: 14 },
 };

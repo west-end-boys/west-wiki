@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { DEFAULT_DOWNTIME_TYPES } from "../index.js";
 import type { CampaignView, LocationSummary } from "../index.js";
 import { InMemoryKnowledgeBaseGateway } from "../kb/in-memory-knowledge-base-gateway.js";
 import type { ActorContext } from "../kb/knowledge-base-gateway.js";
@@ -16,7 +17,10 @@ const campaign: CampaignView = {
     activationPolicy: "AUTOMATIC",
     startingLocationIds: ["marins-hold"],
   },
-  downtimeRules: { maxActivitiesBetweenExpeditions: 1 },
+  downtimeRules: {
+    maxActivitiesBetweenExpeditions: 1,
+    types: [...DEFAULT_DOWNTIME_TYPES],
+  },
   travelRules: { durationDays: 14 },
 };
 
@@ -77,7 +81,10 @@ describe("CampaignService.editCampaign", () => {
     const expected: CampaignView = {
       ...campaign,
       characterRules: { ...campaign.characterRules, maxRosterSize: 5 },
-      downtimeRules: { maxActivitiesBetweenExpeditions: 2 },
+      downtimeRules: {
+    maxActivitiesBetweenExpeditions: 2,
+    types: [...DEFAULT_DOWNTIME_TYPES],
+  },
     };
     expect(result).toEqual(expected);
     expect(await store.getCampaign()).toEqual(expected);

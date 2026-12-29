@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { DEFAULT_DOWNTIME_TYPES } from "../index.js";
 import type {
   CampaignView,
   CharacterDetail,
@@ -23,6 +24,7 @@ const campaign: CampaignView = {
   },
   downtimeRules: {
     maxActivitiesBetweenExpeditions: 1,
+    types: [...DEFAULT_DOWNTIME_TYPES],
   },
   travelRules: { durationDays: 14 },
 };
