@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -227,5 +227,74 @@ describe("FileKnowledgeBaseGateway", () => {
     });
     expect(publicCharacter).not.toBeNull();
     expect(publicCharacter?.gameData).toEqual({});
+  });
+});
+
+describe("the persisted batch speaks the contract's vocabulary", () => {
+  it("records an actor's tier, not the application's viewerRole", async () => {
+    // ADR 006 names the field `tier` (packages/contract, context.ts). The file
+    // is the KB's own log, but the words on it should be the contract's.
+    const filePath = tempFile();
+    const kb = gateway(filePath);
+    await kb.recordCharacterCreated(
+      { name: "Tordek", gameData: {}, ownerUserId: "player-1" },
+      context,
+    );
+
+    const stored = JSON.parse(readFileSync(filePath, "utf8")) as {
+      batches: { actor: Record<string, unknown> }[];
+    };
+
+    expect(stored.batches[0]?.actor).toEqual({ userId: "player-1", tier: "PLAYER" });
+  });
+
+  it("names a workflow with `ref`, as the contract's Source does", async () => {
+    const filePath = tempFile();
+    const kb = gateway(filePath);
+    await kb.recordCharacterCreated(
+      { name: "Tordek", gameData: {}, ownerUserId: "player-1" },
+      context,
+    );
+
+    const stored = JSON.parse(readFileSync(filePath, "utf8")) as {
+      batches: { source: Record<string, unknown> }[];
+    };
+
+    expect(stored.batches[0]?.source).toEqual({ type: "APP_WORKFLOW", ref: "create-character" });
+  });
+
+  it("reads a file written before the vocabulary changed", async () => {
+    // There is real dev data in this shape. Refusing to load it, or loading it
+    // and losing the author, would both be worse than a migration.
+    const filePath = tempFile();
+    writeFileSync(
+      filePath,
+      JSON.stringify({
+        schemaVersion: 1,
+        batches: [
+          {
+            idempotencyKey: "seed-character-tordek",
+            actor: { userId: "user-1", viewerRole: "ADMINISTRATOR" },
+            source: { type: "APP_WORKFLOW", workflow: "seed-character" },
+            entries: [],
+          },
+        ],
+      }),
+      "utf8",
+    );
+
+    const kb = gateway(filePath);
+    await kb.recordCharacterCreated(
+      { name: "Brenna", gameData: {}, ownerUserId: "player-1" },
+      context,
+    );
+
+    const stored = JSON.parse(readFileSync(filePath, "utf8")) as {
+      schemaVersion: number;
+      batches: { actor: Record<string, unknown>; source: Record<string, unknown> }[];
+    };
+    expect(stored.schemaVersion).toBe(2);
+    expect(stored.batches[0]?.actor).toEqual({ userId: "user-1", tier: "ADMINISTRATOR" });
+    expect(stored.batches[0]?.source).toEqual({ type: "APP_WORKFLOW", ref: "seed-character" });
   });
 });

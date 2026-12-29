@@ -8,7 +8,13 @@ import {
 import { dirname } from "node:path";
 import { randomUUID } from "node:crypto";
 
-import { applyMergePatch, type FactType, type VisibilityLevel } from "@west-wiki/contract";
+import {
+  applyMergePatch,
+  type Actor,
+  type FactType,
+  type Source,
+  type VisibilityLevel,
+} from "@west-wiki/contract";
 
 import { DomainError } from "../domain/domain-error.js";
 import { type SeedLocation, visibleLocations } from "./stand-in-seed.js";
@@ -61,19 +67,27 @@ interface FactAssertedEntry {
 
 type PersistedEntry = EntityCreatedEntry | FactAssertedEntry;
 
+/**
+ * One recorded batch.
+ *
+ * `actor` and `source` are the contract's own types (ADR 006): this file is
+ * the KB's log rather than the wire, but the words on it are the contract's,
+ * so a real KB reading it later needs no glossary. The entries are not the
+ * contract's `Entry` - those describe a *request*, and these carry the ids and
+ * positions the KB assigned.
+ */
 interface PersistedBatch {
   idempotencyKey: string;
-  actor: ActorContext;
-  source: {
-    type: "APP_WORKFLOW" | "GM_ACTION";
-    workflow?: string;
-  };
+  actor: Actor;
+  source: Source;
   expectedVersions?: Record<string, number>;
   entries: PersistedEntry[];
 }
 
+const SCHEMA_VERSION = 2;
+
 interface PersistedKnowledgeBaseFile {
-  schemaVersion: 1;
+  schemaVersion: typeof SCHEMA_VERSION;
   batches: PersistedBatch[];
 }
 
@@ -171,8 +185,8 @@ export class FileKnowledgeBaseGateway implements KnowledgeBaseGateway {
     const occurredAt = new Date().toISOString();
     const batch = this.appendBatch({
       idempotencyKey: this.idempotencyKeyFactory(),
-      actor: context,
-      source: { type: "APP_WORKFLOW", workflow: "create-character" },
+      actor: actorOf(context),
+      source: { type: "APP_WORKFLOW", ref: "create-character" },
       entries: [
         this.entityCreated(characterId, input.ownerUserId, occurredAt),
         this.fact(characterId, "character.name", input.name, occurredAt),
@@ -229,8 +243,8 @@ export class FileKnowledgeBaseGateway implements KnowledgeBaseGateway {
 
     const batch = this.appendBatch({
       idempotencyKey: this.idempotencyKeyFactory(),
-      actor: context,
-      source: { type: "APP_WORKFLOW", workflow: "edit-character" },
+      actor: actorOf(context),
+      source: { type: "APP_WORKFLOW", ref: "edit-character" },
       expectedVersions: {
         [input.characterId]: input.expectedVersion,
       },
@@ -250,8 +264,8 @@ export class FileKnowledgeBaseGateway implements KnowledgeBaseGateway {
     const occurredAt = new Date().toISOString();
     const batch = this.appendBatch({
       idempotencyKey: this.idempotencyKeyFactory(),
-      actor: context,
-      source: { type: "APP_WORKFLOW", workflow: "activate-character" },
+      actor: actorOf(context),
+      source: { type: "APP_WORKFLOW", ref: "activate-character" },
       expectedVersions: { [input.characterId]: character.version },
       entries: [
         this.unpositionedFact(
@@ -286,7 +300,7 @@ export class FileKnowledgeBaseGateway implements KnowledgeBaseGateway {
     const occurredAt = new Date().toISOString();
     const batch = this.appendBatch({
       idempotencyKey: this.idempotencyKeyFactory(),
-      actor: context,
+      actor: actorOf(context),
       source: { type: "GM_ACTION" },
       expectedVersions: { [input.characterId]: character.version },
       entries: [
@@ -314,8 +328,8 @@ export class FileKnowledgeBaseGateway implements KnowledgeBaseGateway {
 
     const batch = this.appendBatch({
       idempotencyKey: this.idempotencyKeyFactory(),
-      actor: context,
-      source: { type: "APP_WORKFLOW", workflow: "travel-character" },
+      actor: actorOf(context),
+      source: { type: "APP_WORKFLOW", ref: "travel-character" },
       expectedVersions: { [input.characterId]: character.version },
       entries: [
         this.unpositionedFact(
@@ -340,8 +354,8 @@ export class FileKnowledgeBaseGateway implements KnowledgeBaseGateway {
     const occurredAt = new Date().toISOString();
     const batch = this.appendBatch({
       idempotencyKey: this.idempotencyKeyFactory(),
-      actor: context,
-      source: { type: "APP_WORKFLOW", workflow: "retire-character" },
+      actor: actorOf(context),
+      source: { type: "APP_WORKFLOW", ref: "retire-character" },
       expectedVersions: { [input.characterId]: character.version },
       entries: [
         {
@@ -646,17 +660,24 @@ export class FileKnowledgeBaseGateway implements KnowledgeBaseGateway {
 
   private loadStore(): PersistedKnowledgeBaseFile {
     if (!existsSync(this.filePath)) {
-      return { schemaVersion: 1, batches: [] };
+      return { schemaVersion: SCHEMA_VERSION, batches: [] };
     }
 
-    const parsed = JSON.parse(
-      readFileSync(this.filePath, "utf8"),
-    ) as PersistedKnowledgeBaseFile;
+    // Typed loosely on purpose: the file on disk may be an older version than
+    // this build writes, which is the whole point of reading the number first.
+    const parsed = JSON.parse(readFileSync(this.filePath, "utf8")) as {
+      schemaVersion: number;
+      batches: PersistedBatch[];
+    };
 
-    if (parsed.schemaVersion !== 1 || !Array.isArray(parsed.batches)) {
+    if (!Array.isArray(parsed.batches)) {
       throw new Error("Unsupported KB persistence file.");
     }
-    return parsed;
+    if (parsed.schemaVersion === 1) return migrateFromVersion1(parsed.batches);
+    if (parsed.schemaVersion !== SCHEMA_VERSION) {
+      throw new Error("Unsupported KB persistence file.");
+    }
+    return { schemaVersion: SCHEMA_VERSION, batches: parsed.batches };
   }
 
   private persistStore(): void {
@@ -720,11 +741,8 @@ export class FileKnowledgeBaseGateway implements KnowledgeBaseGateway {
 
     this.appendBatch({
       idempotencyKey: `seed-character-${character.id}`,
-      actor: {
-        userId: character.ownerUserId,
-        viewerRole: "ADMINISTRATOR",
-      },
-      source: { type: "APP_WORKFLOW", workflow: "seed-character" },
+      actor: { userId: character.ownerUserId, tier: "ADMINISTRATOR" },
+      source: { type: "APP_WORKFLOW", ref: "seed-character" },
       entries,
     });
   }
@@ -738,3 +756,27 @@ function asObject(value: unknown): Record<string, unknown> {
 }
 
 
+
+/** The contract's Actor, from the application's own context (ADR 006). */
+function actorOf(context: ActorContext): Actor {
+  return { userId: context.userId, tier: context.viewerRole };
+}
+
+/**
+ * Version 1 wrote the application's words: `viewerRole` for an actor's tier,
+ * and `workflow` for a source's reference. The recorded entries are unchanged.
+ */
+function migrateFromVersion1(version1: PersistedBatch[]): PersistedKnowledgeBaseFile {
+  const batches = version1.map((batch) => {
+    const actor = batch.actor as unknown as { userId: UserId; viewerRole?: Actor["tier"]; tier?: Actor["tier"] };
+    const source = batch.source as unknown as { type: Source["type"]; workflow?: string; ref?: string };
+    return {
+      ...batch,
+      actor: { userId: actor.userId, tier: actor.tier ?? actor.viewerRole ?? "PLAYER" },
+      source: (source.workflow === undefined && source.ref === undefined
+        ? { type: source.type }
+        : { type: source.type, ref: source.ref ?? source.workflow }) as Source,
+    };
+  });
+  return { schemaVersion: SCHEMA_VERSION, batches };
+}
