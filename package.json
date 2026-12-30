@@ -13,6 +13,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "import:map": "npm run import:map --workspace packages/kb",
+    "playtest": "node tools/playtest.mjs",
     "map:view": "node tools/map-viewer/serve.mjs"
   },
   "devDependencies": {
