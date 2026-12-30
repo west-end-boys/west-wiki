@@ -6,6 +6,8 @@
  */
 import type { Server } from "node:http";
 
+import type { HistoryEntry } from "@west-wiki/contract";
+
 import { createKbApp } from "@west-wiki/kb/src/http/create-kb-app.js";
 import { listen } from "@west-wiki/kb/src/http/listen.js";
 import { openSqliteEventLog } from "@west-wiki/kb/src/log/sqlite-event-log.js";
@@ -36,7 +38,11 @@ beforeEach(async () => {
   const address = server.address();
   const port = typeof address === "object" && address !== null ? address.port : 0;
   baseUrl = `http://127.0.0.1:${port}`;
-  client = new KbServiceClient(baseUrl);
+  client = new KbServiceClient({
+    baseUrl,
+    campaignId: "western-reaches",
+    gameSystem: "shadowdark",
+  });
 });
 
 afterEach(async () => {
@@ -248,5 +254,214 @@ describe("KbServiceClient place reads", () => {
     // too (summarizeLocations, packages/kb/src/projection/place.ts).
     expect(await client.listLocations(OWNER)).toEqual([]);
     expect((await client.listLocations(GM)).map(({ id }) => id)).toEqual(["huran"]);
+  });
+});
+
+/** The newest lifecycle entry a viewer can see. Fails if the viewer sees none. */
+function lastLifecycle(history: HistoryEntry[] | null): HistoryEntry {
+  const lifecycleEntries = (history ?? []).filter(
+    ({ factType }) => factType === "character.lifecycle",
+  );
+  const newest = lifecycleEntries.at(-1);
+  if (newest === undefined) throw new Error("The viewer sees no lifecycle entry");
+  return newest;
+}
+
+describe("KbServiceClient writes", () => {
+  describe("recordCharacterCreated", () => {
+    it("creates a character the KB names, private to its owner", async () => {
+      const { character, eventIds } = await client.recordCharacterCreated(
+        { name: "Tordek", gameData: { class: "fighter" }, ownerUserId: OWNER.userId },
+        OWNER,
+      );
+
+      expect(character).toMatchObject({
+        name: "Tordek",
+        ownerUserId: OWNER.userId,
+        campaignId: "western-reaches",
+        gameSystem: "shadowdark",
+        lifecycleStatus: "DRAFT",
+        gameData: { class: "fighter" },
+      });
+      expect(eventIds?.length).toBeGreaterThan(0);
+      // A draft is the owner's alone until activation publishes it.
+      expect(await client.getCharacter(character.id, OTHER_PLAYER)).toBeNull();
+      expect(await client.getCharacter(character.id, OWNER)).not.toBeNull();
+    });
+  });
+
+  describe("recordCharacterEdited", () => {
+    it("applies a name change and a game-data patch", async () => {
+      const created = await client.recordCharacterCreated(
+        { name: "Tordek", gameData: { class: "fighter", level: 1 }, ownerUserId: OWNER.userId },
+        OWNER,
+      );
+
+      const { character } = await client.recordCharacterEdited(
+        {
+          characterId: created.character.id,
+          expectedVersion: created.character.version,
+          name: "Tordek Stonehelm",
+          gameDataPatch: { level: 2 },
+        },
+        OWNER,
+      );
+
+      expect(character.name).toBe("Tordek Stonehelm");
+      expect(character.gameData).toEqual({ class: "fighter", level: 2 });
+      expect(character.version).toBeGreaterThan(created.character.version);
+    });
+
+    it("surfaces a stale expected version as KB_CONFLICT", async () => {
+      const created = await client.recordCharacterCreated(
+        { name: "Tordek", gameData: {}, ownerUserId: OWNER.userId },
+        OWNER,
+      );
+
+      await expect(
+        client.recordCharacterEdited(
+          {
+            characterId: created.character.id,
+            expectedVersion: created.character.version - 1,
+            name: "Too Late",
+          },
+          OWNER,
+        ),
+      ).rejects.toMatchObject({ code: "KB_CONFLICT" });
+    });
+
+    it("records nothing when the edit changes nothing", async () => {
+      const created = await client.recordCharacterCreated(
+        { name: "Tordek", gameData: {}, ownerUserId: OWNER.userId },
+        OWNER,
+      );
+
+      const { character, eventIds } = await client.recordCharacterEdited(
+        {
+          characterId: created.character.id,
+          expectedVersion: created.character.version,
+          name: "Tordek",
+        },
+        OWNER,
+      );
+
+      expect(eventIds).toEqual([]);
+      expect(character.version).toBe(created.character.version);
+    });
+  });
+
+  describe("recordCharacterActivated", () => {
+    it("sets the character active, places it, and publishes it to the campaign", async () => {
+      await seedPlaces("PUBLIC");
+      const created = await client.recordCharacterCreated(
+        { name: "Tordek", gameData: {}, ownerUserId: OWNER.userId },
+        OWNER,
+      );
+
+      const { character } = await client.recordCharacterActivated(
+        { characterId: created.character.id, startingLocationId: "huran" },
+        OWNER,
+      );
+
+      expect(character.lifecycleStatus).toBe("ACTIVE");
+      expect(character.currentLocation).toEqual({
+        disclosed: true,
+        entity: {
+          id: "huran",
+          name: "Huran",
+          kind: "settlement",
+          scale: "town",
+          regionId: "huran-vale",
+        },
+      });
+      expect(character.countsAgainstRosterLimit).toBe(true);
+      // Activation publishes the draft: another campaign member can now see it.
+      expect(await client.getCharacter(character.id, OTHER_PLAYER)).not.toBeNull();
+    });
+  });
+
+  describe("recordCharacterRetired", () => {
+    it("retires the character and keeps its narrative readable by its author", async () => {
+      await seedPlaces("PUBLIC");
+      const created = await client.recordCharacterCreated(
+        { name: "Tordek", gameData: {}, ownerUserId: OWNER.userId },
+        OWNER,
+      );
+      await client.recordCharacterActivated(
+        { characterId: created.character.id, startingLocationId: "huran" },
+        OWNER,
+      );
+
+      const { character } = await client.recordCharacterRetired(
+        {
+          characterId: created.character.id,
+          locationId: "huran",
+          narrative: "Hung up the axe at last.",
+        },
+        OWNER,
+      );
+
+      expect(character.lifecycleStatus).toBe("RETIRED");
+
+      const own = await client.getCharacterHistory(character.id, OWNER);
+      expect(lastLifecycle(own).detail).toEqual({ narrative: "Hung up the axe at last." });
+
+      const stranger = await client.getCharacterHistory(character.id, OTHER_PLAYER);
+      expect(lastLifecycle(stranger).detail).toBeUndefined();
+    });
+  });
+
+  describe("recordCharacterLifecycleOverridden", () => {
+    it("records a GM override with the reason kept from the owner", async () => {
+      await seedPlaces("PUBLIC");
+      const created = await client.recordCharacterCreated(
+        { name: "Tordek", gameData: {}, ownerUserId: OWNER.userId },
+        OWNER,
+      );
+      // A draft is discoverable by its owner alone, GMs included, so a GM can
+      // only act on a character once activation has published it.
+      await client.recordCharacterActivated(
+        { characterId: created.character.id, startingLocationId: "huran" },
+        OWNER,
+      );
+
+      const { character } = await client.recordCharacterLifecycleOverridden(
+        {
+          characterId: created.character.id,
+          lifecycleStatus: "MISSING",
+          reason: "Vanished in the Underdeep.",
+        },
+        GM,
+      );
+
+      expect(character.lifecycleStatus).toBe("MISSING");
+
+      const asGm = await client.getCharacterHistory(character.id, GM);
+      expect(lastLifecycle(asGm).detail).toEqual({ reason: "Vanished in the Underdeep." });
+
+      const asOwner = await client.getCharacterHistory(character.id, OWNER);
+      expect(lastLifecycle(asOwner).detail).toBeUndefined();
+    });
+  });
+
+  describe("recordCharacterTraveled", () => {
+    it("moves the character to its destination", async () => {
+      await seedPlaces("PUBLIC");
+      const created = await client.recordCharacterCreated(
+        { name: "Tordek", gameData: {}, ownerUserId: OWNER.userId },
+        OWNER,
+      );
+      await client.recordCharacterActivated(
+        { characterId: created.character.id, startingLocationId: "huran" },
+        OWNER,
+      );
+
+      const { character } = await client.recordCharacterTraveled(
+        { characterId: created.character.id, destinationLocationId: "huran" },
+        OWNER,
+      );
+
+      expect(character.currentLocation).toMatchObject({ disclosed: true });
+    });
   });
 });
