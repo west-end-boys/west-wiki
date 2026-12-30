@@ -167,6 +167,12 @@ are correct:
 Code that reads only one of them will miss the other. When adding travel or
 expedition-eligibility logic, handle both.
 
+**They share a name because they are one thing at two scales.** A party on a
+`river` hex and a party travelling along a `river` connection both roll on the
+river encounter table. Renaming either would put this file out of step with
+the vocabulary used at the table, for a collision that cannot actually happen:
+`terrain` is a property of a hex and `type` is a property of a connection.
+
 ---
 
 ## Regions
@@ -193,6 +199,20 @@ river is an edge while a major river is a hex.
 
 The two hexes are **adjacent**: an edge spans exactly one boundary. `A-B` and
 `B-A` are the same edge, not two.
+
+### What a connection means in play
+
+Moving from one hex to another normally uses the terrain of the hex being
+**entered** - for encounter rolls, travel time and the rest.
+
+**Travelling along a connection is the exception**: the connection governs
+instead of the terrain, representing the easier going of a road or a boat. So
+a connection is a travel affordance, not scenery, and both of its types are
+one: a way through that is better than crossing the ground.
+
+That is why a new connection type is a game-rules decision as much as a data
+one. It needs its own answer to "what happens when a party travels along it",
+which `tunnel` will too (see the project's issue #194).
 
 Draw them in the map viewer (`npm run map:view`, Connections mode: click one
 hex, click a neighbour, Assign), or write them by hand in a corrections file
