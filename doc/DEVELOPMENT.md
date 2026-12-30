@@ -59,14 +59,27 @@ Administrator's password is committed to this repository. Only the production se
 reachable from outside.
 
 **The production server needs the KB running.** It reads the world from the KB service rather than
-a stand-in, at `KB_URL` (default `http://127.0.0.1:7390`, matching `KB_PORT`). Start the KB first
-and import the map into it, or the application will start but answer `KB_UNAVAILABLE` to anything
-that touches a character:
+a stand-in, at `KB_URL` (default `http://127.0.0.1:7390`, matching `KB_PORT`). The KB must have had
+the map imported, or the application will start but answer `KB_UNAVAILABLE` to anything that touches
+a character.
+
+**`npm run playtest` starts all three together** -- the KB, the production application and the front
+end -- and stops them all on Ctrl-C:
 
 ```
-npm run import:map                       # once, creates data/runtime/kb.db from the map
+npm run import:map    # once, creates data/runtime/kb.db from the map
+npm run playtest      # KB :7390, application :3000, front end :5173
+```
+
+It refuses before starting anything if the map has never been imported, or if a new `app.db` has no
+`APP_ADMIN_EMAIL` / `APP_ADMIN_PASSWORD`, naming what is missing in both cases. If any one of the
+three exits on its own it stops the other two and exits non-zero, rather than leaving a stack that
+cannot serve a request. To run them separately instead:
+
+```
 npm start --workspace packages/kb        # serves the KB on 127.0.0.1:7390
 npm start --workspace packages/app-be    # in another terminal
+npm run dev -w @west-wiki/app-fe         # in a third
 ```
 
 The KB refuses to be addressed as anything but localhost, so `KB_URL` cannot point at another
