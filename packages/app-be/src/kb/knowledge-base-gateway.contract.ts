@@ -645,6 +645,89 @@ export function describeKnowledgeBaseGatewayContract(
           expect(times).toEqual([...times].sort((a, b) => a - b));
         });
 
+        it("keeps a GM's reason for an override from the character's owner", async () => {
+          // The registry's default for character.lifecycle detail is GM_ONLY
+          // (packages/kb/src/registry/fact-types.ts). A GM's reason for acting
+          // on someone else's character is exactly what that default is for.
+          const kb = await gatewayFrom(SEED);
+          await overridden(kb);
+
+          const own = (await kb.getCharacterHistory("tordek", actor)) ?? [];
+          const override = own.filter((entry) => entry.factType === "character.lifecycle").at(-1);
+
+          expect(override?.effect).toEqual({ status: "MISSING" });
+          expect(override?.detail).toBeUndefined();
+          expect(override?.provenance.redacted).toBe(true);
+        });
+      });
+
+      // ADR 004 defaults detail to GM-only, which is right for facts a GM
+      // records about a character and wrong for facts its owner records about
+      // their own. The player who wrote the send-off has to be able to read it.
+      describe("a retirement narrative is readable by its author", () => {
+        const NARRATIVE = "Tordek hung up his axe and opened an inn at Marin's Hold.";
+
+        const retired = async (kb: KnowledgeBaseGateway) => {
+          await activate(kb);
+          await kb.recordCharacterRetired(
+            { characterId: "tordek", locationId: "marins-hold", narrative: NARRATIVE },
+            actor,
+          );
+        };
+
+        const retirement = async (kb: KnowledgeBaseGateway, context: ViewerContext) =>
+          ((await kb.getCharacterHistory("tordek", context)) ?? [])
+            .filter((entry) => entry.factType === "character.lifecycle")
+            .at(-1);
+
+        it("gives the narrative back to the owner who wrote it", async () => {
+          const kb = await gatewayFrom(SEED);
+          await retired(kb);
+
+          expect((await retirement(kb, actor))?.detail).toEqual({ narrative: NARRATIVE });
+        });
+
+        it("gives the narrative to a GM", async () => {
+          const kb = await gatewayFrom(SEED);
+          await retired(kb);
+
+          expect((await retirement(kb, gm))?.detail).toEqual({ narrative: NARRATIVE });
+        });
+
+        it("keeps the narrative from another player", async () => {
+          const kb = await gatewayFrom(SEED);
+          await retired(kb);
+
+          const seen = await retirement(kb, otherPlayer);
+
+          expect(seen?.detail).toBeUndefined();
+          expect(seen?.provenance.redacted).toBe(true);
+        });
+
+        it("leaves the retirement itself visible to everyone who can see the character", async () => {
+          // Only the narrative's visibility changes. If this dropped to OWNER
+          // too, an activated character would vanish from another player's view.
+          const kb = await gatewayFrom(SEED);
+          await retired(kb);
+
+          expect((await retirement(kb, otherPlayer))?.effect).toEqual({ status: "RETIRED" });
+          expect((await retirement(kb, actor))?.effect).toEqual({ status: "RETIRED" });
+        });
+
+        it("tells a viewer who may not read the detail when it was recorded", async () => {
+          // Redacted provenance still carries entryId, recordedAt and veracity:
+          // the viewer learns that something happened, not who or why.
+          const kb = await gatewayFrom(SEED);
+          await retired(kb);
+
+          expect((await retirement(kb, otherPlayer))?.provenance).toMatchObject({
+            redacted: true,
+            veracity: "CANON",
+          });
+        });
+      });
+
+      describe("history visibility", () => {
         it("has no history to give for a character the viewer cannot discover", async () => {
           // A draft is private to its owner, so it is the case that tests this.
           // Activating first would make the character campaign-discoverable and
