@@ -8,11 +8,13 @@
  * check passed, but it was a warning rather than an error.
  */
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import { stageText } from "./map-viewer/connections.js";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 
@@ -94,5 +96,149 @@ describe("map-import terrain validation", () => {
       encoding: "utf8",
     });
     expect(after.status).toBe(0);
+  });
+});
+
+/**
+ * A connection as the map stores it, from two refs like "323".
+ * The last two digits are the row, anything before them the column.
+ */
+const conn = (a, b, type) => ({
+  from: { x: Number(a.slice(0, -2)) * 100, y: Number(a.slice(-2)) },
+  to: { x: Number(b.slice(0, -2)) * 100, y: Number(b.slice(-2)) },
+  type,
+});
+
+/**
+ * Run against a fresh map carrying `connections`, so no test depends on what
+ * another wrote. Returns the resulting map too, for the --apply cases.
+ */
+const runConnections = (body, { connections = [], apply = false } = {}) => {
+  const ownMap = join(dir, `map-${String(Math.random()).slice(2)}.json`);
+  writeFileSync(
+    ownMap,
+    JSON.stringify({
+      map: { id: "test", name: "Test" },
+      regions: [{ id: "testland", name: "Testland" }],
+      hexes: [
+        { x: 300, y: 23, regionId: "testland", terrain: "grassland" },
+        { x: 300, y: 24, regionId: "testland", terrain: "grassland" },
+        { x: 300, y: 25, regionId: "testland", terrain: "grassland" },
+      ],
+      connections,
+      locations: [],
+    }),
+  );
+  const file = join(dir, "connection-corrections.txt");
+  writeFileSync(file, body);
+  const r = spawnSync(
+    process.execPath,
+    ["tools/map-import.ts", file, "--map", ownMap, ...(apply ? ["--apply"] : [])],
+    { cwd: ROOT, encoding: "utf8" },
+  );
+  return {
+    code: r.status,
+    out: `${r.stdout}${r.stderr}`,
+    map: () => JSON.parse(readFileSync(ownMap, "utf8")),
+  };
+};
+
+describe("map-import connections", () => {
+  it("should add an edge between two adjacent hexes", () => {
+    const r = runConnections("[connections]\npath: 323-324\n", { apply: true });
+
+    expect(r.code).toBe(0);
+    expect(r.map().connections).toEqual([conn("323", "324", "path")]);
+  });
+
+  it("should keep the connections already on the map", () => {
+    const existing = conn("324", "325", "river");
+
+    const r = runConnections("[connections]\npath: 323-324\n", {
+      connections: [existing],
+      apply: true,
+    });
+
+    expect(r.map().connections).toHaveLength(2);
+    expect(r.map().connections[0]).toEqual(existing);
+  });
+
+  it("should write nothing without --apply", () => {
+    const r = runConnections("[connections]\npath: 323-324\n");
+
+    expect(r.out).toMatch(/dry run/);
+    expect(r.map().connections).toEqual([]);
+  });
+
+  it("should refuse a hex that is not on the map, naming it", () => {
+    const r = runConnections("[connections]\npath: 399-323\n");
+
+    expect(r.code).not.toBe(0);
+    expect(r.out).toContain("399");
+  });
+
+  it("should refuse two hexes that are not adjacent, naming both", () => {
+    // 323 and 325 are two rows apart in one column: an edge cannot span that.
+    const r = runConnections("[connections]\npath: 323-325\n");
+
+    expect(r.code).not.toBe(0);
+    expect(r.out).toContain("323");
+    expect(r.out).toContain("325");
+    expect(r.out).toMatch(/adjacent/i);
+  });
+
+  it("should refuse a connection type the map does not declare", () => {
+    const r = runConnections("[connections]\nroad: 323-324\n");
+
+    expect(r.code).not.toBe(0);
+    expect(r.out).toContain("road");
+  });
+
+  it("should report an edge already on the map as a no-op, in either order", () => {
+    const r = runConnections("[connections]\npath: 324-323\n", {
+      connections: [conn("323", "324", "path")],
+    });
+
+    expect(r.out).toMatch(/already/i);
+    expect(r.out).toMatch(/nothing to change/);
+  });
+
+  it("should refuse the same edge given twice in one correction", () => {
+    const r = runConnections("[connections]\npath: 323-324\nriver: 324-323\n");
+
+    expect(r.code).not.toBe(0);
+    expect(r.out).toMatch(/twice|already/i);
+  });
+
+  it("should warn about a non-adjacent edge already on the map", () => {
+    // Two in the real transcription skip a hex. Loading must say so rather
+    // than let a drawn-through connection pass unnoticed.
+    const r = runConnections("[connections]\npath: 323-324\n", {
+      connections: [conn("323", "325", "path")],
+    });
+
+    expect(r.out).toMatch(/not adjacent/i);
+    expect(r.out).toContain("325");
+  });
+});
+
+describe("the viewer's staged text and map-import agree", () => {
+  // A contract test: the viewer writes the [connections] section and
+  // map-import reads it. Nothing else checks that the two agree on the format,
+  // and a mismatch would only show up as a refusal in the browser after a
+  // click (.autocode/core/workflow/tdd.md, Test Tiers).
+  it("applies a section written by stageText", () => {
+    const text = stageText([
+      { a: "323", b: "324", type: "path" },
+      { a: "324", b: "325", type: "river" },
+    ]);
+
+    const r = runConnections(text, { apply: true });
+
+    expect(r.code, r.out).toBe(0);
+    expect(r.map().connections).toEqual([
+      conn("323", "324", "path"),
+      conn("324", "325", "river"),
+    ]);
   });
 });

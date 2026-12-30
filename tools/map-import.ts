@@ -16,8 +16,9 @@
  * ---------------------------------------------------------------------------
  * Corrections file format
  * ---------------------------------------------------------------------------
- * Optional [terrain] / [regions] section headers select the mode. Without a
- * header the file is read as terrain. Blank lines and # comments are ignored.
+ * Optional [terrain] / [regions] / [connections] section headers select the
+ * mode. Without a header the file is read as terrain. Blank lines and #
+ * comments are ignored.
  *
  *   [terrain]
  *   # one terrain per line, comma-separated hex refs
@@ -29,6 +30,11 @@
  *   # one column per line: "<col>: <region> <row-range>, ..."
  *   0: andrik 1-10, last-sea 11-74
  *   7: andrik 0-10, last-sea 11-39, montmar 40-41, bastion 42-46
+ *
+ *   [connections]
+ *   # one type per line, comma-separated pairs of adjacent hexes
+ *   path:  4029-3929, 3929-3830
+ *   river: 1204-1205
  *
  * Hex ref notation (terrain mode): the LAST TWO digits are the row, anything
  * before them is the column (which is x/100, matching the `x` field). Rows are
@@ -49,6 +55,11 @@
  *     regions[], likewise a hard error, since it would break referential
  *     integrity
  *   - refs that already hold the requested value are reported as no-ops
+ *   - connections join two hexes that exist and are adjacent, under a declared
+ *     type; an edge already on the map is a no-op in either order, since A-B
+ *     and B-A are one edge, and giving the same edge twice in one file is an
+ *     error. Connections are added, never removed or retyped: delete one by
+ *     hand if it is wrong.
  *   - regions mode reports rows in a named column that still have no region
  *     after the change, so a gap in the middle of a column cannot pass
  *     silently. A correction may cover only part of a column - that is normal
@@ -65,11 +76,18 @@ interface Hex {
   terrain: string;
 }
 
+/** An edge between two adjacent hexes; see data/maps/README.md, Connections. */
+interface Connection {
+  from: { x: number; y: number };
+  to: { x: number; y: number };
+  type: string;
+}
+
 interface MapDoc {
   map: { id: string; name: string };
   regions: { id: string; name: string }[];
   hexes: Hex[];
-  connections: unknown[];
+  connections: Connection[];
   locations: unknown[];
 }
 
@@ -266,7 +284,35 @@ function main(): void {
     changes.push({ hex, col, row, field, from: hex[field], to: value });
   };
 
-  let mode: Field = "terrain";
+  const connectionTypes = ["path", "river"] as const;
+  const refOfHex = (col: number, row: number): string =>
+    `${String(col)}${String(row).padStart(2, "0")}`;
+  const endsOf = (c: Connection): [string, string] => [
+    refOfHex(c.from.x / 100, c.from.y),
+    refOfHex(c.to.x / 100, c.to.y),
+  ];
+  /** An edge's identity, the same whichever way round its hexes are given. */
+  const edgeKeyOf = (a: string, b: string): string => [a, b].sort().join("-");
+  const existingEdges = new Map<string, string>();
+  for (const c of doc.connections) {
+    const [a, b] = endsOf(c);
+    existingEdges.set(edgeKeyOf(a, b), c.type);
+    const from = parseRef(a);
+    const to = parseRef(b);
+    // Two in the real transcription skip a hex. Say so rather than let a
+    // connection drawn through a hex pass unnoticed.
+    if (
+      from &&
+      to &&
+      !neighbours(from.col, from.row).some(([nc, nr]) => nc === to.col && nr === to.row)
+    ) {
+      warnings.push(`map: ${a}-${b} (${c.type}) is already recorded but is not adjacent`);
+    }
+  }
+  const newConnections: Connection[] = [];
+  const claimedEdges = new Map<string, number>();
+
+  let mode: Field | "connection" = "terrain";
   const lines = readFileSync(correctionsPath, "utf8").split("\n");
   for (const [index, rawLine] of lines.entries()) {
     const lineNo = index + 1;
@@ -281,6 +327,10 @@ function main(): void {
       mode = "regionId";
       continue;
     }
+    if (/^\[connections?\]$/i.test(line)) {
+      mode = "connection";
+      continue;
+    }
 
     const split = line.indexOf(":");
     if (split === -1) {
@@ -290,6 +340,65 @@ function main(): void {
     const key = line.slice(0, split).trim();
     const body = line.slice(split + 1).trim();
     if (!body || body === "<none>") continue;
+
+    if (mode === "connection") {
+      if (!(connectionTypes as readonly string[]).includes(key)) {
+        errors.push(
+          `line ${lineNo}: "${key}" is not a connection type; use ${connectionTypes.join(" or ")}`,
+        );
+        continue;
+      }
+      for (const token of body.split(",").map((t) => t.trim()).filter(Boolean)) {
+        const pair = /^(\d{2,})\s*-\s*(\d{2,})$/.exec(token);
+        if (!pair) {
+          errors.push(`line ${lineNo}: "${token}" is not a hex pair like "323-324"`);
+          continue;
+        }
+        const [aRef, bRef] = [pair[1] as string, pair[2] as string];
+        const a = parseRef(aRef);
+        const b = parseRef(bRef);
+        if (!a || !b) {
+          errors.push(`line ${lineNo}: "${token}" is not a valid hex pair`);
+          continue;
+        }
+        const missing = [
+          ...(byKey.has(`${a.col},${a.row}`) ? [] : [aRef]),
+          ...(byKey.has(`${b.col},${b.row}`) ? [] : [bRef]),
+        ];
+        if (missing.length > 0) {
+          errors.push(
+            `line ${lineNo}: ${missing.join(" and ")} does not exist ` +
+              `(off-grid, or on a staggered edge)`,
+          );
+          continue;
+        }
+        if (!neighbours(a.col, a.row).some(([nc, nr]) => nc === b.col && nr === b.row)) {
+          errors.push(
+            `line ${lineNo}: ${aRef} and ${bRef} are not adjacent - a connection is an ` +
+              `edge between two neighbouring hexes`,
+          );
+          continue;
+        }
+        const edgeKey = edgeKeyOf(aRef, bRef);
+        const claimedOn = claimedEdges.get(edgeKey);
+        if (claimedOn !== undefined) {
+          errors.push(`line ${lineNo}: ${token} is given twice - already on line ${claimedOn}`);
+          continue;
+        }
+        const already = existingEdges.get(edgeKey);
+        if (already !== undefined) {
+          warnings.push(`line ${lineNo}: ${token} is already recorded as a ${already} - no change`);
+          continue;
+        }
+        claimedEdges.set(edgeKey, lineNo);
+        newConnections.push({
+          from: { x: a.col * 100, y: a.row },
+          to: { x: b.col * 100, y: b.row },
+          type: key,
+        });
+      }
+      continue;
+    }
 
     if (mode === "terrain") {
       if (!declaredTerrain.has(key)) {
@@ -422,11 +531,18 @@ function main(): void {
     }
   }
 
+  if (newConnections.length > 0) {
+    const perType = new Map<string, number>();
+    for (const c of newConnections) perType.set(c.type, (perType.get(c.type) ?? 0) + 1);
+    console.log(`\n${newConnections.length} connection(s) to add:`);
+    for (const [type, count] of perType) console.log(`  ${type}: ${count}`);
+  }
+
   if (errors.length > 0) {
     console.log("\nrefusing to write - fix the errors above");
     process.exit(1);
   }
-  if (changes.length === 0) {
+  if (changes.length === 0 && newConnections.length === 0) {
     console.log("\nnothing to change");
     return;
   }
@@ -436,8 +552,13 @@ function main(): void {
   }
 
   for (const c of changes) c.hex[c.field] = c.to;
+  doc.connections.push(...newConnections);
   writeFileSync(mapPath, `${JSON.stringify(doc, null, 2)}\n`);
-  console.log(`\nwrote ${changes.length} change(s) to ${mapPath}`);
+  const wrote = [
+    ...(changes.length > 0 ? [`${changes.length} change(s)`] : []),
+    ...(newConnections.length > 0 ? [`${newConnections.length} connection(s)`] : []),
+  ].join(" and ");
+  console.log(`\nwrote ${wrote} to ${mapPath}`);
 }
 
 main();

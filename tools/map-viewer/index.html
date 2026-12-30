@@ -116,6 +116,7 @@
     <legend>Colour by</legend>
     <label><input type="radio" name="mode" value="terrain" checked> Terrain</label>
     <label><input type="radio" name="mode" value="region"> Region</label>
+    <label><input type="radio" name="mode" value="connection"> Connections</label>
     <div style="margin-top:7px">
       <select id="focus" title="Dim every region but one">
         <option value="">Focus: all regions</option>
@@ -147,7 +148,9 @@
     <legend>Corrections</legend>
     <div style="color:var(--ink-3);font-size:11px;margin-bottom:6px">
       Click hexes to select. Shift-click drags a range down a column.
+      <span id="conn-hint" hidden>Connections: select exactly two neighbouring hexes.</span>
     </div>
+    <div id="conn-msg" class="bad" style="font-size:11px;white-space:pre-wrap"></div>
     <div class="row">
       <select id="paint-field">
         <option value="terrain">terrain →</option>
@@ -210,6 +213,9 @@ import { makeTerrain, terrainProblems } from "./terrain.js";
 // the vocabulary, the mark per kind, and the check - so a second array cannot
 // appear and quietly take half the places out of this page again.
 import { describe as describeLocation, locationProblems, markOf, rankOf } from "./locations.js";
+import {
+  CONNECTION_TYPES, connectionProblems, mapConnectionProblems, stageText,
+} from "./connections.js";
 
 // ---------------------------------------------------------------------------
 // Palettes
@@ -237,6 +243,9 @@ const ui = {
 const selected = new Set();           // "col/row"
 const staged = new Map();             // "col/row" -> { field, value }
 let hovered = null, lastClicked = null;
+/** Staged connections, as { a, b, type } refs. An edge is not a hex, so it
+    cannot live in `staged`, which is keyed by hex. */
+const stagedConnections = [];
 
 const $ = (id) => document.getElementById(id);
 const canvas = $("c"), ctx = canvas.getContext("2d");
@@ -276,9 +285,11 @@ function buildPaintValues() {
   sel.innerHTML = "";
   // The option's VALUE is always the stored id; only its text is the label, so
   // a corrections block still emits exactly what goes on the hex.
-  const vals = field === "terrain"
-    ? terrain.entries.map((t) => [t.label, t.id])
-    : MAP.regions.map((r) => [r.id, r.id]);
+  const vals = ui.mode === "connection"
+    ? CONNECTION_TYPES.map((t) => [t, t])
+    : field === "terrain"
+      ? terrain.entries.map((t) => [t.label, t.id])
+      : MAP.regions.map((r) => [r.id, r.id]);
   for (const [text, value] of vals) sel.add(new Option(text, value));
 }
 
@@ -315,6 +326,7 @@ function checkData() {
   const problems = [
     ...terrainProblems(TERRAIN_REGISTRY, MAP),
     ...locationProblems(MAP),
+    ...mapConnectionProblems(MAP),
     ...paletteProblems(MAP),
   ];
   log.className = problems.length ? "bad" : "";
@@ -610,6 +622,7 @@ function pick(mx, my) {
 // Corrections — emitted in tools/map-import.ts format
 // ---------------------------------------------------------------------------
 function renderOut() {
+  const connectionsOut = stageText(stagedConnections);
   const terrain = new Map(), cols = new Set();
   for (const [k, st] of staged) {
     const [c, r] = k.split("/").map(Number);
@@ -651,8 +664,10 @@ function renderOut() {
     }
   }
 
-  $("out").value = out.join("\n");
-  $("stage-count").textContent = staged.size;
+  // The [connections] section is appended whole: it is grouped by type rather
+  // than by hex, so it does not thread through the loops above.
+  $("out").value = [out.join("\n"), connectionsOut].filter(Boolean).join("\n");
+  $("stage-count").textContent = staged.size + stagedConnections.length;
   $("sel-count").textContent = selected.size;
   syncRunButtons();
 }
@@ -660,7 +675,7 @@ function renderOut() {
 /** Grey Preview/Apply when there is nothing to send, so a dead click reads as
  *  "nothing staged" at a glance rather than looking like a broken button. */
 function syncRunButtons() {
-  const none = staged.size === 0;
+  const none = staged.size === 0 && stagedConnections.length === 0;
   $("preview").disabled = none;
   $("apply").disabled = none;
 }
@@ -729,7 +744,15 @@ canvas.addEventListener("wheel", (e) => {
 canvas.addEventListener("dblclick", fit);
 
 for (const el of document.querySelectorAll('input[name="mode"]'))
-  el.addEventListener("change", (e) => { ui.mode = e.target.value; buildKey(); draw(); });
+  el.addEventListener("change", (e) => {
+    ui.mode = e.target.value;
+    const connecting = ui.mode === "connection";
+    $("conn-hint").hidden = !connecting;
+    $("paint-field").disabled = connecting;
+    $("conn-msg").textContent = "";
+    selected.clear();
+    buildPaintValues(); buildKey(); renderOut(); draw();
+  });
 $("focus").addEventListener("change", (e) => { ui.focus = e.target.value; draw(); });
 for (const [id, k] of [["o-unknown","unknown"],["o-borders","borders"],["o-labels","labels"],
                        ["o-conn","conn"],["o-loc","loc"],["o-refs","refs"]])
@@ -742,6 +765,7 @@ $("col-jump").addEventListener("input", (e) => {
 $("col-clear").addEventListener("click", () => { $("col-jump").value = ""; ui.col = null; draw(); });
 $("paint-field").addEventListener("change", buildPaintValues);
 $("apply-paint").addEventListener("click", () => {
+  if (ui.mode === "connection") { stageConnection(); return; }
   const field = $("paint-field").value, value = $("paint-value").value;
   for (const k of selected) {
     const [c, r] = k.split("/").map(Number);
@@ -751,8 +775,39 @@ $("apply-paint").addEventListener("click", () => {
   }
   selected.clear(); renderOut(); draw();
 });
+/** Stage an edge between the two selected hexes, or say why not. */
+function stageConnection() {
+  const msg = $("conn-msg");
+  const refs = [...selected].map((k) => { const [c, r] = k.split("/").map(Number); return refOf(c, r); });
+  if (refs.length !== 2) {
+    msg.textContent = `Select exactly two neighbouring hexes (${refs.length} selected).`;
+    return;
+  }
+  const [a, b] = refs;
+  const type = $("paint-value").value;
+  // Checked here against the same rules map-import applies, so a refusal is
+  // immediate rather than arriving from the server after Preview.
+  const staged = { a, b, type };
+  const problems = connectionProblems(
+    staged,
+    (ref) => byKey.has(kOf(Number(ref.slice(0, -2) || "0"), Number(ref.slice(-2)))),
+    [...MAP.connections, ...stagedConnections.map((c) => ({
+      from: { x: Number(c.a.slice(0, -2) || "0") * 100, y: Number(c.a.slice(-2)) },
+      to: { x: Number(c.b.slice(0, -2) || "0") * 100, y: Number(c.b.slice(-2)) },
+      type: c.type,
+    }))],
+  );
+  if (problems.length) { msg.textContent = problems.join("\n"); return; }
+  msg.textContent = "";
+  stagedConnections.push(staged);
+  selected.clear(); renderOut(); draw();
+}
+
 $("clear-sel").addEventListener("click", () => { selected.clear(); renderOut(); draw(); });
-$("reset").addEventListener("click", () => { staged.clear(); selected.clear(); renderOut(); draw(); });
+$("reset").addEventListener("click", () => {
+  staged.clear(); stagedConnections.length = 0; selected.clear();
+  $("conn-msg").textContent = ""; renderOut(); draw();
+});
 // Preview / Apply both hand the staged text to tools/map-import.ts on the
 // server. Nothing here writes to the map: map-import does every validation and
 // is the only writer, so clicking cannot bypass its checks.
