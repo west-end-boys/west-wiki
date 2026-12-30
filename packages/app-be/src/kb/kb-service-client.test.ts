@@ -465,3 +465,31 @@ describe("KbServiceClient writes", () => {
     });
   });
 });
+
+describe("KbServiceClient when the KB is unreachable", () => {
+  /** A port nothing is listening on: the KB is configured but not running. */
+  const unreachable = () =>
+    new KbServiceClient({
+      baseUrl: "http://127.0.0.1:1",
+      campaignId: "western-reaches",
+      gameSystem: "shadowdark",
+    });
+
+  it("surfaces a failed read as KB_UNAVAILABLE", async () => {
+    await expect(unreachable().listRegions(OWNER)).rejects.toMatchObject({
+      code: "KB_UNAVAILABLE",
+    });
+  });
+
+  it("surfaces a failed write as KB_UNAVAILABLE, not as a rejection", async () => {
+    // ADR 002, Amendments: a transport failure is not a refusal. The
+    // application must not undo its own write when it cannot tell whether the
+    // assertion landed, so this must never arrive as KB_WRITE_REJECTED.
+    await expect(
+      unreachable().recordCharacterCreated(
+        { name: "Tordek", gameData: {}, ownerUserId: OWNER.userId },
+        OWNER,
+      ),
+    ).rejects.toMatchObject({ code: "KB_UNAVAILABLE" });
+  });
+});

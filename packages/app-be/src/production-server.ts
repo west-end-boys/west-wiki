@@ -10,9 +10,22 @@ export const MIN_ADMIN_PASSWORD_LENGTH = 12;
 const ADMIN_EMAIL_VARIABLE = "APP_ADMIN_EMAIL";
 const ADMIN_PASSWORD_VARIABLE = "APP_ADMIN_PASSWORD";
 
+const KB_URL_VARIABLE = "KB_URL";
+
+/**
+ * Where the KB serves by default: the loopback address and the port
+ * `packages/kb/src/config.ts` listens on unless `KB_PORT` says otherwise. The
+ * KB refuses to be addressed as anything but localhost, so this is not a value
+ * that can point at another machine.
+ */
+export const DEFAULT_KB_URL = "http://127.0.0.1:7390";
+
 export interface ProductionServerOptions
-  extends Omit<AppServerOptions, "firstAdministrator" | "seedCharacters"> {
-  /** Where the first Administrator's credentials are read from: process.env in start.ts. */
+  extends Omit<AppServerOptions, "firstAdministrator" | "seedCharacters" | "kb"> {
+  /**
+   * Where the first Administrator's credentials and the KB's address are read
+   * from: process.env in start.ts.
+   */
   env: Record<string, string | undefined>;
 }
 
@@ -22,10 +35,18 @@ export interface ProductionServerOptions
  * seeds no test character. A new database takes its first Administrator from
  * APP_ADMIN_EMAIL and APP_ADMIN_PASSWORD and refuses to start without them; an
  * existing database needs neither and is never overwritten by them.
+ *
+ * World knowledge comes from the KB service, never a stand-in: the KB must be
+ * running, with the map imported, before a character can be placed. See
+ * doc/PLAYTEST.md.
  */
 export function buildProductionServer(options: ProductionServerOptions): Promise<AppServer> {
   const { env, ...paths } = options;
-  return buildAppServer({ ...paths, firstAdministrator: () => administratorFrom(env) });
+  return buildAppServer({
+    ...paths,
+    kb: { kind: "service", baseUrl: env[KB_URL_VARIABLE]?.trim() || DEFAULT_KB_URL },
+    firstAdministrator: () => administratorFrom(env),
+  });
 }
 
 function administratorFrom(env: Record<string, string | undefined>): FirstAdministrator {

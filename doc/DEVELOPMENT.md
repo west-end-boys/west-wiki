@@ -40,7 +40,7 @@ Git ignores, so every machine has its own:
 | File | Holds | Override |
 |---|---|---|
 | `app.db` | The app's own records: campaign settings, users, memberships, commitments (SQLite, [app ADR 008](app-be/adr/008-sqlite-for-application-records.md)) | `APP_DB_PATH` |
-| `kb-events.json` | The stand-in KB's event log: characters | `KB_FILE_PATH` |
+| `kb-events.json` | The stand-in KB's event log: characters. **Dev server only** -- the production server reads the KB service instead | `KB_FILE_PATH` |
 
 Both are created and seeded on first start, with the campaign and the dev Administrator
 `gm@example.com` / `gm-password`. Login sessions are not kept, so a restart means logging in again.
@@ -52,18 +52,37 @@ from players. An existing `app.db` keeps the starting list it was created with, 
 settings are seeded once; change it with `POST /campaign/edit`, or start afresh.
 
 **The production server keeps its own data.** `npm start --workspace packages/app-be` uses
-`data/runtime/playtest/` (the same overrides apply), seeds no test character, and takes its first
-Administrator from `APP_ADMIN_EMAIL` and `APP_ADMIN_PASSWORD` (at least 12 characters), refusing to
-start a new database without them. It must never share the dev files: the dev Administrator's
-password is committed to this repository. Only the production server should ever be reachable from
-outside.
+`data/runtime/playtest/app.db` (the same override applies), seeds no test character, and takes its
+first Administrator from `APP_ADMIN_EMAIL` and `APP_ADMIN_PASSWORD` (at least 12 characters),
+refusing to start a new database without them. It must never share the dev files: the dev
+Administrator's password is committed to this repository. Only the production server should ever be
+reachable from outside.
 
-**To start afresh, stop the server and delete both files.** Delete them together: the seeded
-character in the KB is owned by the Administrator in `app.db`, and a KB file from before `app.db`
-existed has that character owned by an id the new database does not have.
+**The production server needs the KB running.** It reads the world from the KB service rather than
+a stand-in, at `KB_URL` (default `http://127.0.0.1:7390`, matching `KB_PORT`). Start the KB first
+and import the map into it, or the application will start but answer `KB_UNAVAILABLE` to anything
+that touches a character:
 
-**The knowledge base has a database of its own**, `data/runtime/kb.db` (`KB_DB_PATH` overrides), which
-the application does not use yet. `npm start --workspace packages/kb` serves it on
+```
+npm run import:map                       # once, creates data/runtime/kb.db from the map
+npm start --workspace packages/kb        # serves the KB on 127.0.0.1:7390
+npm start --workspace packages/app-be    # in another terminal
+```
+
+The KB refuses to be addressed as anything but localhost, so `KB_URL` cannot point at another
+machine; the two processes belong on the same host ([ADR 006](adr/006-kb-app-wire-contract.md)).
+The KB assigns character ids, so a character created this way has an id like
+`character-<uuid>` rather than one the application chose.
+
+**To start the dev server afresh, stop it and delete both files.** Delete them together: the
+seeded character in the stand-in KB is owned by the Administrator in `app.db`, and a KB file from
+before `app.db` existed has that character owned by an id the new database does not have. The same
+pairing applies to the production server, where the KB half is `kb.db` rather than
+`kb-events.json`.
+
+**The knowledge base has a database of its own**, `data/runtime/kb.db` (`KB_DB_PATH` overrides).
+The production server reads it through the KB service; the dev server still uses the file-backed
+stand-in. `npm start --workspace packages/kb` serves it on
 `http://127.0.0.1:7390` (`KB_PORT` overrides), to this machine only; `npm run dev` there restarts on
 every change. `npm run import:map` creates it and records the map's regions and
 locations. Running it again does nothing. If the map's regions or locations have changed since, it

@@ -11,7 +11,11 @@ const mapPath =
   process.env.MAP_PATH ??
   fileURLToPath(new URL("../../../data/maps/western-reaches-surface.json", import.meta.url));
 
-const { app } = await buildDevServer({ appDbPath, kbFilePath, mapPath });
+const { app } = await buildDevServer({
+  appDbPath,
+  kb: { kind: "file", filePath: kbFilePath },
+  mapPath,
+});
 const port = Number(process.env.PORT ?? 3000);
 
 app.listen(port, () => {

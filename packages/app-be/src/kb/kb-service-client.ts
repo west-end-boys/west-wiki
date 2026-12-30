@@ -300,7 +300,7 @@ export class KbServiceClient implements KnowledgeBaseGateway {
       idempotencyKey: this.nextIdempotencyKey(),
       ...batch,
     };
-    const response = await fetch(`${this.baseUrl}/batches`, {
+    const response = await this.send("/batches", {
       method: "POST",
       headers: { "content-type": "application/json", ...headersFor(context) },
       body: JSON.stringify(request),
@@ -309,11 +309,27 @@ export class KbServiceClient implements KnowledgeBaseGateway {
     throw rejectionError(await rejectionOf(response));
   }
 
+  /**
+   * One request, with a failure to reach the KB told apart from a refusal by
+   * it. A transport failure is never a rejection: the application must not
+   * undo its own write when it cannot tell whether the assertion landed
+   * (ADR 002, Amendments), so it must not arrive as KB_WRITE_REJECTED.
+   */
+  private async send(path: string, init: RequestInit): Promise<Response> {
+    try {
+      return await fetch(`${this.baseUrl}${path}`, init);
+    } catch (cause) {
+      throw new DomainError(
+        "KB_UNAVAILABLE",
+        `The knowledge base at ${this.baseUrl} could not be reached.`,
+        { path, cause: cause instanceof Error ? cause.message : String(cause) },
+      );
+    }
+  }
+
   /** A hidden entity and a missing one both answer 404, and both read as null. */
   private async read<T>(path: string, context: ViewerContext): Promise<T | null> {
-    const response = await fetch(`${this.baseUrl}${path}`, {
-      headers: headersFor(context),
-    });
+    const response = await this.send(path, { headers: headersFor(context) });
     if (response.status === 404) return null;
     if (!response.ok) {
       throw new Error(`The KB answered ${String(response.status)} for GET ${path}`);
