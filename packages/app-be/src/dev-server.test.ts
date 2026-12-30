@@ -35,7 +35,7 @@ describe("buildDevServer", () => {
     cleanups.push(() => rmSync(dir, { recursive: true, force: true }));
     return {
       appDbPath: join(dir, "app.db"),
-      kbFilePath: join(dir, "kb-events.json"),
+      kb: { kind: "file" as const, filePath: join(dir, "kb-events.json") },
       mapPath: MAP_PATH,
     };
   }

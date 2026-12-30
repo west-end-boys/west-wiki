@@ -6,6 +6,8 @@ import { InMemoryEmailGateway } from "./email/in-memory-email-gateway.js";
 import { createServer } from "./http/create-server.js";
 import { InMemorySessionStore } from "./http/in-memory-session-store.js";
 import { FileKnowledgeBaseGateway } from "./kb/file-knowledge-base-gateway.js";
+import type { KnowledgeBaseGateway } from "./kb/knowledge-base-gateway.js";
+import { KbServiceClient } from "./kb/kb-service-client.js";
 import { readMapSeed } from "./kb/map-seed.js";
 import { SqliteCampaignStore } from "./store/sqlite-campaign-store.js";
 import { SqliteCharacterCommitmentStore } from "./store/sqlite-character-commitment-store.js";
@@ -38,11 +40,22 @@ export interface FirstAdministrator {
   password: string;
 }
 
+/**
+ * Where the application's world knowledge comes from.
+ *
+ * `service` is the real KB, which owns the world and its history; it must be
+ * running, and must have had the map imported, before the application can
+ * place a character. `file` is the stand-in the application developed against,
+ * kept for the dev server so it stays runnable on its own.
+ */
+export type KnowledgeBaseSource =
+  | { kind: "service"; baseUrl: string }
+  | { kind: "file"; filePath: string };
+
 export interface AppServerOptions {
   /** The application's SQLite database file. */
   appDbPath: string;
-  /** The stand-in KB's event log file. */
-  kbFilePath: string;
+  kb: KnowledgeBaseSource;
   /** The map transcription the stand-in KB and a new campaign are seeded from (ADR 005). */
   mapPath: string;
   /** Defaults to the real clock in the campaign's timezone. */
@@ -66,8 +79,9 @@ export interface AppServer {
 /**
  * The HTTP app wired to its stores, shared by the dev and production servers.
  * The app's own records persist in SQLite and sessions stay in memory (app ADR
- * 008); the stand-in KB is seeded with the map's regions and locations, and a
- * new campaign with the map's starting settlements.
+ * 008), and a new campaign takes its starting settlements from the map. Where
+ * world knowledge comes from is `options.kb`: the KB service, which owns the
+ * world itself, or the file-backed stand-in, which is seeded here from the map.
  */
 export async function buildAppServer(options: AppServerOptions): Promise<AppServer> {
   const db = openAppDatabase(options.appDbPath);
@@ -80,15 +94,22 @@ export async function buildAppServer(options: AppServerOptions): Promise<AppServ
     };
     const administratorId = await seedOnce(campaignStore, campaign, options.firstAdministrator);
 
-    const kb = new FileKnowledgeBaseGateway({
-      filePath: options.kbFilePath,
-      seed: {
-        campaign,
-        characters: administratorId ? (options.seedCharacters?.(administratorId) ?? []) : [],
-        locations: map.locations,
-        regions: map.regions,
-      },
-    });
+    const kb: KnowledgeBaseGateway =
+      options.kb.kind === "service"
+        ? new KbServiceClient({
+            baseUrl: options.kb.baseUrl,
+            campaignId: campaign.id,
+            gameSystem: campaign.gameSystem,
+          })
+        : new FileKnowledgeBaseGateway({
+            filePath: options.kb.filePath,
+            seed: {
+              campaign,
+              characters: administratorId ? (options.seedCharacters?.(administratorId) ?? []) : [],
+              locations: map.locations,
+              regions: map.regions,
+            },
+          });
 
     const app = createServer({
       kb,
