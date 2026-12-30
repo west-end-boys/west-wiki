@@ -191,6 +191,23 @@ Edges between two hexes, with a `type` of `river` (see above) or `path`.
 Connections sit *between* hexes rather than on them, which is why a fordable
 river is an edge while a major river is a hex.
 
+The two hexes are **adjacent**: an edge spans exactly one boundary. `A-B` and
+`B-A` are the same edge, not two.
+
+Draw them in the map viewer (`npm run map:view`, Connections mode: click one
+hex, click a neighbour, Assign), or write them by hand in a corrections file
+and apply it with `tools/map-import.ts`:
+
+```
+[connections]
+# one type per line, comma-separated pairs of adjacent hexes
+path:  4029-3929, 3929-3830
+river: 1204-1205
+```
+
+Either route runs the same validation. Connections are only ever added: to
+remove or retype one, edit the JSON by hand.
+
 ---
 
 ## Locations
