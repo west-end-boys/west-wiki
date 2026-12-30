@@ -167,6 +167,21 @@ are correct:
 Code that reads only one of them will miss the other. When adding travel or
 expedition-eligibility logic, handle both.
 
+**They share a name because they are one thing at two scales.** Both put the
+party in the same encounter zone, **Water** - and so does a `lake`, since the
+zone is water of any kind rather than rivers specifically. That grouping is
+already in this repository: it is exactly the terrain types marked
+`surface: "water"` in `terrain-types.json`.
+
+Renaming the connection would put this file out of step with the vocabulary
+used at the table, for a collision that cannot actually happen: `terrain` is a
+property of a hex and `type` is a property of a connection.
+
+Note that the zones are **not** a second name for the terrain list. The
+Sablewood's `Coast` is not a terrain at all - no hex carries it, and it would
+have to be derived, presumably as a land hex bordering the sea. And the zones
+differ by region, so there is no one global list of them.
+
 ---
 
 ## Regions
@@ -193,6 +208,32 @@ river is an edge while a major river is a hex.
 
 The two hexes are **adjacent**: an edge spans exactly one boundary. `A-B` and
 `B-A` are the same edge, not two.
+
+### What a connection means in play
+
+Moving from one hex to another normally uses the terrain of the hex being
+**entered** - for encounter rolls, travel time and the rest.
+
+**Travelling along a connection is the exception**: the connection governs
+instead of the terrain, representing the easier going of a road or a boat. So
+a connection is a travel affordance, not scenery, and both of its types are
+one: a way through that is better than crossing the ground.
+
+In the Game Master's Guide this is the **encounter zone** a party is in. Each
+region has its own table of them; the Sablewood's (p. 206) has four columns -
+Coast, Forest, Path and Water - and a roll there gives a category, which a
+second roll turns into a creature.
+
+| what the party is doing | zone |
+|---|---|
+| in a hex | the zone its terrain belongs to |
+| travelling a `path` connection | Path |
+| travelling a `river` connection | Water |
+
+That is why a new connection type is a game-rules decision as much as a data
+one. It needs its own encounter zone and its own answer to "what happens when
+a party travels along it", which `tunnel` will too (see the project's issue
+#194).
 
 Draw them in the map viewer (`npm run map:view`, Connections mode: click one
 hex, click a neighbour, Assign), or write them by hand in a corrections file
