@@ -97,6 +97,19 @@ describe("api", () => {
     expect(result.sessionId).toBe("session-2");
   });
 
+  it("resets a member's password, which answers with no content", async () => {
+    const stub = answerWith(204);
+
+    const result = await api.resetMemberPassword("session-1", "u 7", "a-fresh-start-password");
+
+    const { url, init, headers } = firstCall(stub);
+    expect(url).toBe("/api/members/u%207/password");
+    expect(init.method).toBe("POST");
+    expect(headers.get("Authorization")).toBe("Bearer session-1");
+    expect(JSON.parse(init.body as string)).toEqual({ newPassword: "a-fresh-start-password" });
+    expect(result).toBeUndefined();
+  });
+
   it("lists the campaign's members", async () => {
     const stub = answerWith(200, [{ userId: "u1", email: "gm@example.com", role: "GM", status: "ACTIVE" }]);
 

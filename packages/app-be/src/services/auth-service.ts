@@ -159,6 +159,42 @@ export class AuthService {
   }
 
   /**
+   * An Administrator sets another member's password (#217), for a member who
+   * has forgotten theirs: there is no self-service reset, and a second account
+   * would cut them off from their characters. The member's sessions all end.
+   * Not for the caller's own password, which goes through changePassword and
+   * its check of the current one.
+   */
+  async resetMemberPassword(
+    context: ActorContext,
+    memberId: UserId,
+    newPassword: unknown,
+  ): Promise<void> {
+    const campaign = await this.campaignStore.getCampaign();
+    if (!campaign) {
+      throw new DomainError("NOT_FOUND", "Campaign was not found.");
+    }
+    if (!hasAtLeast(context.viewerRole, "ADMINISTRATOR")) {
+      throw new DomainError("FORBIDDEN", "Only an Administrator may reset a password.");
+    }
+    if (memberId === context.userId) {
+      throw new DomainError(
+        "INVALID_REQUEST",
+        "Change your own password with your current one, not by resetting it.",
+        { field: "userId" },
+      );
+    }
+    const membership = await this.campaignStore.getMembership(memberId, campaign.id);
+    if (!membership) {
+      throw new DomainError("NOT_FOUND", "That person is not a member of this campaign.");
+    }
+    checkNewPassword(newPassword, "newPassword");
+
+    await this.campaignStore.setPasswordHash(memberId, await hashPassword(newPassword as string));
+    await this.sessionStore.endSessions(memberId);
+  }
+
+  /**
    * The signed-in user replaces their own password (#109). A wrong current
    * password changes nothing. On success every session the user had ends -
    * whoever else knew the old password, or is signed in elsewhere, is signed

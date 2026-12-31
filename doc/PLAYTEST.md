@@ -132,6 +132,11 @@ use `http://<this computer's IP>:5173`.
 4. The player signs in and uses **Change password** on their dashboard to choose their own. That
    also signs them out anywhere else the first password was used.
 
+**A player forgot their password?** In **Members**, use **Reset password** on their row and type a
+new one (12+ characters). That signs them out everywhere. Send them the new password privately, and
+they change it after signing in, as in step 4. Your own row has no reset button; you use
+**Change password** like everyone else.
+
 ---
 
 ## Backing up
@@ -206,4 +211,4 @@ first.
 | `EADDRINUSE` / address already in use | Something already holds port 3000, 5173 or 7390, usually a dev server left running. Stop it, then start again. |
 | Players get `KB_UNAVAILABLE` | The knowledge base isn't answering. Restart the playtest; if it persists, check the `[kb]` lines in its output. |
 | The tunnel address stopped working | The tunnel or the computer stopped (sleep, network). Restart the tunnel and send players the new address if it changed. |
-| A player can't sign in | Check their email under **Members**, and that they're using the tunnel's current address. If they've forgotten their password, there's no way to reset it from the app yet. Don't create a second account for them: their characters belong to the first. |
+| A player can't sign in | Check their email under **Members**, and that they're using the tunnel's current address. If they've forgotten their password, use **Reset password** on their row (see *Adding players*). Don't create a second account for them: their characters belong to the first. |
