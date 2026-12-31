@@ -233,3 +233,15 @@ describe("paletteProblems against the committed map", () => {
     }
   });
 });
+
+describe("regionBorders on a map whose odd columns are raised", () => {
+  it("should find a border across hexes that touch only on that map's stagger", () => {
+    // M010 and M111 touch on Morzomotha (Guide p. 177), not on the surface's stagger.
+    const hexes = [
+      { x: 0, y: 10, regionId: "east" },
+      { x: 100, y: 11, regionId: "west" },
+    ];
+    expect(regionBorders(hexes, "odd").has("east|west")).toBe(true);
+    expect(regionBorders(hexes).has("east|west")).toBe(false);
+  });
+});

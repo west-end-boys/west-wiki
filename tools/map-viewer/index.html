@@ -201,7 +201,9 @@
 <script type="module">
 // Grid geometry — the stagger, adjacency and ref notation — lives in
 // geometry.js so it can be unit tested against data/maps/README.md.
-import { SQRT3, centre, corners, refOf, edgeNeighbours, inHex } from "./geometry.js";
+import {
+  SQRT3, centre, corners, refOf, edgeNeighbours, gridExtent, inHex, latOf, raisedColumnsOf,
+} from "./geometry.js";
 import {
   REGION_STYLE, paletteProblems, regionColour as regionColourIn, regionTexture, shade,
 } from "./palette.js";
@@ -234,6 +236,8 @@ const regionColour = (id) => regionColourIn(id, isDark() ? "dark" : "light");
 // State
 // ---------------------------------------------------------------------------
 let MAP = null, byKey = new Map(), regionName = new Map();
+// The loaded map's stagger and size (#219); the surface's until a map arrives.
+let RAISED = "even", GRID = { columns: 64, maxLat: 73.5 };
 let TERRAIN_REGISTRY = null, terrain = null;
 const view = { s: 9, ox: 0, oy: 0 };
 const ui = {
@@ -265,6 +269,10 @@ async function load() {
   MAP = await res.json();
   byKey = new Map(MAP.hexes.map((h) => [kOf(h.x / 100, h.y), h]));
   regionName = new Map(MAP.regions.map((r) => [r.id, r.name]));
+  RAISED = raisedColumnsOf(MAP);
+  GRID = gridExtent(MAP.hexes, RAISED);
+  $("col-jump").max = String(GRID.columns - 1);
+  $("col-jump").placeholder = `0–${GRID.columns - 1}`;
 
   $("subtitle").textContent = `${MAP.map.name} · ${MAP.hexes.length} hexes`;
   const focus = $("focus");
@@ -342,7 +350,7 @@ function stats() {
   $("n-hex").textContent = MAP.hexes.length;
   $("n-tu").textContent = tu;
   $("n-ru").textContent = ru;
-  $("n-cols").textContent = `${cols.size} / 64`;
+  $("n-cols").textContent = `${cols.size} / ${GRID.columns}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -359,7 +367,7 @@ function resize() {
 
 function fit() {
   const r = $("stage").getBoundingClientRect();
-  const w = 64 * 1.5 + 0.5, h = 75.5 * SQRT3;
+  const w = GRID.columns * 1.5 + 0.5, h = (GRID.maxLat + 2) * SQRT3;
   view.s = Math.max(2, Math.min((r.width - 40) / w, (r.height - 40) / h));
   view.ox = Math.max(20, (r.width - w * view.s) / 2);
   view.oy = Math.max(20, (r.height - h * view.s) / 2);
@@ -413,7 +421,7 @@ function draw() {
   // --- hex fills ---
   for (const h of MAP.hexes) {
     const col = h.x / 100, row = h.y;
-    const [cx, cy] = centre(col, row, s);
+    const [cx, cy] = centre(col, row, s, RAISED);
     if (cx < -s - view.ox || cx > r.width - view.ox + s) continue;
     if (cy < -s - view.oy || cy > r.height - view.oy + s) continue;
 
@@ -479,9 +487,9 @@ function draw() {
       const col = h.x / 100, row = h.y;
       const mine = effective(h).regionId;
       if (mine === "UNKNOWN") continue;
-      const [cx, cy] = centre(col, row, s);
+      const [cx, cy] = centre(col, row, s, RAISED);
       const p = corners(cx, cy, s);
-      const nbs = edgeNeighbours(col, row);
+      const nbs = edgeNeighbours(col, row, RAISED);
       for (let i = 0; i < 6; i++) {
         const o = byKey.get(kOf(nbs[i][0], nbs[i][1]));
         const theirs = o ? effective(o).regionId : null;
@@ -497,8 +505,8 @@ function draw() {
   // --- connections ---
   if (ui.conn) {
     for (const c of MAP.connections) {
-      const a = centre(c.from.x / 100, c.from.y, s);
-      const b = centre(c.to.x / 100, c.to.y, s);
+      const a = centre(c.from.x / 100, c.from.y, s, RAISED);
+      const b = centre(c.to.x / 100, c.to.y, s, RAISED);
       ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
       ctx.lineWidth = Math.max(1.5, s / 3.5);
       ctx.setLineDash(c.type === "path" ? [s / 2.2, s / 2.2] : []);
@@ -510,7 +518,7 @@ function draw() {
   // --- locations ---
   if (ui.loc) {
     for (const l of MAP.locations) {
-      const [cx, cy] = centre(l.hex.x / 100, l.hex.y, s);
+      const [cx, cy] = centre(l.hex.x / 100, l.hex.y, s, RAISED);
       const rr = Math.max(3, s / 2.1);
       ctx.beginPath();
       locationMark(ctx, markOf(l.kind), cx, cy, rr);
@@ -543,7 +551,7 @@ function draw() {
     for (const h of MAP.hexes) {
       const id = effective(h).regionId;
       if (id === "UNKNOWN") continue;
-      const [cx, cy] = centre(h.x / 100, h.y, s);
+      const [cx, cy] = centre(h.x / 100, h.y, s, RAISED);
       const a = acc.get(id) ?? { x: 0, y: 0, n: 0 };
       a.x += cx; a.y += cy; a.n++; acc.set(id, a);
     }
@@ -575,7 +583,7 @@ function draw() {
     for (const h of MAP.hexes) {
       const col = h.x / 100;
       if (ui.col !== null && col !== ui.col) continue;
-      const [cx, cy] = centre(col, h.y, s);
+      const [cx, cy] = centre(col, h.y, s, RAISED);
       ctx.fillText(refOf(col, h.y), cx, cy);
     }
   }
@@ -584,9 +592,9 @@ function draw() {
   if (s >= 5) {
     ctx.font = `${Math.max(8, Math.min(11, s * 0.8))}px ui-monospace, Menlo, monospace`;
     ctx.textAlign = "center"; ctx.textBaseline = "bottom";
-    for (let col = 0; col < 64; col++) {
+    for (let col = 0; col < GRID.columns; col++) {
       if (s < 9 && col % 5 !== 0) continue;
-      const [cx] = centre(col, 0, s);
+      const [cx] = centre(col, 0, s, RAISED);
       ctx.fillStyle = col === ui.col
         ? getComputedStyle(document.documentElement).getPropertyValue("--accent")
         : getComputedStyle(document.documentElement).getPropertyValue("--ink-3");
@@ -605,13 +613,14 @@ function pick(mx, my) {
   const wx = mx - view.ox, wy = my - view.oy;
   const approx = Math.round((wx - s) / (1.5 * s));
   for (let col = approx - 1; col <= approx + 1; col++) {
-    if (col < 0 || col > 63) continue;
+    if (col < 0 || col > GRID.columns - 1) continue;
     const lat = wy / (SQRT3 * s) - 0.5;
-    const row0 = Math.round(col % 2 === 0 ? lat + 0.5 : lat);
+    const isRaisedCol = latOf(col, 1, RAISED) === 0.5;
+    const row0 = Math.round(isRaisedCol ? lat + 0.5 : lat);
     for (let row = row0 - 1; row <= row0 + 1; row++) {
       const h = byKey.get(kOf(col, row));
       if (!h) continue;
-      const [cx, cy] = centre(col, row, s);
+      const [cx, cy] = centre(col, row, s, RAISED);
       if (inHex(wx - cx, wy - cy, s)) return h;
     }
   }
@@ -759,7 +768,7 @@ for (const [id, k] of [["o-unknown","unknown"],["o-borders","borders"],["o-label
   $(id).addEventListener("change", (e) => { ui[k] = e.target.checked; draw(); });
 $("col-jump").addEventListener("input", (e) => {
   const v = e.target.value === "" ? null : Number(e.target.value);
-  ui.col = v !== null && v >= 0 && v <= 63 ? v : null;
+  ui.col = v !== null && v >= 0 && v <= GRID.columns - 1 ? v : null;
   draw();
 });
 $("col-clear").addEventListener("click", () => { $("col-jump").value = ""; ui.col = null; draw(); });
@@ -796,6 +805,7 @@ function stageConnection() {
       to: { x: Number(c.b.slice(0, -2) || "0") * 100, y: Number(c.b.slice(-2)) },
       type: c.type,
     }))],
+    RAISED,
   );
   if (problems.length) { msg.textContent = problems.join("\n"); return; }
   msg.textContent = "";
@@ -874,7 +884,7 @@ function applyQuery() {
     ui.focus = focus; $("focus").value = focus;
   }
   const col = q.get("col");
-  if (col !== null && Number(col) >= 0 && Number(col) <= 63) {
+  if (col !== null && Number(col) >= 0 && Number(col) <= GRID.columns - 1) {
     ui.col = Number(col); $("col-jump").value = col;
   }
   if (q.get("refs") === "1") { ui.refs = true; $("o-refs").checked = true; }

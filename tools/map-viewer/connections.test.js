@@ -83,9 +83,10 @@ describe("connectionProblems", () => {
   });
 
   it("refuses a type the map does not declare", () => {
-    const [problem] = connectionProblems({ a: "4029", b: "4030", type: "tunnel" }, exists, []);
+    // A descent joins locations across maps; it belongs to the KB contract (#194).
+    const [problem] = connectionProblems({ a: "4029", b: "4030", type: "descent" }, exists, []);
 
-    expect(problem).toContain("tunnel");
+    expect(problem).toContain("descent");
   });
 
   it("reports a pair already on the map as a no-op, in either order", () => {
@@ -122,9 +123,9 @@ describe("stageText", () => {
 });
 
 describe("CONNECTION_TYPES", () => {
-  it("is the two the transcription declares", () => {
-    // `tunnel` is cross-map and belongs to the KB contract, not this file (#194).
-    expect([...CONNECTION_TYPES]).toEqual(["path", "river"]);
+  it("is the surface's two and Morzomotha's tunnel", () => {
+    // A cross-map link is a descent, and belongs to the KB contract, not a map file (#194).
+    expect([...CONNECTION_TYPES]).toEqual(["path", "river", "tunnel"]);
   });
 });
 
@@ -151,5 +152,49 @@ describe("mapConnectionProblems", () => {
     );
 
     expect(problems.join("\n")).toMatch(/twice|duplicate/i);
+  });
+});
+
+describe("connections on a map whose odd columns are raised (Morzomotha)", () => {
+  // M010 and M111 touch on Guide p. 177; on the surface's stagger they would not.
+  const exists = (ref) => ["010", "111", "109"].includes(ref);
+
+  it("accepts a tunnel between hexes that are neighbours on that map", () => {
+    expect(connectionProblems({ a: "010", b: "111", type: "tunnel" }, exists, [], "odd")).toEqual([]);
+  });
+
+  it("judges adjacency by the map's own stagger", () => {
+    expect(connectionProblems({ a: "010", b: "111", type: "tunnel" }, exists, [], "even")).toEqual([
+      "010 and 111 are not adjacent; a connection is an edge between two neighbouring hexes.",
+    ]);
+  });
+
+  it("finds nothing wrong with a map's own tunnels between its neighbours", () => {
+    const morzomotha = { map: { raisedColumns: "odd" }, connections: [conn([0, 10], [1, 11], "tunnel")] };
+
+    expect(mapConnectionProblems(morzomotha)).toEqual([]);
+  });
+
+  it("stages tunnels in their own line", () => {
+    expect(stageText([{ a: "010", b: "111", type: "tunnel" }])).toBe("[connections]\ntunnel: 010-111\n");
+  });
+});
+
+describe("hexes without a tunnel", () => {
+  const hex = (col, row, terrain = "deep tunnels") => ({ x: col * 100, y: row, terrain, regionId: "under" });
+  const morzomotha = (hexes, connections) => ({ map: { raisedColumns: "odd" }, hexes, connections });
+
+  it("names a hex on a tunnelled map that no tunnel reaches", () => {
+    // Every Morzomotha hex is a tunnel or part of a cavern (#219), so one with
+    // no tunnel is a drafting mistake or the first genuinely solid hex.
+    const map = morzomotha([hex(0, 10), hex(1, 11), hex(0, 9)], [conn([0, 10], [1, 11], "tunnel")]);
+
+    expect(mapConnectionProblems(map)).toEqual(["009 has no tunnel - every hex of a tunnelled map should have one"]);
+  });
+
+  it("is silent on a map with no tunnels at all, like the surface", () => {
+    const surface = { hexes: [hex(3, 23, "grassland"), hex(3, 24, "grassland")], connections: [conn([3, 23], [3, 24])] };
+
+    expect(mapConnectionProblems(surface)).toEqual([]);
   });
 });

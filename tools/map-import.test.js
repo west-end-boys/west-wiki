@@ -242,3 +242,45 @@ describe("the viewer's staged text and map-import agree", () => {
     ]);
   });
 });
+
+describe("map-import on a map whose odd columns are raised (Morzomotha)", () => {
+  /** A two-hex map like Morzomotha's corner: M010 and M111 touch there (Guide p. 177). */
+  const runOn = (body, raisedColumns) => {
+    const ownMap = join(dir, `morz-${String(Math.random()).slice(2)}.json`);
+    writeFileSync(
+      ownMap,
+      JSON.stringify({
+        map: { id: "test-under", name: "Under", ...(raisedColumns ? { raisedColumns } : {}) },
+        regions: [{ id: "under", name: "Under" }],
+        hexes: [
+          { x: 0, y: 10, regionId: "under", terrain: "UNKNOWN" },
+          { x: 100, y: 11, regionId: "under", terrain: "UNKNOWN" },
+        ],
+        connections: [],
+        locations: [],
+      }),
+    );
+    const file = join(dir, "morz-corrections.txt");
+    writeFileSync(file, body);
+    const r = spawnSync(process.execPath, ["tools/map-import.ts", file, "--map", ownMap, "--apply"], {
+      cwd: ROOT,
+      encoding: "utf8",
+    });
+    return { code: r.status, out: `${r.stdout}${r.stderr}`, map: () => JSON.parse(readFileSync(ownMap, "utf8")) };
+  };
+
+  it("should add a tunnel between hexes that are neighbours on that map", () => {
+    const r = runOn("[connections]\ntunnel: 010-111\n", "odd");
+
+    expect(r.code, r.out).toBe(0);
+    expect(r.map().connections).toEqual([conn("010", "111", "tunnel")]);
+  });
+
+  it("should judge adjacency by the map's own stagger", () => {
+    // The same pair on a map with the surface's stagger does not touch.
+    const r = runOn("[connections]\ntunnel: 010-111\n", undefined);
+
+    expect(r.code).not.toBe(0);
+    expect(r.out).toMatch(/adjacent/i);
+  });
+});
