@@ -1,0 +1,1319 @@
+{
+  "map": {
+    "id": "western-reaches-morzomotha",
+    "name": "Morzomotha",
+    "raisedColumns": "odd"
+  },
+  "regions": [
+    {
+      "id": "morzomotha",
+      "name": "Morzomotha"
+    }
+  ],
+  "hexes": [
+    {
+      "x": 0,
+      "y": 1,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 0,
+      "y": 2,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 0,
+      "y": 3,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 0,
+      "y": 4,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 0,
+      "y": 5,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 0,
+      "y": 6,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 0,
+      "y": 7,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 0,
+      "y": 8,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 0,
+      "y": 9,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 0,
+      "y": 10,
+      "regionId": "morzomotha",
+      "terrain": "deep tunnels"
+    },
+    {
+      "x": 100,
+      "y": 1,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 100,
+      "y": 2,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 100,
+      "y": 3,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 100,
+      "y": 4,
+      "regionId": "morzomotha",
+      "terrain": "deep tunnels"
+    },
+    {
+      "x": 100,
+      "y": 5,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 100,
+      "y": 6,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 100,
+      "y": 7,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 100,
+      "y": 8,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 100,
+      "y": 9,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 100,
+      "y": 10,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 100,
+      "y": 11,
+      "regionId": "morzomotha",
+      "terrain": "deep tunnels"
+    },
+    {
+      "x": 200,
+      "y": 1,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 200,
+      "y": 2,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 200,
+      "y": 3,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 200,
+      "y": 4,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 200,
+      "y": 5,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 200,
+      "y": 6,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 200,
+      "y": 7,
+      "regionId": "morzomotha",
+      "terrain": "deep tunnels"
+    },
+    {
+      "x": 200,
+      "y": 8,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 200,
+      "y": 9,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 200,
+      "y": 10,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 300,
+      "y": 1,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 300,
+      "y": 2,
+      "regionId": "morzomotha",
+      "terrain": "deep tunnels"
+    },
+    {
+      "x": 300,
+      "y": 3,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 300,
+      "y": 4,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 300,
+      "y": 5,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 300,
+      "y": 6,
+      "regionId": "morzomotha",
+      "terrain": "deep tunnels"
+    },
+    {
+      "x": 300,
+      "y": 7,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 300,
+      "y": 8,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 300,
+      "y": 9,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 300,
+      "y": 10,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 300,
+      "y": 11,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 400,
+      "y": 1,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 400,
+      "y": 2,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 400,
+      "y": 3,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 400,
+      "y": 4,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 400,
+      "y": 5,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 400,
+      "y": 6,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 400,
+      "y": 7,
+      "regionId": "morzomotha",
+      "terrain": "deep tunnels"
+    },
+    {
+      "x": 400,
+      "y": 8,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 400,
+      "y": 9,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 400,
+      "y": 10,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 500,
+      "y": 1,
+      "regionId": "morzomotha",
+      "terrain": "deep tunnels"
+    },
+    {
+      "x": 500,
+      "y": 2,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 500,
+      "y": 3,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 500,
+      "y": 4,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 500,
+      "y": 5,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 500,
+      "y": 6,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 500,
+      "y": 7,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 500,
+      "y": 8,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 500,
+      "y": 9,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 500,
+      "y": 10,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 500,
+      "y": 11,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 600,
+      "y": 1,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 600,
+      "y": 2,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 600,
+      "y": 3,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 600,
+      "y": 4,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 600,
+      "y": 5,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 600,
+      "y": 6,
+      "regionId": "morzomotha",
+      "terrain": "deep tunnels"
+    },
+    {
+      "x": 600,
+      "y": 7,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 600,
+      "y": 8,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 600,
+      "y": 9,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 600,
+      "y": 10,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 700,
+      "y": 1,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 700,
+      "y": 2,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 700,
+      "y": 3,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 700,
+      "y": 4,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 700,
+      "y": 5,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 700,
+      "y": 6,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 700,
+      "y": 7,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 700,
+      "y": 8,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 700,
+      "y": 9,
+      "regionId": "morzomotha",
+      "terrain": "deep tunnels"
+    },
+    {
+      "x": 700,
+      "y": 10,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 700,
+      "y": 11,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 800,
+      "y": 1,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 800,
+      "y": 2,
+      "regionId": "morzomotha",
+      "terrain": "deep tunnels"
+    },
+    {
+      "x": 800,
+      "y": 3,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 800,
+      "y": 4,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 800,
+      "y": 5,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 800,
+      "y": 6,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 800,
+      "y": 7,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 800,
+      "y": 8,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 800,
+      "y": 9,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 800,
+      "y": 10,
+      "regionId": "morzomotha",
+      "terrain": "deep tunnels"
+    },
+    {
+      "x": 900,
+      "y": 1,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 900,
+      "y": 2,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 900,
+      "y": 3,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 900,
+      "y": 4,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 900,
+      "y": 5,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 900,
+      "y": 6,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 900,
+      "y": 7,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 900,
+      "y": 8,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 900,
+      "y": 9,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 900,
+      "y": 10,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 900,
+      "y": 11,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1000,
+      "y": 1,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1000,
+      "y": 2,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1000,
+      "y": 3,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1000,
+      "y": 4,
+      "regionId": "morzomotha",
+      "terrain": "river"
+    },
+    {
+      "x": 1000,
+      "y": 5,
+      "regionId": "morzomotha",
+      "terrain": "deep tunnels"
+    },
+    {
+      "x": 1000,
+      "y": 6,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1000,
+      "y": 7,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1000,
+      "y": 8,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1000,
+      "y": 9,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1000,
+      "y": 10,
+      "regionId": "morzomotha",
+      "terrain": "deep tunnels"
+    },
+    {
+      "x": 1100,
+      "y": 1,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1100,
+      "y": 2,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1100,
+      "y": 3,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1100,
+      "y": 4,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1100,
+      "y": 5,
+      "regionId": "morzomotha",
+      "terrain": "deep tunnels"
+    },
+    {
+      "x": 1100,
+      "y": 6,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1100,
+      "y": 7,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1100,
+      "y": 8,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1100,
+      "y": 9,
+      "regionId": "morzomotha",
+      "terrain": "ocean"
+    },
+    {
+      "x": 1100,
+      "y": 10,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1100,
+      "y": 11,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1200,
+      "y": 1,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1200,
+      "y": 2,
+      "regionId": "morzomotha",
+      "terrain": "deep tunnels"
+    },
+    {
+      "x": 1200,
+      "y": 3,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1200,
+      "y": 4,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1200,
+      "y": 5,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1200,
+      "y": 6,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1200,
+      "y": 7,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1200,
+      "y": 8,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1200,
+      "y": 9,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1200,
+      "y": 10,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1300,
+      "y": 1,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1300,
+      "y": 2,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1300,
+      "y": 3,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1300,
+      "y": 4,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1300,
+      "y": 5,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1300,
+      "y": 6,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1300,
+      "y": 7,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1300,
+      "y": 8,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1300,
+      "y": 9,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1300,
+      "y": 10,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1300,
+      "y": 11,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1400,
+      "y": 1,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1400,
+      "y": 2,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1400,
+      "y": 3,
+      "regionId": "morzomotha",
+      "terrain": "deep tunnels"
+    },
+    {
+      "x": 1400,
+      "y": 4,
+      "regionId": "morzomotha",
+      "terrain": "deep tunnels"
+    },
+    {
+      "x": 1400,
+      "y": 5,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1400,
+      "y": 6,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1400,
+      "y": 7,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1400,
+      "y": 8,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1400,
+      "y": 9,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1400,
+      "y": 10,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1500,
+      "y": 1,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1500,
+      "y": 2,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1500,
+      "y": 3,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1500,
+      "y": 4,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1500,
+      "y": 5,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1500,
+      "y": 6,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1500,
+      "y": 7,
+      "regionId": "morzomotha",
+      "terrain": "deep tunnels"
+    },
+    {
+      "x": 1500,
+      "y": 8,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1500,
+      "y": 9,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1500,
+      "y": 10,
+      "regionId": "morzomotha",
+      "terrain": "deep tunnels"
+    },
+    {
+      "x": 1500,
+      "y": 11,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1600,
+      "y": 1,
+      "regionId": "morzomotha",
+      "terrain": "deep tunnels"
+    },
+    {
+      "x": 1600,
+      "y": 2,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1600,
+      "y": 3,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1600,
+      "y": 4,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1600,
+      "y": 5,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1600,
+      "y": 6,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1600,
+      "y": 7,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1600,
+      "y": 8,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1600,
+      "y": 9,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    },
+    {
+      "x": 1600,
+      "y": 10,
+      "regionId": "morzomotha",
+      "terrain": "UNKNOWN"
+    }
+  ],
+  "connections": [],
+  "locations": [
+    {
+      "id": "wailing-tunnel",
+      "name": "Wailing Tunnel",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 0,
+        "y": 10
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "drained-basin",
+      "name": "Drained Basin",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 100,
+        "y": 4
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "morzo-moth-hive",
+      "name": "Morzo Moth Hive",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 100,
+        "y": 11
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "the-spiral",
+      "name": "The Spiral",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 200,
+        "y": 7
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "miasma",
+      "name": "Miasma",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 300,
+        "y": 2
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "the-pillar",
+      "name": "The Pillar",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 300,
+        "y": 6
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "pearly-wendels",
+      "name": "Pearly Wendels",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 400,
+        "y": 7
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "escape-tunnel",
+      "name": "Escape Tunnel",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 500,
+        "y": 1
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "mouth-of-yao",
+      "name": "Mouth of Yao",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 600,
+        "y": 6
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "the-eyes",
+      "name": "The Eyes",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 700,
+        "y": 9
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "mad-slavers",
+      "name": "Mad Slavers",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 800,
+        "y": 2
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "oracle-lair",
+      "name": "Oracle Lair",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 800,
+        "y": 10
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "river",
+      "name": "River",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 1000,
+        "y": 4
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "the-abyss",
+      "name": "The Abyss",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 1000,
+        "y": 5
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "offering-statues",
+      "name": "Offering Statues",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 1000,
+        "y": 10
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "grizzenghast",
+      "name": "Grizzenghast",
+      "kind": "settlement",
+      "scale": "city",
+      "hex": {
+        "x": 1100,
+        "y": 5
+      },
+      "visibleTo": "GM",
+      "isSafe": true,
+      "allowsCharacterActivation": false
+    },
+    {
+      "id": "nightbound-sea",
+      "name": "Nightbound Sea",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 1100,
+        "y": 9
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "ralks-chimney",
+      "name": "Ralk's Chimney",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 1200,
+        "y": 2
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "medusa-den",
+      "name": "Medusa Den",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 1400,
+        "y": 3
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "the-claws",
+      "name": "The Claws",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 1400,
+        "y": 4
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "library-of-leng",
+      "name": "Library of Leng",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 1500,
+        "y": 7
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "ancient-altar",
+      "name": "Ancient Altar",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 1500,
+        "y": 10
+      },
+      "visibleTo": "GM"
+    },
+    {
+      "id": "maugrinhold",
+      "name": "Maugrinhold",
+      "kind": "point-of-interest",
+      "hex": {
+        "x": 1600,
+        "y": 1
+      },
+      "visibleTo": "GM"
+    }
+  ]
+}
