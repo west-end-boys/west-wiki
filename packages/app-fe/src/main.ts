@@ -1021,13 +1021,20 @@ const OPTION_LISTS: Record<OptionField, (options: CharacterOptions) => readonly 
  * regional class is not served at all yet (#61), and defaulting to the first
  * option would quietly rewrite either on the next save. The empty option is
  * always offered so a field can be left unset.
+ *
+ * A stored value that differs from an offered name only in case or spacing
+ * ("fighter") is that option, not an unrecognised one: the offered spelling is
+ * selected, and saving corrects the record (#209).
  */
 function renderOptions(stored: string, offered: readonly CharacterOption[]): string {
   const names = offered.map((option) => option.name);
-  const unrecognised = stored !== "" && !names.includes(stored) ? [stored] : [];
+  const wanted = stored.trim().toLowerCase();
+  const match = names.find((name) => name.toLowerCase() === wanted);
+  const current = match ?? stored;
+  const unrecognised = stored !== "" && match === undefined ? [stored] : [];
   return ["", ...unrecognised, ...names]
     .map((name) => {
-      const selected = name === stored ? " selected" : "";
+      const selected = name === current ? " selected" : "";
       const label = name === "" ? "\u2014" : escapeHtml(name);
       return `<option value="${escapeHtml(name)}"${selected}>${label}</option>`;
     })
