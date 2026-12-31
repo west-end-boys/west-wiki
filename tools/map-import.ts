@@ -84,7 +84,8 @@ interface Connection {
 }
 
 interface MapDoc {
-  map: { id: string; name: string };
+  /** `raisedColumns`: which columns sit half a hex higher; the surface (default) raises even ones. */
+  map: { id: string; name: string; raisedColumns?: Raised };
   regions: { id: string; name: string }[];
   hexes: Hex[];
   connections: Connection[];
@@ -92,6 +93,9 @@ interface MapDoc {
 }
 
 type Field = "terrain" | "regionId";
+
+/** Which columns of a map sit half a hex higher (tools/map-viewer/geometry.js). */
+type Raised = "even" | "odd";
 
 interface Change {
   hex: Hex;
@@ -120,9 +124,14 @@ const MAX_ROWS_LISTED = 12;
 /** Overridden by --map, so the surface map is not the only one importable. */
 let mapPath = DEFAULT_MAP_PATH;
 
-/** Even columns sit half a hex higher - they lack y=0 and keep y=74. */
-function neighbours(col: number, row: number): [number, number][] {
-  return col % 2 === 1
+/**
+ * The six neighbours of a hex. On the surface even columns sit half a hex
+ * higher (they lack y=0 and keep y=74); Morzomotha raises odd ones instead,
+ * which its map file declares as `raisedColumns: "odd"` (#219).
+ */
+function neighbours(col: number, row: number, raised: Raised = "even"): [number, number][] {
+  const isRaised = (col % 2 === 0) === (raised === "even");
+  return !isRaised
     ? [
         [col, row - 1],
         [col, row + 1],
@@ -284,7 +293,9 @@ function main(): void {
     changes.push({ hex, col, row, field, from: hex[field], to: value });
   };
 
-  const connectionTypes = ["path", "river"] as const;
+  // tunnel: a passage between neighbouring hexes inside Morzomotha (#219).
+  const connectionTypes = ["path", "river", "tunnel"] as const;
+  const raised: Raised = doc.map.raisedColumns ?? "even";
   const refOfHex = (col: number, row: number): string =>
     `${String(col)}${String(row).padStart(2, "0")}`;
   const endsOf = (c: Connection): [string, string] => [
@@ -304,7 +315,7 @@ function main(): void {
     if (
       from &&
       to &&
-      !neighbours(from.col, from.row).some(([nc, nr]) => nc === to.col && nr === to.row)
+      !neighbours(from.col, from.row, raised).some(([nc, nr]) => nc === to.col && nr === to.row)
     ) {
       warnings.push(`map: ${a}-${b} (${c.type}) is already recorded but is not adjacent`);
     }
@@ -344,7 +355,7 @@ function main(): void {
     if (mode === "connection") {
       if (!(connectionTypes as readonly string[]).includes(key)) {
         errors.push(
-          `line ${lineNo}: "${key}" is not a connection type; use ${connectionTypes.join(" or ")}`,
+          `line ${lineNo}: "${key}" is not a connection type; use ${connectionTypes.join(", ")}`,
         );
         continue;
       }
@@ -372,7 +383,7 @@ function main(): void {
           );
           continue;
         }
-        if (!neighbours(a.col, a.row).some(([nc, nr]) => nc === b.col && nr === b.row)) {
+        if (!neighbours(a.col, a.row, raised).some(([nc, nr]) => nc === b.col && nr === b.row)) {
           errors.push(
             `line ${lineNo}: ${aRef} and ${bRef} are not adjacent - a connection is an ` +
               `edge between two neighbouring hexes`,
@@ -506,7 +517,7 @@ function main(): void {
       let size = 1;
       while (queue.length > 0) {
         const [col, row] = (queue.pop() as string).split(",").map(Number);
-        for (const [nc, nr] of neighbours(col as number, row as number)) {
+        for (const [nc, nr] of neighbours(col as number, row as number, raised)) {
           const nKey = `${nc},${nr}`;
           if (pending.has(nKey)) {
             pending.delete(nKey);
