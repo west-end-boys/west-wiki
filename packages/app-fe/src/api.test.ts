@@ -78,6 +78,24 @@ describe("api", () => {
     expect(JSON.parse(init.body as string)).toEqual({ startingLocationId: "marins-hold" });
   });
 
+  it("retires a character at a location, with its narrative", async () => {
+    const stub = answerWith(200, { character: { id: "tordek", lifecycleStatus: "RETIRED" } });
+
+    await api.retireCharacter("session-1", "tordek", {
+      locationId: "marins-hold",
+      narrative: "Opened a smithy.",
+    });
+
+    const { url, init, headers } = firstCall(stub);
+    expect(url).toBe("/api/characters/tordek/retire");
+    expect(init.method).toBe("POST");
+    expect(headers.get("Authorization")).toBe("Bearer session-1");
+    expect(JSON.parse(init.body as string)).toEqual({
+      locationId: "marins-hold",
+      narrative: "Opened a smithy.",
+    });
+  });
+
   it("turns an error response into an ApiError with its status, code and message", async () => {
     answerWith(409, { code: "ROSTER_LIMIT_REACHED", message: "No roster slots left." });
 
