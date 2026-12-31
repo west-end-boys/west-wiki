@@ -30,6 +30,7 @@ import {
   type GearEntry,
 } from "./gear.js";
 
+import { bindStatusPanel, renderStatusPanel } from "./character-status.js";
 import { errorMessage, escapeHtml } from "./text.js";
 
 const SESSION_KEY = "west-wiki.session-id";
@@ -1144,7 +1145,7 @@ function renderCharacterEditor(
 
     <main class="editor-shell character-sheet">
       ${message ? `<p class="notice ${messageKind}">${escapeHtml(message)}</p>` : ""}
-      ${editable ? renderActivationPanel(character) : ""}
+      ${editable ? renderActivationPanel(character) : renderStatusPanel(character)}
 
       <form id="edit-character-form">
         <section class="sheet-section panel">
@@ -1330,7 +1331,18 @@ function renderCharacterEditor(
   document.querySelector("#back-to-dashboard")?.addEventListener("click", back);
   document.querySelector("#cancel-edit")?.addEventListener("click", back);
 
-  if (!editable) return;
+  if (!editable) {
+    bindStatusPanel(sessionId, character, (retired) => {
+      const where = placeName(retired.currentLocation);
+      renderCharacterEditor(
+        sessionId,
+        retired,
+        where ? `${retired.name} has retired at ${where}.` : `${retired.name} has retired.`,
+        "success",
+      );
+    });
+    return;
+  }
 
   void loadStartingLocations(sessionId);
   const activateForm = document.querySelector<HTMLFormElement>("#activate-form");
