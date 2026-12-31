@@ -199,6 +199,23 @@ export function describeCampaignStoreContract(
       expect(await store.getUser(user.id)).not.toHaveProperty("passwordHash");
     });
 
+    it("replaces a user's password hash", async () => {
+      const { store, user } = await withPlayer();
+
+      await store.setPasswordHash(user.id, "new-hashed-password");
+
+      expect(await store.getPasswordHash(user.id)).toBe("new-hashed-password");
+      expect(await store.getUser(user.id)).toEqual(user);
+    });
+
+    it("refuses to set the password hash of a user it does not have", async () => {
+      const store = await freshStore();
+
+      await expect(store.setPasswordHash("unknown-user" as UserId, "hash")).rejects.toThrow(
+        "unknown-user",
+      );
+    });
+
     it("returns null for an unknown user, email or password hash", async () => {
       const store = await freshStore();
 

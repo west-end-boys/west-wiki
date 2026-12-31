@@ -92,6 +92,13 @@ export class InMemoryCampaignStore implements CampaignStore {
     return this.passwordHashes.get(userId) ?? null;
   }
 
+  async setPasswordHash(userId: UserId, passwordHash: string): Promise<void> {
+    if (!this.users.has(userId)) {
+      throw new Error(`Unknown user ${userId}`);
+    }
+    this.passwordHashes.set(userId, passwordHash);
+  }
+
   async createMembership(
     input: CreateMembershipInput,
   ): Promise<CampaignMembership> {

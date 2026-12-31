@@ -113,6 +113,16 @@ export interface MemberView {
   status: "ACTIVE" | "SUSPENDED";
 }
 
+export interface ChangePasswordRequest {
+  currentPassword: string;
+  newPassword: string;
+}
+
+/** Every earlier session has ended; this is the caller's new one. */
+export interface ChangePasswordResult {
+  sessionId: string;
+}
+
 export interface CreateAccountRequest {
   email: string;
   password: string;
@@ -279,6 +289,15 @@ export const api = {
    */
   getMe(sessionId: string): Promise<MeView> {
     return request<MeView>("/me", {}, sessionId);
+  },
+
+  /** The caller's own password. The session sent ends; use the returned one. */
+  changePassword(sessionId: string, change: ChangePasswordRequest): Promise<ChangePasswordResult> {
+    return request<ChangePasswordResult>(
+      "/account/password",
+      { method: "POST", body: JSON.stringify(change) },
+      sessionId,
+    );
   },
 
   /** Administrator-only; anyone else gets FORBIDDEN. */

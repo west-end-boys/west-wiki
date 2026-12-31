@@ -1748,3 +1748,79 @@ describe("the members section of the administrator area", () => {
     expect(message.classList.contains("error")).toBe(true);
   });
 });
+
+describe("changing your own password", () => {
+  async function openAccount() {
+    routes["POST /api/account/password"] = () => ({ status: 200, body: { sessionId: "session-2" } });
+    await loadApp({ loggedIn: true });
+    query<HTMLButtonElement>("#open-account").click();
+    await settle();
+  }
+
+  function fill(current: string, next: string, confirm = next) {
+    const form = query<HTMLFormElement>("#password-form");
+    (form.elements.namedItem("currentPassword") as HTMLInputElement).value = current;
+    (form.elements.namedItem("newPassword") as HTMLInputElement).value = next;
+    (form.elements.namedItem("confirmPassword") as HTMLInputElement).value = confirm;
+    return form;
+  }
+
+  const posted = () => calls.filter((c) => c.key === "POST /api/account/password");
+
+  it("is offered to every member, not only an Administrator", async () => {
+    await loadApp({ loggedIn: true });
+
+    expect(document.querySelector("#open-account")).not.toBeNull();
+  });
+
+  it("sends the current and the new password, then keeps the fresh session", async () => {
+    await openAccount();
+
+    fill("test-password", "a-much-better-secret").requestSubmit();
+    await settle();
+
+    expect(posted()).toEqual([
+      {
+        key: "POST /api/account/password",
+        body: { currentPassword: "test-password", newPassword: "a-much-better-secret" },
+      },
+    ]);
+    expect(sessionStorage.getItem(SESSION_KEY)).toBe("session-2");
+    expect(query("#password-message").textContent).toMatch(/changed/i);
+    expect(query("#password-message").textContent).toMatch(/signed out/i);
+  });
+
+  it("refuses a confirmation that does not match, without sending anything", async () => {
+    await openAccount();
+
+    fill("test-password", "a-much-better-secret", "a-much-better-secrte").requestSubmit();
+    await settle();
+
+    expect(posted()).toEqual([]);
+    expect(query("#password-message").textContent).toMatch(/do not match/i);
+  });
+
+  it("refuses a new password shorter than 12 characters, without sending anything", async () => {
+    await openAccount();
+
+    fill("test-password", "short-pass").requestSubmit();
+    await settle();
+
+    expect(posted()).toEqual([]);
+    expect(query("#password-message").textContent).toContain("12");
+  });
+
+  it("says so when the current password is wrong", async () => {
+    await openAccount();
+    routes["POST /api/account/password"] = () => ({
+      status: 401,
+      body: { code: "INVALID_CREDENTIALS", message: "The current password is not right." },
+    });
+
+    fill("not-my-password", "a-much-better-secret").requestSubmit();
+    await settle();
+
+    expect(query("#password-message").textContent).toMatch(/current password/i);
+    expect(sessionStorage.getItem(SESSION_KEY)).toBe("session-1");
+  });
+});

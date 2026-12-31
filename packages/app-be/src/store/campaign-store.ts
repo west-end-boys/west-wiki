@@ -50,6 +50,8 @@ export interface CampaignStore {
 
   /** Never exposed on the public User projection - AuthService-only. */
   getPasswordHash(userId: UserId): Promise<string | null>;
+  /** Replace a user's password hash; throws if no user has that id. AuthService-only. */
+  setPasswordHash(userId: UserId, passwordHash: string): Promise<void>;
 
   createMembership(input: CreateMembershipInput): Promise<CampaignMembership>;
   /** Every membership of the campaign, whatever its status. */

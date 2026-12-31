@@ -58,7 +58,7 @@ describe("sessions and accounts", () => {
   it("logs in via HTTP and uses the returned session to authenticate a follow-up request", async () => {
     const campaignStore = new InMemoryCampaignStore({ campaign });
     const sessionStore = new InMemorySessionStore();
-    const passwordHash = await hashPassword("hunter2");
+    const passwordHash = await hashPassword("correct-horse-battery");
     const user = await campaignStore.createUser({
       email: "gm@example.com",
       passwordHash,
@@ -83,7 +83,7 @@ describe("sessions and accounts", () => {
 
     const loginResponse = await request(app)
       .post("/auth/login")
-      .send({ email: "gm@example.com", password: "hunter2" });
+      .send({ email: "gm@example.com", password: "correct-horse-battery" });
 
     expect(loginResponse.status).toBe(200);
 
@@ -104,7 +104,7 @@ describe("sessions and accounts", () => {
     const response = await request(app)
       .post("/accounts")
       .set("Authorization", authHeader)
-      .send({ email: "new-player@example.com", password: "hunter2", role: "PLAYER" });
+      .send({ email: "new-player@example.com", password: "correct-horse-battery", role: "PLAYER" });
 
     expect(response.status).toBe(201);
     expect(response.body.user.email).toBe("new-player@example.com");
@@ -122,7 +122,7 @@ describe("sessions and accounts", () => {
       .set("Authorization", authHeader)
       .send({
         email: "new-player@example.com",
-        password: "hunter2",
+        password: "correct-horse-battery",
         role: "PLAYER",
       });
 
@@ -139,7 +139,7 @@ describe("sessions and accounts", () => {
     const response = await request(app)
       .post("/accounts")
       .set("Authorization", authHeader)
-      .send({ email: "new-player@example.com", password: "hunter2", role: "PLAYER" });
+      .send({ email: "new-player@example.com", password: "correct-horse-battery", role: "PLAYER" });
 
     expect(response.status).toBe(403);
     expect(response.body.code).toBe("FORBIDDEN");
@@ -217,7 +217,7 @@ describe("POST /accounts input", () => {
     const response = await request(app)
       .post("/accounts")
       .set("Authorization", members.admin.authHeader)
-      .send({ email: "new-player@example.com", password: "hunter2", role: "OVERLORD" });
+      .send({ email: "new-player@example.com", password: "correct-horse-battery", role: "OVERLORD" });
 
     expect(response.status).toBe(400);
     expect(response.body).toMatchObject({ code: "INVALID_REQUEST", details: { field: "role" } });
@@ -229,9 +229,101 @@ describe("POST /accounts input", () => {
     const response = await request(app)
       .post("/accounts")
       .set("Authorization", members.admin.authHeader)
-      .send({ email: "not-an-address", password: "hunter2", role: "PLAYER" });
+      .send({ email: "not-an-address", password: "correct-horse-battery", role: "PLAYER" });
 
     expect(response.status).toBe(400);
     expect(response.body).toMatchObject({ code: "INVALID_REQUEST", details: { field: "email" } });
+  });
+});
+
+describe("POST /account/password", () => {
+  const NEW_PASSWORD = "a-much-better-secret";
+
+  async function change(app: Parameters<typeof request>[0], authHeader: string, body: object) {
+    return request(app).post("/account/password").set("Authorization", authHeader).send(body);
+  }
+
+  it("replaces the password: the new one signs in and the old one no longer does", async () => {
+    const { app, members } = await routeTest({ members: { player: "PLAYER" } as const });
+
+    const response = await change(app, members.player.authHeader, {
+      currentPassword: "test-password",
+      newPassword: NEW_PASSWORD,
+    });
+
+    expect(response.status).toBe(200);
+    const withNew = await request(app).post("/auth/login").send({ email: "player@example.com", password: NEW_PASSWORD });
+    const withOld = await request(app).post("/auth/login").send({ email: "player@example.com", password: "test-password" });
+    expect(withNew.status).toBe(200);
+    expect(withOld.status).toBe(401);
+  });
+
+  it("ends the user's other sessions and returns a fresh one", async () => {
+    const { app, members } = await routeTest({ members: { player: "PLAYER" } as const });
+    const elsewhere = await request(app).post("/auth/login").send({ email: "player@example.com", password: "test-password" });
+
+    const response = await change(app, members.player.authHeader, {
+      currentPassword: "test-password",
+      newPassword: NEW_PASSWORD,
+    });
+
+    const fresh = `Bearer ${response.body.sessionId as string}`;
+    expect((await request(app).get("/me").set("Authorization", fresh)).status).toBe(200);
+    expect((await request(app).get("/me").set("Authorization", members.player.authHeader)).status).toBe(401);
+    expect((await request(app).get("/me").set("Authorization", `Bearer ${elsewhere.body.sessionId as string}`)).status).toBe(401);
+  });
+
+  it("refuses a wrong current password and changes nothing", async () => {
+    const { app, members } = await routeTest({ members: { player: "PLAYER" } as const });
+
+    const response = await change(app, members.player.authHeader, {
+      currentPassword: "not-my-password",
+      newPassword: NEW_PASSWORD,
+    });
+
+    expect(response.status).toBe(401);
+    expect(response.body.code).toBe("INVALID_CREDENTIALS");
+    const withOld = await request(app).post("/auth/login").send({ email: "player@example.com", password: "test-password" });
+    expect(withOld.status).toBe(200);
+    expect((await request(app).get("/me").set("Authorization", members.player.authHeader)).status).toBe(200);
+  });
+
+  it("refuses a new password shorter than 12 characters", async () => {
+    const { app, members } = await routeTest({ members: { player: "PLAYER" } as const });
+
+    const response = await change(app, members.player.authHeader, {
+      currentPassword: "test-password",
+      newPassword: "short-pass",
+    });
+
+    expect(response.status).toBe(400);
+    expect(response.body).toMatchObject({
+      code: "INVALID_REQUEST",
+      details: { field: "newPassword", minLength: 12 },
+    });
+  });
+
+  it("refuses a caller with no session", async () => {
+    const { app } = await routeTest();
+
+    const response = await request(app)
+      .post("/account/password")
+      .send({ currentPassword: "test-password", newPassword: NEW_PASSWORD });
+
+    expect(response.status).toBe(401);
+  });
+});
+
+describe("the shared password rule at account creation", () => {
+  it("refuses an initial password shorter than 12 characters", async () => {
+    const { app, members } = await routeTest({ members: { admin: "ADMINISTRATOR" } as const });
+
+    const response = await request(app)
+      .post("/accounts")
+      .set("Authorization", members.admin.authHeader)
+      .send({ email: "new-player@example.com", password: "elevenchars", role: "PLAYER" });
+
+    expect(response.status).toBe(400);
+    expect(response.body).toMatchObject({ code: "INVALID_REQUEST", details: { field: "password", minLength: 12 } });
   });
 });

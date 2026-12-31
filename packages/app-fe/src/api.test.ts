@@ -78,6 +78,25 @@ describe("api", () => {
     expect(JSON.parse(init.body as string)).toEqual({ startingLocationId: "marins-hold" });
   });
 
+  it("changes the signed-in user's password and returns their fresh session", async () => {
+    const stub = answerWith(200, { sessionId: "session-2" });
+
+    const result = await api.changePassword("session-1", {
+      currentPassword: "old-password-1",
+      newPassword: "a-much-better-secret",
+    });
+
+    const { url, init, headers } = firstCall(stub);
+    expect(url).toBe("/api/account/password");
+    expect(init.method).toBe("POST");
+    expect(headers.get("Authorization")).toBe("Bearer session-1");
+    expect(JSON.parse(init.body as string)).toEqual({
+      currentPassword: "old-password-1",
+      newPassword: "a-much-better-secret",
+    });
+    expect(result.sessionId).toBe("session-2");
+  });
+
   it("lists the campaign's members", async () => {
     const stub = answerWith(200, [{ userId: "u1", email: "gm@example.com", role: "GM", status: "ACTIVE" }]);
 

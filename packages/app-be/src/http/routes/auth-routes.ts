@@ -1,6 +1,6 @@
 import type { Express, NextFunction, Request, Response } from "express";
 
-import type { CreateAccountRequest, LoginRequest } from "../../index.js";
+import type { ChangePasswordRequest, CreateAccountRequest, LoginRequest } from "../../index.js";
 import type { AuthService } from "../../services/auth-service.js";
 import { requireViewerContext } from "../auth-middleware.js";
 import { requireRole } from "../require-role.js";
@@ -35,8 +35,23 @@ export function registerIdentityRoute(app: Express): void {
   });
 }
 
-/** Account management; requires an authenticated Administrator. */
+/**
+ * Account management. Every route needs a session; all but the caller's own
+ * password change need an Administrator.
+ */
 export function registerAccountRoutes(app: Express, authService: AuthService): void {
+  app.post("/account/password", async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const result = await authService.changePassword(
+        requireViewerContext(req).userId,
+        req.body as ChangePasswordRequest,
+      );
+      res.status(200).json(result);
+    } catch (error) {
+      next(error);
+    }
+  });
+
   app.get("/members", requireRole("ADMINISTRATOR"), async (req: Request, res: Response, next: NextFunction) => {
     try {
       res.status(200).json(await authService.listMembers(requireViewerContext(req)));

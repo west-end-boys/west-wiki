@@ -53,7 +53,7 @@ describe("AuthService.createAccount", () => {
     };
 
     const result = await service.createAccount(
-      { email: "player@example.com", password: "hunter2", role: "PLAYER" },
+      { email: "player@example.com", password: "correct-horse-battery", role: "PLAYER" },
       context,
     );
 
@@ -88,7 +88,7 @@ describe("AuthService.createAccount", () => {
     };
 
     const result = service.createAccount(
-      { email: "new@example.com", password: "hunter2", role: "PLAYER" },
+      { email: "new@example.com", password: "correct-horse-battery", role: "PLAYER" },
       context,
     );
 
@@ -112,7 +112,7 @@ describe("AuthService.createAccount", () => {
     };
 
     const result = service.createAccount(
-      { email: "admin@example.com", password: "hunter2", role: "PLAYER" },
+      { email: "admin@example.com", password: "correct-horse-battery", role: "PLAYER" },
       context,
     );
 

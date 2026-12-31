@@ -16,4 +16,10 @@ export class InMemorySessionStore implements SessionStore {
   async getSession(sessionId: string): Promise<UserId | null> {
     return this.sessions.get(sessionId) ?? null;
   }
+
+  async endSessions(userId: UserId): Promise<void> {
+    for (const [sessionId, owner] of this.sessions) {
+      if (owner === userId) this.sessions.delete(sessionId);
+    }
+  }
 }

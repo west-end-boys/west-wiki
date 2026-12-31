@@ -1,18 +1,22 @@
 import type {
+  ChangePasswordRequest,
+  ChangePasswordResult,
   CreateAccountRequest,
   CreateAccountResult,
   LoginRequest,
   LoginResult,
   MemberView,
+  UserId,
 } from "../index.js";
 import { hashPassword, verifyPassword } from "../auth/password.js";
+import { checkNewPassword } from "../auth/password-rule.js";
 import { DomainError } from "../domain/domain-error.js";
 import { byRankDescending, hasAtLeast, isMembershipRole } from "../domain/role.js";
 
 /**
  * Refuse account input the store would otherwise accept: a role outside the
- * campaign's tiers, or an email that cannot be one. How long a password must
- * be is not decided here (#109).
+ * campaign's tiers, an email that cannot be one, or a password that breaks the
+ * shared rule (#109).
  */
 function validateAccountRequest(request: CreateAccountRequest): void {
   if (!isMembershipRole(request.role)) {
@@ -27,9 +31,7 @@ function validateAccountRequest(request: CreateAccountRequest): void {
       value: request.email,
     });
   }
-  if (typeof request.password !== "string" || request.password === "") {
-    throw new DomainError("INVALID_REQUEST", "A password is required.", { field: "password" });
-  }
+  checkNewPassword(request.password, "password");
 }
 import type { EmailGateway } from "../email/email-gateway.js";
 import type { SessionStore } from "../http/session-store.js";
@@ -154,5 +156,30 @@ export class AuthService {
       sessionId: await this.sessionStore.createSession(user.id),
       userId: user.id,
     };
+  }
+
+  /**
+   * The signed-in user replaces their own password (#109). A wrong current
+   * password changes nothing. On success every session the user had ends -
+   * whoever else knew the old password, or is signed in elsewhere, is signed
+   * out - and the caller gets a fresh session to carry on with.
+   */
+  async changePassword(
+    userId: UserId,
+    request: ChangePasswordRequest,
+  ): Promise<ChangePasswordResult> {
+    const passwordHash = await this.campaignStore.getPasswordHash(userId);
+    const currentMatches =
+      passwordHash !== null &&
+      typeof request.currentPassword === "string" &&
+      (await verifyPassword(request.currentPassword, passwordHash));
+    if (!currentMatches) {
+      throw new DomainError("INVALID_CREDENTIALS", "The current password is not right.");
+    }
+    checkNewPassword(request.newPassword, "newPassword");
+
+    await this.campaignStore.setPasswordHash(userId, await hashPassword(request.newPassword));
+    await this.sessionStore.endSessions(userId);
+    return { sessionId: await this.sessionStore.createSession(userId) };
   }
 }

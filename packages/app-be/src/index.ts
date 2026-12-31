@@ -170,6 +170,17 @@ export interface CreateAccountResult {
   membership: CampaignMembership;
 }
 
+/** Command input: the signed-in user replaces their own password (#109). */
+export interface ChangePasswordRequest {
+  currentPassword: string;
+  newPassword: string;
+}
+
+/** Every earlier session has ended; this is the caller's new one. */
+export interface ChangePasswordResult {
+  sessionId: string;
+}
+
 /** One campaign member as an Administrator sees them (`GET /members`). */
 export interface MemberView {
   userId: UserId;

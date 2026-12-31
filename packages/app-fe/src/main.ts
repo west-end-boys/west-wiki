@@ -30,6 +30,7 @@ import {
   type GearEntry,
 } from "./gear.js";
 
+import { renderAccountPage } from "./account.js";
 import { bindMembersSection, renderMembersSection } from "./admin-members.js";
 import { bindStatusPanel, renderStatusPanel } from "./character-status.js";
 import { errorMessage, escapeHtml } from "./text.js";
@@ -237,6 +238,7 @@ function renderDashboard(
       </div>
       <div class="header-actions">
         ${me.role === "ADMINISTRATOR" ? `<button id="open-admin" class="secondary" type="button">Administration</button>` : ""}
+        <button id="open-account" class="secondary" type="button">Change password</button>
         <button id="logout" class="secondary" type="button">Log out</button>
       </div>
     </header>
@@ -259,6 +261,15 @@ function renderDashboard(
 
   document.querySelector("#open-admin")?.addEventListener("click", () => {
     void loadAdmin(sessionId);
+  });
+
+  document.querySelector("#open-account")?.addEventListener("click", () => {
+    renderAccountPage(app, sessionId, {
+      back: (current) => void loadDashboard(current),
+      replaceSession: (replacement) => {
+        sessionStorage.setItem(SESSION_KEY, replacement);
+      },
+    });
   });
 
   document.querySelector("#logout")?.addEventListener("click", () => {
