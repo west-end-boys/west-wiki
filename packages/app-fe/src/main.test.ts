@@ -968,6 +968,28 @@ describe("choosing an ancestry and a class", () => {
     expect(select("class").value).toBe("Thief");
     expect(select("ancestry").value).toBe("Elf");
   });
+
+  it("recognises a stored value that differs only in case", async () => {
+    await openDraft({ ancestry: "dwarf", class: "fighter", alignment: "lawful" });
+
+    expect(offered("class")).toEqual(["", "Fighter", "Thief", "Wizard"]);
+    expect(select("class").value).toBe("Fighter");
+    expect(offered("ancestry")).toEqual(["", "Dwarf", "Elf", "Human"]);
+    expect(select("ancestry").value).toBe("Dwarf");
+    expect(select("alignment").value).toBe("Lawful");
+  });
+
+  it("saves the offered spelling of a value that differed only in case", async () => {
+    await openDraft({ ancestry: "dwarf", class: " fighter " });
+
+    query<HTMLFormElement>("#edit-character-form").requestSubmit();
+    await settle();
+
+    const edit = calls.find((c) => c.key === "POST /api/characters/mira/edit");
+    const gameData = (edit?.body as { gameData: Record<string, unknown> }).gameData;
+    expect(gameData.class).toBe("Fighter");
+    expect(gameData.ancestry).toBe("Dwarf");
+  });
 });
 
 describe("languages on the sheet", () => {
