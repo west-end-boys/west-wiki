@@ -155,6 +155,7 @@ export interface CharacterCommandResult {
 interface ApiErrorBody {
   code?: string;
   message?: string;
+  details?: Record<string, unknown>;
 }
 
 export class ApiError extends Error {
@@ -162,6 +163,8 @@ export class ApiError extends Error {
     readonly status: number,
     readonly code: string | undefined,
     message: string,
+    /** What the server said about the failure beyond its code, e.g. which fields. */
+    readonly details?: Record<string, unknown>,
   ) {
     super(message);
   }
@@ -198,6 +201,7 @@ async function request<T>(
       response.status,
       body.code,
       body.message ?? `Request failed with status ${response.status}.`,
+      body.details,
     );
   }
 
