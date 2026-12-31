@@ -24,13 +24,22 @@ const stats = (strength: number, constitution = 10) => ({
 });
 
 describe("abilityModifier", () => {
-  it("is Shadowdark's (score - 10) / 2, rounded down", () => {
-    expect(abilityModifier(1)).toBe(-5);
+  it("follows Shadowdark's stats table", () => {
+    expect(abilityModifier(3)).toBe(-4);
+    expect(abilityModifier(4)).toBe(-3);
+    expect(abilityModifier(5)).toBe(-3);
     expect(abilityModifier(9)).toBe(-1);
     expect(abilityModifier(10)).toBe(0);
     expect(abilityModifier(11)).toBe(0);
     expect(abilityModifier(12)).toBe(1);
+    expect(abilityModifier(17)).toBe(3);
     expect(abilityModifier(18)).toBe(4);
+  });
+
+  it("is capped at -4 and +4", () => {
+    expect(abilityModifier(1)).toBe(-4);
+    expect(abilityModifier(20)).toBe(4);
+    expect(abilityModifier(24)).toBe(4);
   });
 
   it("is zero for a score that is missing or not a number", () => {
