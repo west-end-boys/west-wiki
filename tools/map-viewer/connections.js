@@ -9,14 +9,16 @@
  * The pure half of the viewer's connection mode, kept here so it can be tested
  * without a browser, like geometry.js and locations.js.
  */
-import { neighbours } from "./geometry.js";
+import { neighbours, raisedColumnsOf, SURFACE_RAISED } from "./geometry.js";
 
 /**
- * The types the surface transcription declares. `tunnel` is deliberately
- * absent: it joins two *locations* on different maps and belongs to the KB
+ * The types a map file may declare: the surface's `path` and `river`, and
+ * Morzomotha's `tunnel` - a passage from one hex into its neighbour, named
+ * after the Guide's Tunnels encounter zone (#219). A link between maps is a
+ * *descent*: it joins two locations, not two hexes, and belongs to the KB
  * contract rather than to a map file (#194).
  */
-export const CONNECTION_TYPES = Object.freeze(["path", "river"]);
+export const CONNECTION_TYPES = Object.freeze(["path", "river", "tunnel"]);
 
 /**
  * A hex ref as the corrections format writes it: the last two digits are the
@@ -46,8 +48,8 @@ export const sameEdge = (one, other) => {
   return edgeKey(a, b) === edgeKey(c, d);
 };
 
-const isAdjacent = (a, b) =>
-  neighbours(a.col, a.row).some(([col, row]) => col === b.col && row === b.row);
+const isAdjacent = (a, b, raised) =>
+  neighbours(a.col, a.row, raised).some(([col, row]) => col === b.col && row === b.row);
 
 /**
  * Why a staged connection cannot be recorded, as lines to show. Empty means it
@@ -57,8 +59,9 @@ const isAdjacent = (a, b) =>
  * @param staged - `{ a, b, type }`, hexes as refs
  * @param hexExists - whether a ref names a hex on the map
  * @param existing - the map's connections, to spot a pair already recorded
+ * @param raised - the map's `raisedColumns`, which decides adjacency
  */
-export function connectionProblems(staged, hexExists, existing) {
+export function connectionProblems(staged, hexExists, existing, raised = SURFACE_RAISED) {
   const problems = [];
   const a = parseHexRef(staged.a);
   const b = parseHexRef(staged.b);
@@ -73,13 +76,13 @@ export function connectionProblems(staged, hexExists, existing) {
 
   if (!CONNECTION_TYPES.includes(staged.type)) {
     problems.push(
-      `${staged.type} is not a connection type; the map declares ${CONNECTION_TYPES.join(" and ")}.`,
+      `${staged.type} is not a connection type; a map may declare ${CONNECTION_TYPES.join(", ")}.`,
     );
   }
 
   // Only meaningful once both ends are real hexes.
   if (a !== null && b !== null && hexExists(staged.a) && hexExists(staged.b)) {
-    if (!isAdjacent(a, b)) {
+    if (!isAdjacent(a, b, raised)) {
       problems.push(
         `${staged.a} and ${staged.b} are not adjacent; a connection is an edge between two neighbouring hexes.`,
       );
@@ -118,6 +121,7 @@ export function stageText(staged) {
  */
 export function mapConnectionProblems(map) {
   const problems = [];
+  const raised = raisedColumnsOf(map);
   const seen = new Map();
   for (const connection of map.connections) {
     const [a, b] = [
@@ -125,7 +129,7 @@ export function mapConnectionProblems(map) {
       { col: connection.to.x / 100, row: connection.to.y },
     ];
     const refs = `${refOfHex(a)}-${refOfHex(b)}`;
-    if (!isAdjacent(a, b)) {
+    if (!isAdjacent(a, b, raised)) {
       problems.push(`${refs} (${connection.type}) is not adjacent - it skips a hex`);
     }
     const key = edgeKey(a, b);
