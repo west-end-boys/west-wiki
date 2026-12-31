@@ -46,9 +46,9 @@ describe("buildDevServer", () => {
     await request(server.app)
       .post("/accounts")
       .set("Authorization", admin)
-      .send({ email: "player@example.com", password: "hunter2", role: "PLAYER" })
+      .send({ email: "player@example.com", password: "correct-horse-battery", role: "PLAYER" })
       .expect(201);
-    return { admin, player: await login(server, "player@example.com", "hunter2") };
+    return { admin, player: await login(server, "player@example.com", "correct-horse-battery") };
   }
 
   const locationsFor = async (server: DevServer, auth: string, query = "") =>
@@ -76,7 +76,7 @@ describe("buildDevServer", () => {
     await request(first.app)
       .post("/accounts")
       .set("Authorization", admin)
-      .send({ email: "player@example.com", password: "hunter2", role: "PLAYER" })
+      .send({ email: "player@example.com", password: "correct-horse-battery", role: "PLAYER" })
       .expect(201);
     await request(first.app)
       .post("/characters/tordek/activate")
@@ -94,7 +94,7 @@ describe("buildDevServer", () => {
     const second = await start(files);
     // Sessions are not kept (app ADR 008), so log in again.
     const adminAgain = await login(second, DEV_ADMIN_EMAIL, DEV_ADMIN_PASSWORD);
-    await login(second, "player@example.com", "hunter2");
+    await login(second, "player@example.com", "correct-horse-battery");
     const commitments = await request(second.app)
       .get("/characters/tordek/commitments")
       .set("Authorization", adminAgain);

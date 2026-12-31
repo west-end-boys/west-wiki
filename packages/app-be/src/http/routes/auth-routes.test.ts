@@ -58,7 +58,7 @@ describe("sessions and accounts", () => {
   it("logs in via HTTP and uses the returned session to authenticate a follow-up request", async () => {
     const campaignStore = new InMemoryCampaignStore({ campaign });
     const sessionStore = new InMemorySessionStore();
-    const passwordHash = await hashPassword("hunter2");
+    const passwordHash = await hashPassword("correct-horse-battery");
     const user = await campaignStore.createUser({
       email: "gm@example.com",
       passwordHash,
@@ -83,7 +83,7 @@ describe("sessions and accounts", () => {
 
     const loginResponse = await request(app)
       .post("/auth/login")
-      .send({ email: "gm@example.com", password: "hunter2" });
+      .send({ email: "gm@example.com", password: "correct-horse-battery" });
 
     expect(loginResponse.status).toBe(200);
 
@@ -104,7 +104,7 @@ describe("sessions and accounts", () => {
     const response = await request(app)
       .post("/accounts")
       .set("Authorization", authHeader)
-      .send({ email: "new-player@example.com", password: "hunter2", role: "PLAYER" });
+      .send({ email: "new-player@example.com", password: "correct-horse-battery", role: "PLAYER" });
 
     expect(response.status).toBe(201);
     expect(response.body.user.email).toBe("new-player@example.com");
@@ -122,7 +122,7 @@ describe("sessions and accounts", () => {
       .set("Authorization", authHeader)
       .send({
         email: "new-player@example.com",
-        password: "hunter2",
+        password: "correct-horse-battery",
         role: "PLAYER",
       });
 
@@ -139,7 +139,7 @@ describe("sessions and accounts", () => {
     const response = await request(app)
       .post("/accounts")
       .set("Authorization", authHeader)
-      .send({ email: "new-player@example.com", password: "hunter2", role: "PLAYER" });
+      .send({ email: "new-player@example.com", password: "correct-horse-battery", role: "PLAYER" });
 
     expect(response.status).toBe(403);
     expect(response.body.code).toBe("FORBIDDEN");
@@ -217,7 +217,7 @@ describe("POST /accounts input", () => {
     const response = await request(app)
       .post("/accounts")
       .set("Authorization", members.admin.authHeader)
-      .send({ email: "new-player@example.com", password: "hunter2", role: "OVERLORD" });
+      .send({ email: "new-player@example.com", password: "correct-horse-battery", role: "OVERLORD" });
 
     expect(response.status).toBe(400);
     expect(response.body).toMatchObject({ code: "INVALID_REQUEST", details: { field: "role" } });
@@ -229,7 +229,7 @@ describe("POST /accounts input", () => {
     const response = await request(app)
       .post("/accounts")
       .set("Authorization", members.admin.authHeader)
-      .send({ email: "not-an-address", password: "hunter2", role: "PLAYER" });
+      .send({ email: "not-an-address", password: "correct-horse-battery", role: "PLAYER" });
 
     expect(response.status).toBe(400);
     expect(response.body).toMatchObject({ code: "INVALID_REQUEST", details: { field: "email" } });

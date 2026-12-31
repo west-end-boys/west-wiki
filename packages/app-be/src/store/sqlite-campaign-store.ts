@@ -144,6 +144,15 @@ export class SqliteCampaignStore implements CampaignStore {
     return row?.password_hash ?? null;
   }
 
+  async setPasswordHash(userId: UserId, passwordHash: string): Promise<void> {
+    const result = this.db
+      .prepare("UPDATE users SET password_hash = ? WHERE id = ?")
+      .run(passwordHash, userId);
+    if (result.changes === 0) {
+      throw new Error(`Unknown user ${userId}`);
+    }
+  }
+
   async createMembership(input: CreateMembershipInput): Promise<CampaignMembership> {
     const membership: CampaignMembership = { ...input, status: "ACTIVE" };
     this.db
