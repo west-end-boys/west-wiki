@@ -1,11 +1,11 @@
 import { buildAppServer, type AppServer, type AppServerOptions, type FirstAdministrator } from "./app-server.js";
+import { MIN_PASSWORD_LENGTH } from "./auth/password-rule.js";
 
 /**
  * The production Administrator's password is the first account exposed to the
- * internet, so it has a floor. Account creation has no password rule yet;
- * #109 decides one for every account.
+ * internet. It meets the same rule as every other account (#109).
  */
-export const MIN_ADMIN_PASSWORD_LENGTH = 12;
+export const MIN_ADMIN_PASSWORD_LENGTH = MIN_PASSWORD_LENGTH;
 
 const ADMIN_EMAIL_VARIABLE = "APP_ADMIN_EMAIL";
 const ADMIN_PASSWORD_VARIABLE = "APP_ADMIN_PASSWORD";

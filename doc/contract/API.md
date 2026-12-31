@@ -346,15 +346,28 @@ Expected rejections:
 POST /auth/login
 POST /accounts
 GET  /members
+POST /account/password
 ```
+
+**Password rule.** A new password -- at account creation, at a password change, and for the
+production server's first Administrator -- must be at least 12 characters. There are no
+composition rules. A shorter one is `INVALID_REQUEST` (400) with `details: { field, minLength: 12 }`.
+Existing passwords are not re-checked at login.
 
 `POST /auth/login` takes a `LoginRequest` (`email`, `password`) and returns `200` with a `LoginResult` (`sessionId`, `userId`). Bad credentials are `INVALID_CREDENTIALS` (401).
 
 Every other route currently requires `Authorization: Bearer <sessionId>` and an active campaign membership. A missing or unknown session is `UNAUTHENTICATED` (401); a non-member or suspended member is `FORBIDDEN` (403). Reads for viewers with no membership -- the `ANONYMOUS` tier -- are agreed (see [ADR 004 (app)](../app-be/adr/004-role-based-permission-tiers.md) Amendments) but no route serving them is specified yet.
 
-`POST /accounts` creates a user and their campaign membership. It is Administrator-only and is the interim account-creation path of [ADR 005 (app)](../app-be/adr/005-email-and-password-authentication.md). The body is a `CreateAccountRequest` (`email`, `password`, `role`); returns `201` with a `CreateAccountResult` (`user`, `membership`). A `role` other than `PLAYER`, `GM` or `ADMINISTRATOR`, an `email` without `@`, or an empty `password` is `INVALID_REQUEST` (400) with the field in `details.field`; an email already in use is `INVALID_REQUEST` too. No email is actually sent yet: the welcome message goes to an in-memory gateway, so the Administrator passes the login on themselves.
+`POST /accounts` creates a user and their campaign membership. It is Administrator-only and is the interim account-creation path of [ADR 005 (app)](../app-be/adr/005-email-and-password-authentication.md). The body is a `CreateAccountRequest` (`email`, `password`, `role`); returns `201` with a `CreateAccountResult` (`user`, `membership`). A `role` other than `PLAYER`, `GM` or `ADMINISTRATOR`, an `email` without `@`, or a `password` that breaks the password rule is `INVALID_REQUEST` (400) with the field in `details.field`; an email already in use is `INVALID_REQUEST` too. No email is actually sent yet: the welcome message goes to an in-memory gateway, so the Administrator passes the login on themselves.
 
 `GET /members` lists every membership of the campaign, whatever its status, as `MemberView`s (`userId`, `email`, `role`, `status`): Administrators first, then GMs, then Players, each by email. It is Administrator-only; anyone else gets `FORBIDDEN`. It never carries a password hash.
+
+`POST /account/password` lets any signed-in member replace their own password. The body is a
+`ChangePasswordRequest` (`currentPassword`, `newPassword`). A wrong `currentPassword` is
+`INVALID_CREDENTIALS` (401) and changes nothing; a `newPassword` that breaks the password rule is
+`INVALID_REQUEST`. On success **every session the user had ends**, including the one that made the
+request, and the response is a `ChangePasswordResult` (`sessionId`) carrying a fresh session for the
+caller to use from then on.
 
 ## Time
 

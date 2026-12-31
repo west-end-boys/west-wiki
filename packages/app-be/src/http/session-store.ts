@@ -9,4 +9,6 @@ import type { UserId } from "../index.js";
 export interface SessionStore {
   createSession(userId: UserId): Promise<string>;
   getSession(sessionId: string): Promise<UserId | null>;
+  /** End every session the user has, e.g. after a password change (#109). */
+  endSessions(userId: UserId): Promise<void>;
 }
