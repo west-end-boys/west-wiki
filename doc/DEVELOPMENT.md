@@ -64,7 +64,8 @@ the map imported, or the application will start but answer `KB_UNAVAILABLE` to a
 a character.
 
 **`npm run playtest` starts all three together** -- the KB, the production application and the front
-end -- and stops them all on Ctrl-C:
+end -- and stops them all on Ctrl-C. Hosting it for players (tunnel, accounts, backups, updates) is
+in [`PLAYTEST.md`](PLAYTEST.md).
 
 ```
 npm run import:map    # once, creates data/runtime/kb.db from the map

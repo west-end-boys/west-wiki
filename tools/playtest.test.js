@@ -1,11 +1,11 @@
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { frontEndBuild, playtestServices, preflight } from "./playtest.js";
+import { frontEndBuild, npmInvocation, playtestServices, preflight } from "./playtest.js";
 
 const ADMIN = { APP_ADMIN_EMAIL: "keeper@example.com", APP_ADMIN_PASSWORD: "a-long-enough-secret" };
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -78,12 +78,11 @@ describe("playtestServices", () => {
     expect(appBe?.args.join(" ")).not.toContain("dev");
   });
 
-  it("runs npm through a command Windows can spawn", () => {
-    // tools/map-viewer/serve.test.js: a POSIX shell shim is not spawnable on
-    // Windows, and every unit test stayed green while both buttons failed.
-    const npm = process.platform === "win32" ? "npm.cmd" : "npm";
-    for (const service of services.filter(({ command }) => command !== process.execPath)) {
-      expect(service.command, service.name).toBe(npm);
+  it("runs npm the same way for every npm service", () => {
+    const npm = npmInvocation();
+    for (const service of services.filter(({ name }) => name !== "app-fe")) {
+      expect(service.command, service.name).toBe(npm.command);
+      expect(service.args.slice(0, npm.args.length), service.name).toEqual(npm.args);
     }
   });
 
@@ -102,8 +101,31 @@ describe("frontEndBuild", () => {
   it("builds the front end before anything is served", () => {
     // Serving it directly means nothing else runs tsc first, so this must.
     const build = frontEndBuild();
+    const npm = npmInvocation();
 
-    expect(build.args).toEqual(["run", "build", "--workspace", "packages/app-fe"]);
+    expect(build.command).toBe(npm.command);
+    expect(build.args).toEqual([...npm.args, "run", "build", "--workspace", "packages/app-fe"]);
+  });
+});
+
+describe("npmInvocation", () => {
+  it("is a command this platform can really spawn", () => {
+    // Asserting the command's name proved nothing: `npm.cmd` passed that check
+    // on every platform while Windows refused to spawn it (#215). Only a real
+    // spawn tells.
+    const npm = npmInvocation();
+
+    const result = spawnSync(npm.command, [...npm.args, "--version"], { encoding: "utf8" });
+
+    expect(result.error).toBeUndefined();
+    expect(result.status).toBe(0);
+    expect(result.stdout.trim()).toMatch(/^\d+\.\d+\.\d+/);
+  });
+
+  it("runs the npm that launched it, when there is one", () => {
+    const npm = npmInvocation({ npm_execpath: "/somewhere/npm-cli.js" });
+
+    expect(npm).toEqual({ command: process.execPath, args: ["/somewhere/npm-cli.js"] });
   });
 });
 
