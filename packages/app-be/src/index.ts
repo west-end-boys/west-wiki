@@ -170,6 +170,14 @@ export interface CreateAccountResult {
   membership: CampaignMembership;
 }
 
+/** One campaign member as an Administrator sees them (`GET /members`). */
+export interface MemberView {
+  userId: UserId;
+  email: string;
+  role: MembershipRole;
+  status: MembershipStatus;
+}
+
 export interface LoginRequest {
   email: string;
   password: string;

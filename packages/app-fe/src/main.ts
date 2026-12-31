@@ -30,6 +30,7 @@ import {
   type GearEntry,
 } from "./gear.js";
 
+import { bindMembersSection, renderMembersSection } from "./admin-members.js";
 import { bindStatusPanel, renderStatusPanel } from "./character-status.js";
 import { errorMessage, escapeHtml } from "./text.js";
 
@@ -531,8 +532,11 @@ function renderAdmin(
           </div>
         </form>
       </section>
+
+      ${renderMembersSection()}
     </main>
   `;
+  bindMembersSection(sessionId);
 
   document.querySelector("#back-to-dashboard")?.addEventListener("click", () => {
     void loadDashboard(sessionId);

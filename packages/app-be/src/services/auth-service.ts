@@ -3,10 +3,34 @@ import type {
   CreateAccountResult,
   LoginRequest,
   LoginResult,
+  MemberView,
 } from "../index.js";
 import { hashPassword, verifyPassword } from "../auth/password.js";
 import { DomainError } from "../domain/domain-error.js";
-import { hasAtLeast } from "../domain/role.js";
+import { byRankDescending, hasAtLeast, isMembershipRole } from "../domain/role.js";
+
+/**
+ * Refuse account input the store would otherwise accept: a role outside the
+ * campaign's tiers, or an email that cannot be one. How long a password must
+ * be is not decided here (#109).
+ */
+function validateAccountRequest(request: CreateAccountRequest): void {
+  if (!isMembershipRole(request.role)) {
+    throw new DomainError("INVALID_REQUEST", "Role must be PLAYER, GM or ADMINISTRATOR.", {
+      field: "role",
+      value: request.role,
+    });
+  }
+  if (typeof request.email !== "string" || !request.email.includes("@")) {
+    throw new DomainError("INVALID_REQUEST", "That is not an email address.", {
+      field: "email",
+      value: request.email,
+    });
+  }
+  if (typeof request.password !== "string" || request.password === "") {
+    throw new DomainError("INVALID_REQUEST", "A password is required.", { field: "password" });
+  }
+}
 import type { EmailGateway } from "../email/email-gateway.js";
 import type { SessionStore } from "../http/session-store.js";
 import type { ActorContext } from "../kb/knowledge-base-gateway.js";
@@ -43,6 +67,8 @@ export class AuthService {
       );
     }
 
+    validateAccountRequest(request);
+
     const existing = await this.campaignStore.getUserByEmail(request.email);
     if (existing) {
       throw new DomainError(
@@ -70,6 +96,37 @@ export class AuthService {
     });
 
     return { user, membership };
+  }
+
+  /**
+   * Every member of the campaign, whatever their status, for an Administrator
+   * (#110). Higher tiers first, then by email. Never carries a password hash:
+   * that is not on the User projection at all.
+   */
+  async listMembers(context: ActorContext): Promise<MemberView[]> {
+    const campaign = await this.campaignStore.getCampaign();
+    if (!campaign) {
+      throw new DomainError("NOT_FOUND", "Campaign was not found.");
+    }
+    if (!hasAtLeast(context.viewerRole, "ADMINISTRATOR")) {
+      throw new DomainError("FORBIDDEN", "Only an Administrator may list members.");
+    }
+
+    const memberships = await this.campaignStore.listMemberships(campaign.id);
+    const members = await Promise.all(
+      memberships.map(async (membership): Promise<MemberView> => {
+        const user = await this.campaignStore.getUser(membership.userId);
+        return {
+          userId: membership.userId,
+          email: user?.email ?? "",
+          role: membership.role,
+          status: membership.status,
+        };
+      }),
+    );
+    return members.sort(
+      (a, b) => byRankDescending(a.role, b.role) || a.email.localeCompare(b.email),
+    );
   }
 
   async login(request: LoginRequest): Promise<LoginResult> {

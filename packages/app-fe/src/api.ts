@@ -98,9 +98,30 @@ export interface DowntimeType {
 }
 
 /** Who the caller is, so the front end can show or hide by role. */
+export type MembershipRole = "PLAYER" | "GM" | "ADMINISTRATOR";
+
 export interface MeView {
   userId: string;
-  role: "PLAYER" | "GM" | "ADMINISTRATOR";
+  role: MembershipRole;
+}
+
+/** One campaign member, as an Administrator sees them. */
+export interface MemberView {
+  userId: string;
+  email: string;
+  role: MembershipRole;
+  status: "ACTIVE" | "SUSPENDED";
+}
+
+export interface CreateAccountRequest {
+  email: string;
+  password: string;
+  role: MembershipRole;
+}
+
+export interface CreateAccountResult {
+  user: { id: string; email: string; createdAt: string };
+  membership: { userId: string; campaignId: string; role: MembershipRole; status: MemberView["status"] };
 }
 
 /** A patch of campaign settings; only what changed is sent. */
@@ -258,6 +279,20 @@ export const api = {
    */
   getMe(sessionId: string): Promise<MeView> {
     return request<MeView>("/me", {}, sessionId);
+  },
+
+  /** Administrator-only; anyone else gets FORBIDDEN. */
+  listMembers(sessionId: string): Promise<MemberView[]> {
+    return request<MemberView[]>("/members", {}, sessionId);
+  },
+
+  /** Administrator-only. No email is sent yet, so the login must be passed on. */
+  createAccount(sessionId: string, account: CreateAccountRequest): Promise<CreateAccountResult> {
+    return request<CreateAccountResult>(
+      "/accounts",
+      { method: "POST", body: JSON.stringify(account) },
+      sessionId,
+    );
   },
 
   editCampaign(sessionId: string, patch: EditCampaignRequest): Promise<CampaignView> {
