@@ -9,6 +9,10 @@ import type {
   RetireCharacterRequest,
 } from "../index.js";
 import { DomainError } from "../domain/domain-error.js";
+import {
+  shadowdarkCharacterOptions,
+  type CharacterOptions,
+} from "../game-system/character-options.js";
 import { validateGameSystemCharacterData } from "./game-system-character-validator.js";
 import type {
   KnowledgeBaseGateway,
@@ -23,6 +27,8 @@ export class CharacterService {
   constructor(
     private readonly kb: KnowledgeBaseGateway,
     private readonly campaignStore: CampaignStore,
+    /** What activation checks ancestry, class and alignment against (#211). */
+    private readonly characterOptions: CharacterOptions = shadowdarkCharacterOptions(),
   ) {}
 
   async activateCharacter(
@@ -62,7 +68,11 @@ export class CharacterService {
       throw new DomainError("NOT_FOUND", "Campaign was not found.");
     }
 
-    validateGameSystemCharacterData(character.gameSystem, character.gameData);
+    validateGameSystemCharacterData(
+      character.gameSystem,
+      character.gameData,
+      this.characterOptions,
+    );
 
     const rosterCount = ownedCharacters.filter(
       (candidate) =>

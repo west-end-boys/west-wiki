@@ -710,3 +710,8 @@ button.small {
   color: #6b6658;
   margin-bottom: 0.1rem;
 }
+
+.unlisted-note {
+  color: #8a2d1f;
+  font-weight: 400;
+}

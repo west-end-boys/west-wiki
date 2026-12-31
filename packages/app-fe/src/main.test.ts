@@ -358,6 +358,35 @@ describe("activating a draft", () => {
     expect(message).not.toContain("ROSTER_LIMIT_REACHED");
   });
 
+  it("names the fields whose values are not among the game's options", async () => {
+    routes["POST /api/characters/mira/activate"] = () => ({
+      status: 422,
+      body: {
+        code: "INVALID_GAME_DATA",
+        message: "Shadowdark character data uses values that are not among the game's options.",
+        details: {
+          gameSystem: "shadowdark",
+          unlistedFields: [
+            { field: "class", value: "Sea Wolf" },
+            { field: "alignment", value: "Lawful Good" },
+          ],
+        },
+      },
+    });
+    await loadApp({ loggedIn: true });
+    await openCharacter("mira");
+
+    query<HTMLFormElement>("#activate-form").requestSubmit();
+    await settle();
+
+    const message = query("#activation-message").textContent ?? "";
+    expect(message).toContain("Sea Wolf");
+    expect(message).toMatch(/class/i);
+    expect(message).toContain("Lawful Good");
+    expect(message).toMatch(/alignment/i);
+    expect(message).not.toContain("INVALID_GAME_DATA");
+  });
+
   it("does not offer activation to a character that is already active", async () => {
     await loadApp({ loggedIn: true });
     await openCharacter("tordek");
@@ -977,6 +1006,24 @@ describe("choosing an ancestry and a class", () => {
     expect(offered("ancestry")).toEqual(["", "Dwarf", "Elf", "Human"]);
     expect(select("ancestry").value).toBe("Dwarf");
     expect(select("alignment").value).toBe("Lawful");
+  });
+
+  it("flags a value that is not one of the game's options, since activation will refuse it", async () => {
+    await openDraft({ ancestry: "Dwarf", class: "Sea Wolf" });
+
+    const note = query("#unlisted-class").textContent ?? "";
+    expect(note).toContain("Sea Wolf");
+    expect(note).toMatch(/before activating/i);
+    expect(document.querySelector("#unlisted-ancestry")).toBeNull();
+  });
+
+  it("drops the flag once a listed value is chosen", async () => {
+    await openDraft({ ancestry: "Dwarf", class: "Sea Wolf" });
+
+    select("class").value = "Fighter";
+    select("class").dispatchEvent(new Event("change", { bubbles: true }));
+
+    expect(document.querySelector("#unlisted-class")).toBeNull();
   });
 
   it("saves the offered spelling of a value that differed only in case", async () => {

@@ -1012,6 +1012,49 @@ const OPTION_LISTS: Record<OptionField, (options: CharacterOptions) => readonly 
     alignment: (options) => options.alignments,
   };
 
+/** How a refusal or a flag names each field's options: "one of the game's classes". */
+const OPTION_NOUNS: Record<OptionField, string> = {
+  ancestry: "ancestries",
+  class: "classes",
+  alignment: "alignments",
+};
+
+function isOptionField(field: string): field is OptionField {
+  return (OPTION_FIELDS as readonly string[]).includes(field);
+}
+
+/** The offered name a stored value stands for, ignoring case and spacing (#209). */
+function matchOption(stored: string, names: readonly string[]): string | undefined {
+  const wanted = stored.trim().toLowerCase();
+  return names.find((name) => name.toLowerCase() === wanted);
+}
+
+/** "“Sea Wolf” isn't one of the game's classes." */
+function unlistedSentence(field: OptionField, value: string): string {
+  return `\u201c${value}\u201d isn't one of the game's ${OPTION_NOUNS[field]}.`;
+}
+
+/**
+ * Flag a dropdown whose value is not one of the game's options. The draft may
+ * keep it while being edited, but activation will refuse it (#211).
+ */
+function flagUnlistedOption(
+  field: OptionField,
+  select: HTMLSelectElement,
+  offered: readonly CharacterOption[],
+): void {
+  document.querySelector(`#unlisted-${field}`)?.remove();
+  const value = select.value;
+  const names = offered.map((option) => option.name);
+  if (value === "" || matchOption(value, names) !== undefined) return;
+
+  const note = document.createElement("small");
+  note.id = `unlisted-${field}`;
+  note.className = "unlisted-note";
+  note.textContent = `${unlistedSentence(field, value)} Choose one before activating.`;
+  select.insertAdjacentElement("afterend", note);
+}
+
 /**
  * One dropdown's options.
  *
@@ -1028,8 +1071,7 @@ const OPTION_LISTS: Record<OptionField, (options: CharacterOptions) => readonly 
  */
 function renderOptions(stored: string, offered: readonly CharacterOption[]): string {
   const names = offered.map((option) => option.name);
-  const wanted = stored.trim().toLowerCase();
-  const match = names.find((name) => name.toLowerCase() === wanted);
+  const match = matchOption(stored, names);
   const current = match ?? stored;
   const unrecognised = stored !== "" && match === undefined ? [stored] : [];
   return ["", ...unrecognised, ...names]
@@ -1060,7 +1102,12 @@ function bindCharacterOptions(form: HTMLFormElement): void {
     .listCharacterOptions()
     .then((options) => {
       for (const { field, select, stored } of fields) {
-        select.innerHTML = renderOptions(stored, OPTION_LISTS[field](options));
+        const offered = OPTION_LISTS[field](options);
+        select.innerHTML = renderOptions(stored, offered);
+        flagUnlistedOption(field, select, offered);
+        select.addEventListener("change", () => {
+          flagUnlistedOption(field, select, offered);
+        });
       }
     })
     .catch(() => {
@@ -1460,6 +1507,24 @@ function showActivationMessage(text: string): void {
   message.hidden = false;
 }
 
+/**
+ * An activation refusal for ancestry, class or alignment values that are not
+ * the game's options, naming each one (#211). Undefined when the refusal is
+ * about something else, such as missing fields.
+ */
+function unlistedOptionsMessage(details: Record<string, unknown> | undefined): string | undefined {
+  const unlisted = Array.isArray(details?.unlistedFields) ? details.unlistedFields : [];
+  const sentences = unlisted.flatMap((entry: unknown) => {
+    if (typeof entry !== "object" || entry === null) return [];
+    const { field, value } = entry as { field?: unknown; value?: unknown };
+    return typeof field === "string" && isOptionField(field)
+      ? [unlistedSentence(field, String(value))]
+      : [];
+  });
+  if (sentences.length === 0) return undefined;
+  return `${sentences.join(" ")} Choose from the list, save the draft, then activate.`;
+}
+
 /** Activation refusals, in words a player can act on. */
 function activationErrorMessage(error: unknown): string {
   if (!(error instanceof ApiError)) return errorMessage(error);
@@ -1467,7 +1532,10 @@ function activationErrorMessage(error: unknown): string {
     case "ROSTER_LIMIT_REACHED":
       return "Your roster is full. Retire one of your active characters before activating another.";
     case "INVALID_GAME_DATA":
-      return "The character sheet is not complete yet. Fill in the missing details and save the draft first.";
+      return (
+        unlistedOptionsMessage(error.details) ??
+        "The character sheet is not complete yet. Fill in the missing details and save the draft first."
+      );
     case "INVALID_STARTING_LOCATION":
       return "That is not one of the campaign's starting settlements. Choose another.";
     case "DOMAIN_VALIDATION_FAILED":
