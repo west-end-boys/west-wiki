@@ -78,6 +78,31 @@ describe("api", () => {
     expect(JSON.parse(init.body as string)).toEqual({ startingLocationId: "marins-hold" });
   });
 
+  it("lists the campaign's members", async () => {
+    const stub = answerWith(200, [{ userId: "u1", email: "gm@example.com", role: "GM", status: "ACTIVE" }]);
+
+    const members = await api.listMembers("session-1");
+
+    const { url, headers } = firstCall(stub);
+    expect(url).toBe("/api/members");
+    expect(headers.get("Authorization")).toBe("Bearer session-1");
+    expect(members[0]?.email).toBe("gm@example.com");
+  });
+
+  it("creates an account with an email, a password and a role", async () => {
+    const stub = answerWith(201, {
+      user: { id: "u2", email: "new@example.com", createdAt: "2026-12-30T00:00:00Z" },
+      membership: { userId: "u2", campaignId: "western-reaches", role: "PLAYER", status: "ACTIVE" },
+    });
+
+    await api.createAccount("session-1", { email: "new@example.com", password: "hunter2", role: "PLAYER" });
+
+    const { url, init } = firstCall(stub);
+    expect(url).toBe("/api/accounts");
+    expect(init.method).toBe("POST");
+    expect(JSON.parse(init.body as string)).toEqual({ email: "new@example.com", password: "hunter2", role: "PLAYER" });
+  });
+
   it("retires a character at a location, with its narrative", async () => {
     const stub = answerWith(200, { character: { id: "tordek", lifecycleStatus: "RETIRED" } });
 
