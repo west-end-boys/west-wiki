@@ -1824,3 +1824,63 @@ describe("changing your own password", () => {
     expect(sessionStorage.getItem(SESSION_KEY)).toBe("session-1");
   });
 });
+
+describe("resetting a member's password", () => {
+  const ADMIN_ROW = { userId: "u-admin", email: "gm@example.com", role: "ADMINISTRATOR", status: "ACTIVE" };
+  const RAIN_ROW = { userId: "u-rain", email: "rain@example.com", role: "PLAYER", status: "ACTIVE" };
+
+  async function openMembers() {
+    routes["GET /api/me"] = () => ({ status: 200, body: { userId: "u-admin", role: "ADMINISTRATOR" } });
+    routes["GET /api/members"] = () => ({ status: 200, body: [ADMIN_ROW, RAIN_ROW] });
+    routes["POST /api/members/u-rain/password"] = () => ({ status: 204 });
+    await loadApp({ loggedIn: true });
+    query<HTMLButtonElement>("#open-admin").click();
+    await settle();
+  }
+
+  const resetButton = (userId: string) => document.querySelector<HTMLButtonElement>(`[data-reset-password="${userId}"]`);
+
+  function resetRain(newPassword: string) {
+    resetButton("u-rain")?.click();
+    const form = query<HTMLFormElement>('[data-reset-form="u-rain"]');
+    (form.elements.namedItem("newPassword") as HTMLInputElement).value = newPassword;
+    form.requestSubmit();
+  }
+
+  it("is offered for other members, never for your own account", async () => {
+    await openMembers();
+
+    expect(resetButton("u-rain")).not.toBeNull();
+    expect(resetButton("u-admin")).toBeNull();
+  });
+
+  it("sends the new password and says to pass it on", async () => {
+    await openMembers();
+
+    resetRain("a-fresh-start-password");
+    await settle();
+
+    expect(calls).toContainEqual({
+      key: "POST /api/members/u-rain/password",
+      body: { newPassword: "a-fresh-start-password" },
+    });
+    const message = query("#reset-message").textContent ?? "";
+    expect(message).toContain("rain@example.com");
+    expect(message).toMatch(/pass it on|send them/i);
+  });
+
+  it("explains a refused reset in words", async () => {
+    await openMembers();
+    routes["POST /api/members/u-rain/password"] = () => ({
+      status: 400,
+      body: { code: "INVALID_REQUEST", message: "A password must be at least 12 characters.", details: { field: "newPassword", minLength: 12 } },
+    });
+
+    resetRain("a-fresh-start-password");
+    await settle();
+
+    const message = query("#reset-message");
+    expect(message.textContent).toContain("12 characters");
+    expect(message.classList.contains("error")).toBe(true);
+  });
+});

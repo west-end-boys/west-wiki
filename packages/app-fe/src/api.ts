@@ -207,6 +207,8 @@ export class ApiError extends Error {
   }
 }
 
+const HTTP_NO_CONTENT = 204;
+
 async function request<T>(
   path: string,
   init: RequestInit = {},
@@ -242,6 +244,8 @@ async function request<T>(
     );
   }
 
+  // 204 No Content has no body to parse; the caller asked for nothing back.
+  if (response.status === HTTP_NO_CONTENT) return undefined as T;
   return (await response.json()) as T;
 }
 
@@ -296,6 +300,18 @@ export const api = {
     return request<ChangePasswordResult>(
       "/account/password",
       { method: "POST", body: JSON.stringify(change) },
+      sessionId,
+    );
+  },
+
+  /**
+   * Administrator-only: a new password for another member, whose sessions all
+   * end. No email is sent, so the Administrator passes it on.
+   */
+  resetMemberPassword(sessionId: string, userId: string, newPassword: string): Promise<void> {
+    return request<void>(
+      `/members/${encodeURIComponent(userId)}/password`,
+      { method: "POST", body: JSON.stringify({ newPassword }) },
       sessionId,
     );
   },
