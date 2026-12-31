@@ -109,6 +109,15 @@ describe("api", () => {
     });
   });
 
+  it("keeps an error response's details", async () => {
+    const details = { gameSystem: "shadowdark", unlistedFields: [{ field: "class", value: "Sea Wolf" }] };
+    answerWith(422, { code: "INVALID_GAME_DATA", message: "Not among the options.", details });
+
+    const failure = api.getCharacters("session-1");
+
+    await expect(failure).rejects.toMatchObject({ code: "INVALID_GAME_DATA", details });
+  });
+
   it("still reports an error response that has no JSON body", async () => {
     answerWith(502);
 

@@ -232,6 +232,77 @@ describe("CharacterService", () => {
     expect(kb.activationWrites).toHaveLength(0);
   });
 
+  describe("options the rules close off", () => {
+    /** Activate Tordek with some of his game data replaced. */
+    function activateWith(
+      changes: Record<string, unknown>,
+      service?: (kb: InMemoryKnowledgeBaseGateway) => CharacterService,
+    ) {
+      const draft = {
+        ...character("tordek", "DRAFT"),
+        gameData: { ...validShadowdarkGameData, ...changes },
+      };
+      const kb = new InMemoryKnowledgeBaseGateway({
+        campaign,
+        characters: [draft],
+        locations: [marinsHold],
+      });
+      const build = service ?? ((gateway) => new CharacterService(gateway, campaignStore));
+      const result = build(kb).activateCharacter(
+        "tordek",
+        { startingLocationId: marinsHold.id },
+        context,
+      );
+      return { kb, result };
+    }
+
+    it("refuses a class that is not one of the game's, naming it", async () => {
+      const { kb, result } = activateWith({ class: "Sea Wolf" });
+
+      await expect(result).rejects.toMatchObject({
+        code: "INVALID_GAME_DATA",
+        details: { gameSystem: "shadowdark", unlistedFields: [{ field: "class", value: "Sea Wolf" }] },
+      });
+      expect(kb.activationWrites).toHaveLength(0);
+    });
+
+    it("names every field that is not one of the game's options", async () => {
+      const { result } = activateWith({ ancestry: "Gnome", class: "Sea Wolf", alignment: "Lawful Good" });
+
+      await expect(result).rejects.toMatchObject({
+        details: {
+          unlistedFields: [
+            { field: "ancestry", value: "Gnome" },
+            { field: "class", value: "Sea Wolf" },
+            { field: "alignment", value: "Lawful Good" },
+          ],
+        },
+      });
+    });
+
+    it("accepts an option that differs only in case or spacing", async () => {
+      const { result } = activateWith({ ancestry: " DWARF ", class: "Fighter", alignment: "Lawful" });
+
+      await expect(result).resolves.toMatchObject({ character: { lifecycleStatus: "ACTIVE" } });
+    });
+
+    it("checks against the options it is given", async () => {
+      const options = {
+        gameSystem: "shadowdark",
+        source: "test",
+        alignments: [{ id: "lawful", name: "Lawful" }],
+        ancestries: [{ id: "dwarf", name: "Dwarf" }],
+        classes: [{ id: "sea-wolf", name: "Sea Wolf" }],
+      };
+      const { result } = activateWith(
+        { class: "Sea Wolf" },
+        (gateway) => new CharacterService(gateway, campaignStore, options),
+      );
+
+      await expect(result).resolves.toMatchObject({ character: { lifecycleStatus: "ACTIVE" } });
+    });
+  });
+
   it("rejects activation when the roster is full without writing to the KB", async () => {
     const kb = new InMemoryKnowledgeBaseGateway({
       campaign,

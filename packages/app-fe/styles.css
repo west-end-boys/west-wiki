@@ -741,3 +741,8 @@ button.small {
   min-height: 5rem;
   font-family: inherit;
 }
+
+.unlisted-note {
+  color: #8a2d1f;
+  font-weight: 400;
+}
