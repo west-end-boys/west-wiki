@@ -15,10 +15,15 @@ see [Where this is going](#where-this-is-going).
 `x` is the column multiplied by 100; `y` is the row. The surface map is 64
 columns (`x` 0-6300) by 75 rows (`y` 0-74).
 
+Each map file is its own grid: a map's `hexes` **are** its grid, and the tools
+work out its size from them (`tools/map-import.ts` refuses a hex the file does
+not list). The one thing a map must declare is its stagger, as
+`map.raisedColumns` - see below.
+
 ### The grid is staggered
 
-Columns are offset by half a hex: **an even column sits half a hex higher than
-an odd column at the same `y`**. Writing the physical latitude of a hex as
+Columns are offset by half a hex. On the surface **an even column sits half a
+hex higher than an odd column at the same `y`**. Writing the physical latitude of a hex as
 `lat`:
 
 ```
@@ -35,14 +40,27 @@ So every column holds 74 hexes and the complete map is
 `64 x 75 - 32 - 32 = 4736` hexes. A count other than that means hexes are
 missing or spare.
 
+**Morzomotha is staggered the other way** (Game Master's Guide p. 177): its
+**odd** columns sit half a hex higher, and its rows start at 1. Its 17 columns
+(`x` 0-1600) run rows 1-11 in odd columns and rows 1-10 in even ones, so
+`8 x 11 + 9 x 10 = 178` hexes. Its file says so with
+`"map": { ..., "raisedColumns": "odd" }`; a map without the field is
+staggered like the surface (`"even"`). Every tool takes the stagger from there -
+`latOf`, `centre`, `neighbours` and `edgeNeighbours` in
+`tools/map-viewer/geometry.js` all accept it (#219).
+
 ### Adjacency
 
-Because of the stagger, a hex's six neighbours depend on its column parity:
+Because of the stagger, a hex's six neighbours depend on whether its column is
+raised. On the surface (even columns raised):
 
 ```
 odd  column (c, r):  (c, r-1) (c, r+1) (c-1, r)   (c-1, r+1) (c+1, r)   (c+1, r+1)
 even column (c, r):  (c, r-1) (c, r+1) (c-1, r-1) (c-1, r)   (c+1, r-1) (c+1, r)
 ```
+
+On Morzomotha the two rules swap: its even columns take the first line and its
+odd columns the second.
 
 Using the wrong parity rule silently produces plausible-looking but wrong
 results, so prefer the helper in `tools/map-import.ts` over rewriting this.
@@ -209,7 +227,8 @@ differ by region, so there is no one global list of them.
 
 ## Connections
 
-Edges between two hexes, with a `type` of `river` (see above) or `path`.
+Edges between two hexes, with a `type` of `river` (see above), `path`, or -
+on Morzomotha - `tunnel`.
 Connections sit *between* hexes rather than on them, which is why a fordable
 river is an edge while a major river is a hex.
 
@@ -236,11 +255,22 @@ second roll turns into a creature.
 | in a hex | the zone its terrain belongs to |
 | travelling a `path` connection | Path |
 | travelling a `river` connection | Water |
+| travelling a `tunnel` connection (Morzomotha) | Tunnels |
 
 That is why a new connection type is a game-rules decision as much as a data
 one. It needs its own encounter zone and its own answer to "what happens when
-a party travels along it", which `tunnel` will too (see the project's issue
-#194).
+a party travels along it".
+
+**On Morzomotha a tunnel is the only way through.** The surface's connections
+are shortcuts across ground a party could cross anyway; Morzomotha is solid
+rock threaded with passages (p. 177), so a party moves between two hexes only
+where a `tunnel` joins them. Every hex there is `deep tunnels` or `cavern`, and
+the viewer flags a hex no tunnel reaches. Its encounter table's zones are
+Caves, Tunnels and Water.
+
+A link **between** maps - the way down from the surface to Morzomotha - is not
+a connection in a map file at all. It is a *descent*, joining two locations, and
+belongs to the KB contract (#194, #195).
 
 Draw them in the map viewer (`npm run map:view`, Connections mode: click one
 hex, click a neighbour, Assign), or write them by hand in a corrections file

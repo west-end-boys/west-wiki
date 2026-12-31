@@ -5,9 +5,11 @@ import {
   centre,
   corners,
   edgeNeighbours,
+  gridExtent,
   inHex,
   latOf,
   neighbours,
+  raisedColumnsOf,
   refOf,
 } from "./geometry.js";
 
@@ -230,5 +232,19 @@ describe("a map whose odd columns are raised (Morzomotha)", () => {
   it("should leave the surface's stagger as the default", () => {
     expect(latOf(2, 10)).toBe(latOf(2, 10, "even"));
     expect(sortPairs(neighbours(2, 10))).toEqual(sortPairs(neighbours(2, 10, "even")));
+  });
+});
+
+describe("gridExtent", () => {
+  it("should reproduce the surface's 64 columns and the viewer's 75.5-row height", () => {
+    const { columns, maxLat } = gridExtent(MAP.hexes, raisedColumnsOf(MAP));
+    expect(columns).toBe(64);
+    // fit() used 75.5 rows of height: the lowest hex's latitude plus two.
+    expect(maxLat + 2).toBe(75.5);
+  });
+
+  it("should size a Morzomotha-like grid by its own stagger", () => {
+    const hexes = [{ x: 0, y: 10 }, { x: 100, y: 11 }];
+    expect(gridExtent(hexes, "odd")).toEqual({ columns: 2, maxLat: 10.5 });
   });
 });

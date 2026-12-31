@@ -37,6 +37,22 @@ const isRaised = (col, raised) => (col % 2 === 0) === (raised === "even");
 export const latOf = (col, row, raised = SURFACE_RAISED) =>
   isRaised(col, raised) ? row - 0.5 : row;
 
+/**
+ * How big a map's grid is, from its hexes: the column count and the latitude
+ * of its lowest hex. A map file's hexes *are* its grid (map-import refuses a
+ * hex it doesn't list), so nothing else needs declaring (#219).
+ */
+export const gridExtent = (hexes, raised = SURFACE_RAISED) => {
+  let columns = 0;
+  let maxLat = 0;
+  for (const hex of hexes) {
+    const col = hex.x / 100;
+    columns = Math.max(columns, col + 1);
+    maxLat = Math.max(maxLat, latOf(col, hex.y, raised));
+  }
+  return { columns, maxLat };
+};
+
 /** Pixel centre of a hex, for a hex of circumradius `s`. */
 export const centre = (col, row, s, raised = SURFACE_RAISED) => [
   col * 1.5 * s + s,

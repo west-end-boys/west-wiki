@@ -35,7 +35,7 @@
  * Plain JS with no DOM dependency so the browser viewer and the tests can both
  * load it.
  */
-import { edgeNeighbours } from "./geometry.js";
+import { edgeNeighbours, raisedColumnsOf, SURFACE_RAISED } from "./geometry.js";
 
 /** The eight validated categorical slots, light and dark steps. */
 export const HUE = {
@@ -114,14 +114,15 @@ export const shade = (hex, k) => {
 /**
  * Region pairs that share at least one hex edge, as `"a|b" -> shared edges`.
  * Each border is counted once per side, so the value is twice the number of
- * shared edges; only the ordering matters to callers.
+ * shared edges; only the ordering matters to callers. `raised` is the map's
+ * `raisedColumns`, which decides which hexes share an edge (#219).
  */
-export function regionBorders(hexes) {
+export function regionBorders(hexes, raised = SURFACE_RAISED) {
   const by = new Map(hexes.map((h) => [`${h.x / 100}/${h.y}`, h]));
   const border = new Map();
   for (const h of hexes) {
     if (h.regionId === "UNKNOWN") continue;
-    for (const [nc, nr] of edgeNeighbours(h.x / 100, h.y)) {
+    for (const [nc, nr] of edgeNeighbours(h.x / 100, h.y, raised)) {
       const o = by.get(`${nc}/${nr}`);
       if (!o || o.regionId === "UNKNOWN" || o.regionId === h.regionId) continue;
       const k = [h.regionId, o.regionId].sort().join("|");
@@ -149,7 +150,7 @@ export function paletteProblems(map) {
   }
 
   const unresolved = [];
-  for (const [k, w] of regionBorders(map.hexes)) {
+  for (const [k, w] of regionBorders(map.hexes, raisedColumnsOf(map))) {
     const [a, b] = k.split("|");
     const sa = REGION_STYLE[a], sb = REGION_STYLE[b];
     if (!sa || !sb) continue;                  // already reported above
