@@ -173,3 +173,65 @@ describe("GET /me", () => {
     expect(response.status).toBe(401);
   });
 });
+
+describe("GET /members", () => {
+  it("lists every member's email, role and status for an Administrator, Administrators first", async () => {
+    const { app, members, campaignStore } = await routeTest({
+      members: { player: "PLAYER", admin: "ADMINISTRATOR", gm: "GM" } as const,
+    });
+    await campaignStore.setMembershipStatus(members.player.userId, campaign.id, "SUSPENDED");
+
+    const response = await request(app).get("/members").set("Authorization", members.admin.authHeader);
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual([
+      { userId: members.admin.userId, email: "admin@example.com", role: "ADMINISTRATOR", status: "ACTIVE" },
+      { userId: members.gm.userId, email: "gm@example.com", role: "GM", status: "ACTIVE" },
+      { userId: members.player.userId, email: "player@example.com", role: "PLAYER", status: "SUSPENDED" },
+    ]);
+  });
+
+  it("never includes a password hash", async () => {
+    const { app, members } = await routeTest({ members: { admin: "ADMINISTRATOR" } as const });
+
+    const response = await request(app).get("/members").set("Authorization", members.admin.authHeader);
+
+    expect(JSON.stringify(response.body)).not.toMatch(/password|hash/i);
+  });
+
+  it("refuses a GM and a Player", async () => {
+    const { app, members } = await routeTest({ members: { gm: "GM", player: "PLAYER" } as const });
+
+    const asGm = await request(app).get("/members").set("Authorization", members.gm.authHeader);
+    const asPlayer = await request(app).get("/members").set("Authorization", members.player.authHeader);
+
+    expect(asGm.status).toBe(403);
+    expect(asPlayer.status).toBe(403);
+  });
+});
+
+describe("POST /accounts input", () => {
+  it("refuses a role that is not one of the campaign's tiers", async () => {
+    const { app, members } = await routeTest({ members: { admin: "ADMINISTRATOR" } as const });
+
+    const response = await request(app)
+      .post("/accounts")
+      .set("Authorization", members.admin.authHeader)
+      .send({ email: "new-player@example.com", password: "hunter2", role: "OVERLORD" });
+
+    expect(response.status).toBe(400);
+    expect(response.body).toMatchObject({ code: "INVALID_REQUEST", details: { field: "role" } });
+  });
+
+  it("refuses an email address without an @", async () => {
+    const { app, members } = await routeTest({ members: { admin: "ADMINISTRATOR" } as const });
+
+    const response = await request(app)
+      .post("/accounts")
+      .set("Authorization", members.admin.authHeader)
+      .send({ email: "not-an-address", password: "hunter2", role: "PLAYER" });
+
+    expect(response.status).toBe(400);
+    expect(response.body).toMatchObject({ code: "INVALID_REQUEST", details: { field: "email" } });
+  });
+});

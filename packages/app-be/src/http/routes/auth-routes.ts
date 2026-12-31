@@ -37,6 +37,14 @@ export function registerIdentityRoute(app: Express): void {
 
 /** Account management; requires an authenticated Administrator. */
 export function registerAccountRoutes(app: Express, authService: AuthService): void {
+  app.get("/members", requireRole("ADMINISTRATOR"), async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      res.status(200).json(await authService.listMembers(requireViewerContext(req)));
+    } catch (error) {
+      next(error);
+    }
+  });
+
   app.post("/accounts", requireRole("ADMINISTRATOR"), async (req: Request, res: Response, next: NextFunction) => {
     try {
       const result = await authService.createAccount(
