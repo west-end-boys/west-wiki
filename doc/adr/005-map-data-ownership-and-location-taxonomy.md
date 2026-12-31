@@ -220,29 +220,31 @@ Morzomotha has its own -- so a map cannot be derived from a region without recor
 association anyway. Recording it as a map is the same work, says what is meant, and does not break
 the first time a second underground region is drawn.
 
-**A connection between maps is a third kind of connection, and it joins places rather than hexes.**
-The Guide marks exits on named locations: `M501 Escape Tunnel` and `M1202 Ralk's Chimney` carry a
-dagger for "Exit to Surface". A surface-to-Morzomotha link joins a location in a surface hex to a
-location in a Morzomotha hex.
+**A connection between maps is a different kind of connection, and it joins places rather than
+hexes.** The Guide marks exits on named locations: `M501 Escape Tunnel` and `M1202 Ralk's Chimney`
+carry a dagger for "Exit to Surface". A surface-to-Morzomotha link -- a **descent** -- joins a
+location in a surface hex to a location in a Morzomotha hex.
 
-The transcription's connections are `river` (25) and `path` (20), both edges between two hexes of
-one map -- `data/maps/README.md`: "Connections sit *between* hexes rather than on them, which is
-why a fordable river is an edge while a major river is a hex." A tunnel is neither a road nor a
-river, and it does not sit between two hexes of one grid, so it cannot be a third value of the
-same shape.
+The surface transcription's connections are `river` (25) and `path` (20), both edges between two
+hexes of one map -- `data/maps/README.md`: "Connections sit *between* hexes rather than on them,
+which is why a fordable river is an edge while a major river is a hex." Morzomotha adds a third of
+that shape, `tunnel`: its map is solid rock threaded with passages, and a tunnel records that a
+passage runs from one hex into its neighbour. The name is the Guide's own -- its encounter table
+for Morzomotha has a "Tunnels" zone. A descent is none of these: it does not sit between two hexes
+of one grid, so it cannot be another value of the same shape.
 
 A connection is therefore **discriminated by its type**, the way a location already is:
 
-- `path` and `river` join two hexes of one map;
-- `tunnel` joins two locations, which may be on different maps.
+- `path`, `river` and `tunnel` join two hexes of one map;
+- `descent` joins two locations, which may be on different maps.
 
 This is the argument this ADR already made for `LocationKind`: a flat shape with optional fields
 "would permit a dungeon with a population", and here it would permit a river between two locations
-on different maps. The discriminated union does not. (`tunnel` is the working name; it describes
-the Guide's two exits, and a better one may appear as more are drawn.)
+on different maps. The discriminated union does not. (`descent` replaced the working name `tunnel`,
+which went to Morzomotha's passages, where the Guide uses it.)
 
-**Tunnels are not only seed data.** The Guide shows two exits, and more will be opened during play.
-After seeding, the world changes by recording facts, so a tunnel discovered mid-campaign is an
+**Descents are not only seed data.** The Guide shows two exits, and more will be opened during
+play. After seeding, the world changes by recording facts, so a descent discovered mid-campaign is an
 assertion like any other rather than a re-import. This is the first connection that has to be
 recordable outside the transcription, which is a reason to settle its shape in the contract rather
 than only in the map file format.
