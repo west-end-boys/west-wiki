@@ -90,6 +90,10 @@ function defaultRoutes(): Record<string, Route> {
     "GET /api/locations?startingLocation=true": ok([MARINS_HOLD, REME]),
     "GET /api/regions": ok(REGIONS),
     "GET /api/character-options": ok(CHARACTER_OPTIONS),
+    "POST /api/characters/tordek/retire": () => ({
+      status: 200,
+      body: { character: { ...TORDEK, version: 3, lifecycleStatus: "RETIRED", retiredAt: "2026-12-30T18:00:00Z" } },
+    }),
     "POST /api/characters/mira/activate": (init) => {
       const { startingLocationId } = JSON.parse(String(init?.body)) as { startingLocationId: string };
       const location = [MARINS_HOLD, REME].find((l) => l.id === startingLocationId);
@@ -1536,5 +1540,115 @@ describe("where a character is, on the dashboard", () => {
 
     expect(document.body.innerHTML).not.toContain("Marin's Hold");
     expect(document.body.innerHTML).not.toContain("marins-hold");
+  });
+});
+
+describe("an active character's page", () => {
+  it("shows where the character is: the place, its kind and its region", async () => {
+    await loadApp({ loggedIn: true });
+    await openCharacter("tordek");
+
+    const whereabouts = query("#whereabouts").textContent ?? "";
+    expect(whereabouts).toContain("Marin's Hold");
+    expect(whereabouts).toContain("village");
+    expect(whereabouts).toContain("The Gloaming");
+  });
+
+  it("asks for confirmation before retiring, and sends nothing until then", async () => {
+    await loadApp({ loggedIn: true });
+    await openCharacter("tordek");
+
+    query<HTMLButtonElement>("#retire-start").click();
+
+    expect(query<HTMLFormElement>("#retire-form").hidden).toBe(false);
+    expect(query("#retire-form").textContent).toContain("Marin's Hold");
+    expect(calls.map((c) => c.key)).not.toContain("POST /api/characters/tordek/retire");
+  });
+
+  it("retires at the current location and shows the character as retired", async () => {
+    await loadApp({ loggedIn: true });
+    await openCharacter("tordek");
+
+    query<HTMLButtonElement>("#retire-start").click();
+    query<HTMLTextAreaElement>("#retire-narrative").value = "Opened a smithy in the Hold.";
+    query<HTMLFormElement>("#retire-form").requestSubmit();
+    await settle();
+
+    expect(calls).toContainEqual({
+      key: "POST /api/characters/tordek/retire",
+      body: { locationId: "marins-hold", narrative: "Opened a smithy in the Hold." },
+    });
+    expect(document.querySelector(".eyebrow")?.textContent).toContain("RETIRED");
+    expect(document.querySelector(".notice.success")?.textContent).toMatch(/retired/i);
+    expect(document.querySelector("#retire-start")).toBeNull();
+  });
+
+  it("sends no narrative when none is written", async () => {
+    await loadApp({ loggedIn: true });
+    await openCharacter("tordek");
+
+    query<HTMLButtonElement>("#retire-start").click();
+    query<HTMLFormElement>("#retire-form").requestSubmit();
+    await settle();
+
+    expect(calls).toContainEqual({ key: "POST /api/characters/tordek/retire", body: { locationId: "marins-hold" } });
+  });
+
+  it("puts the confirmation away again on cancel", async () => {
+    await loadApp({ loggedIn: true });
+    await openCharacter("tordek");
+
+    query<HTMLButtonElement>("#retire-start").click();
+    query<HTMLButtonElement>("#retire-cancel").click();
+
+    expect(query<HTMLFormElement>("#retire-form").hidden).toBe(true);
+    expect(calls.map((c) => c.key)).not.toContain("POST /api/characters/tordek/retire");
+  });
+
+  it("explains a refused retirement in words, not the error code", async () => {
+    routes["POST /api/characters/tordek/retire"] = () => ({
+      status: 409,
+      body: { code: "CHARACTER_NOT_ELIGIBLE", message: "Only active or missing characters may be retired." },
+    });
+    await loadApp({ loggedIn: true });
+    await openCharacter("tordek");
+
+    query<HTMLButtonElement>("#retire-start").click();
+    query<HTMLFormElement>("#retire-form").requestSubmit();
+    await settle();
+
+    const message = query("#retire-message").textContent ?? "";
+    expect(message).toMatch(/can no longer be retired/i);
+    expect(message).not.toContain("CHARACTER_NOT_ELIGIBLE");
+  });
+
+  it("offers no retirement while the character is somewhere unknown to the viewer", async () => {
+    routes["GET /api/characters/tordek"] = () => ({
+      status: 200,
+      body: { ...TORDEK, currentLocation: { disclosed: false } },
+    });
+    await loadApp({ loggedIn: true });
+    await openCharacter("tordek");
+
+    expect(query("#whereabouts").textContent).toContain("Somewhere unknown to you");
+    expect(document.querySelector("#retire-start")).toBeNull();
+  });
+});
+
+describe("a retired character's page", () => {
+  it("says where and when they retired, and offers no actions", async () => {
+    routes["GET /api/characters/tordek"] = () => ({
+      status: 200,
+      body: { ...TORDEK, lifecycleStatus: "RETIRED", retiredAt: "2026-12-30T18:00:00Z" },
+    });
+    await loadApp({ loggedIn: true });
+    await openCharacter("tordek");
+
+    const whereabouts = query("#whereabouts").textContent ?? "";
+    expect(whereabouts).toMatch(/retired/i);
+    expect(whereabouts).toContain("Marin's Hold");
+    expect(whereabouts).toContain("2026-12-30");
+    expect(document.querySelector("#retire-start")).toBeNull();
+    expect(document.querySelector("#activate-form")).toBeNull();
   });
 });

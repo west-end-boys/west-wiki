@@ -30,6 +30,9 @@ import {
   type GearEntry,
 } from "./gear.js";
 
+import { bindStatusPanel, renderStatusPanel } from "./character-status.js";
+import { errorMessage, escapeHtml } from "./text.js";
+
 const SESSION_KEY = "west-wiki.session-id";
 const MIN_ABILITY_SCORE = 1;
 const MAX_ABILITY_SCORE = 20;
@@ -43,25 +46,6 @@ function requireAppRoot(): HTMLElement {
 }
 
 const app = requireAppRoot();
-
-function escapeHtml(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#039;");
-}
-
-function errorMessage(error: unknown): string {
-  if (error instanceof ApiError) {
-    if (error.code === "INVALID_CREDENTIALS") {
-      return "That email and password did not match a campaign account.";
-    }
-    return error.message;
-  }
-  return "West Wiki could not reach the campaign server.";
-}
 
 function parseGameData(value: string): Record<string, unknown> {
   const parsed: unknown = JSON.parse(value);
@@ -1215,7 +1199,7 @@ function renderCharacterEditor(
 
     <main class="editor-shell character-sheet">
       ${message ? `<p class="notice ${messageKind}">${escapeHtml(message)}</p>` : ""}
-      ${editable ? renderActivationPanel(character) : ""}
+      ${editable ? renderActivationPanel(character) : renderStatusPanel(character)}
 
       <form id="edit-character-form">
         <section class="sheet-section panel">
@@ -1401,7 +1385,18 @@ function renderCharacterEditor(
   document.querySelector("#back-to-dashboard")?.addEventListener("click", back);
   document.querySelector("#cancel-edit")?.addEventListener("click", back);
 
-  if (!editable) return;
+  if (!editable) {
+    bindStatusPanel(sessionId, character, (retired) => {
+      const where = placeName(retired.currentLocation);
+      renderCharacterEditor(
+        sessionId,
+        retired,
+        where ? `${retired.name} has retired at ${where}.` : `${retired.name} has retired.`,
+        "success",
+      );
+    });
+    return;
+  }
 
   void loadStartingLocations(sessionId);
   const activateForm = document.querySelector<HTMLFormElement>("#activate-form");

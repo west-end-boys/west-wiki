@@ -71,7 +71,7 @@ The public surface is also the front door for players, so it carries the sign-in
 | Manage player-editable data for owned characters | Character editor: stats, gear, options | **Built** |
 | View owned characters | Dashboard, with each character's whereabouts | **Built** |
 | Request activation | Activation panel, on the character editor | **Built** |
-| Request retirement | Character page | Not built (#108) |
+| Request retirement | Character page: whereabouts and retirement | **Built** |
 | Request travel | Travel | Not built |
 | Request downtime | Downtime | Not built |
 | View locations, commitments and availability | Character schedule | Not built |

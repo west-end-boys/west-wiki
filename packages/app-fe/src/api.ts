@@ -147,6 +147,12 @@ export interface CharacterDetail extends CharacterSummary {
   retiredAt?: string;
 }
 
+/** Retire at a place the viewer can see; the narrative is optional (#171). */
+export interface RetireCharacterRequest {
+  locationId: string;
+  narrative?: string;
+}
+
 export interface CharacterCommandResult {
   character: CharacterDetail;
   eventIds?: string[];
@@ -264,6 +270,21 @@ export const api = {
 
   listRegions(sessionId: string): Promise<RegionSummary[]> {
     return request<RegionSummary[]>("/regions", {}, sessionId);
+  },
+
+  retireCharacter(
+    sessionId: string,
+    characterId: string,
+    retirement: RetireCharacterRequest,
+  ): Promise<CharacterCommandResult> {
+    return request<CharacterCommandResult>(
+      `/characters/${encodeURIComponent(characterId)}/retire`,
+      {
+        method: "POST",
+        body: JSON.stringify(retirement),
+      },
+      sessionId,
+    );
   },
 
   activateCharacter(
