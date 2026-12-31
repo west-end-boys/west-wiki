@@ -30,6 +30,8 @@ import {
   type GearEntry,
 } from "./gear.js";
 
+import { errorMessage, escapeHtml } from "./text.js";
+
 const SESSION_KEY = "west-wiki.session-id";
 const MIN_ABILITY_SCORE = 1;
 const MAX_ABILITY_SCORE = 20;
@@ -43,25 +45,6 @@ function requireAppRoot(): HTMLElement {
 }
 
 const app = requireAppRoot();
-
-function escapeHtml(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#039;");
-}
-
-function errorMessage(error: unknown): string {
-  if (error instanceof ApiError) {
-    if (error.code === "INVALID_CREDENTIALS") {
-      return "That email and password did not match a campaign account.";
-    }
-    return error.message;
-  }
-  return "West Wiki could not reach the campaign server.";
-}
 
 function parseGameData(value: string): Record<string, unknown> {
   const parsed: unknown = JSON.parse(value);
