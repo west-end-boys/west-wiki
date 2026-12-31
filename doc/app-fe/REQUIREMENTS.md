@@ -120,7 +120,7 @@ Everything a GM has, plus:
 | Configure campaign settings | Admin page | **Built** — downtime types, via `/campaign/edit` |
 | Configure active-character limits | Admin page | **Built** — roster size |
 | Define valid starting locations | Admin page | **Built** — settlement checkboxes |
-| Manage users and permissions | Accounts | Not built (#110) |
+| Manage users and permissions | Admin page: Members | **Partly built** — create accounts and list members (#110); changing a role or suspending is not built |
 | Define or manage regions and safe locations | World configuration | Not built |
 | Manage GM regional assignments | GM assignments | Not built |
 | Configure system integrations and LLM settings | Integrations | Not built |
@@ -182,10 +182,10 @@ tested in jsdom:
 | Dashboard | The campaign, and the user's characters with their whereabouts |
 | Create draft | New character, including Shadowdarkling import |
 | Character editor | Stats, gear, class and ancestry options; activation panel |
-| Admin | Starting locations, roster size, downtime types — via `/campaign/edit` |
+| Admin | Starting locations, roster size, downtime types — via `/campaign/edit`; accounts and the member list (#110) |
 
 So the Administrator is, surprisingly, the best-served actor after the Player: campaign
-configuration is largely built, while account management is not. The GM has no surface at all.
+configuration is largely built, and accounts can be created and listed (#110), though not yet changed. The GM has no surface at all.
 
 `doc/LESSONS.md` records the standing hazard: **jsdom asserts structure, never layout or computed
 style.** Three defects shipped that every test passed and a glance caught. Render the page with the

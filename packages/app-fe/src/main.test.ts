@@ -1652,3 +1652,99 @@ describe("a retired character's page", () => {
     expect(document.querySelector("#activate-form")).toBeNull();
   });
 });
+
+describe("the members section of the administrator area", () => {
+  type Member = { userId: string; email: string; role: string; status: string };
+
+  async function openMembers(members: Member[] = []) {
+    const roster = [...members];
+    routes["GET /api/me"] = () => ({ status: 200, body: { userId: "u-admin", role: "ADMINISTRATOR" } });
+    routes["GET /api/members"] = () => ({ status: 200, body: roster });
+    routes["POST /api/accounts"] = (init) => {
+      const { email, role } = JSON.parse(String(init?.body)) as { email: string; role: string };
+      roster.push({ userId: `u-${roster.length}`, email, role, status: "ACTIVE" });
+      return {
+        status: 201,
+        body: {
+          user: { id: `u-${roster.length}`, email, createdAt: "2026-12-30T00:00:00Z" },
+          membership: { userId: `u-${roster.length}`, campaignId: "western-reaches", role, status: "ACTIVE" },
+        },
+      };
+    };
+    await loadApp({ loggedIn: true });
+    query<HTMLButtonElement>("#open-admin").click();
+    await settle();
+  }
+
+  function fillAccount(email: string, password: string, role?: string) {
+    const form = query<HTMLFormElement>("#create-account-form");
+    (form.elements.namedItem("email") as HTMLInputElement).value = email;
+    (form.elements.namedItem("password") as HTMLInputElement).value = password;
+    if (role) (form.elements.namedItem("role") as HTMLSelectElement).value = role;
+    return form;
+  }
+
+  const rows = () => [...document.querySelectorAll("#member-list li")].map((row) => row.textContent ?? "");
+
+  it("lists every member with their role and status", async () => {
+    await openMembers([
+      { userId: "u-admin", email: "gm@example.com", role: "ADMINISTRATOR", status: "ACTIVE" },
+      { userId: "u-p", email: "rain@example.com", role: "PLAYER", status: "SUSPENDED" },
+    ]);
+
+    expect(rows()).toHaveLength(2);
+    expect(rows()[0]).toContain("gm@example.com");
+    expect(rows()[0]).toMatch(/administrator/i);
+    expect(rows()[1]).toContain("rain@example.com");
+    expect(rows()[1]).toMatch(/player/i);
+    expect(rows()[1]).toMatch(/suspended/i);
+  });
+
+  it("creates a Player account by default and shows the new member", async () => {
+    await openMembers([{ userId: "u-admin", email: "gm@example.com", role: "ADMINISTRATOR", status: "ACTIVE" }]);
+
+    fillAccount("thistle@example.com", "a-long-secret").requestSubmit();
+    await settle();
+
+    expect(calls).toContainEqual({
+      key: "POST /api/accounts",
+      body: { email: "thistle@example.com", password: "a-long-secret", role: "PLAYER" },
+    });
+    expect(rows().some((row) => row.includes("thistle@example.com"))).toBe(true);
+    expect(query("#account-message").textContent).toContain("thistle@example.com");
+    expect(query<HTMLInputElement>('#create-account-form [name="password"]').value).toBe("");
+  });
+
+  it("sends the chosen role", async () => {
+    await openMembers();
+
+    fillAccount("vale@example.com", "a-long-secret", "GM").requestSubmit();
+    await settle();
+
+    expect(calls).toContainEqual({
+      key: "POST /api/accounts",
+      body: { email: "vale@example.com", password: "a-long-secret", role: "GM" },
+    });
+  });
+
+  it("says that no email is sent, so the Administrator passes the login on", async () => {
+    await openMembers();
+
+    expect(query("#members-section").textContent).toMatch(/no email is sent/i);
+  });
+
+  it("explains a refused account in words", async () => {
+    await openMembers();
+    routes["POST /api/accounts"] = () => ({
+      status: 400,
+      body: { code: "INVALID_REQUEST", message: "An account with this email already exists.", details: { email: "gm@example.com" } },
+    });
+
+    fillAccount("gm@example.com", "a-long-secret").requestSubmit();
+    await settle();
+
+    const message = query("#account-message");
+    expect(message.textContent).toMatch(/already exists/i);
+    expect(message.classList.contains("error")).toBe(true);
+  });
+});
