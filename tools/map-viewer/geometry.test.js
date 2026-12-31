@@ -182,3 +182,53 @@ describe("against the transcribed map", () => {
     for (const l of MAP.locations) expect(present.has(`${l.hex.x}/${l.hex.y}`)).toBe(true);
   });
 });
+
+describe("a map whose odd columns are raised (Morzomotha)", () => {
+  // Game Master's Guide p. 177: M111 sits half a hex above row 11's label and
+  // M010 exactly on row 10's, the reverse of the surface's stagger.
+  const ODD = "odd";
+
+  it("should place an odd column half a hex above an even column at the same row", () => {
+    expect(latOf(1, 11, ODD)).toBe(10.5);
+    expect(latOf(0, 10, ODD)).toBe(10);
+  });
+
+  it("should make M010 and M111 neighbours, as they touch on the map", () => {
+    expect(sortPairs(neighbours(0, 10, ODD))).toContain("1/11");
+    expect(sortPairs(neighbours(1, 11, ODD))).toContain("0/10");
+  });
+
+  it("should place all six neighbours exactly one hex away", () => {
+    for (const [col, row] of [[0, 10], [1, 11], [8, 5], [9, 5], [16, 1]]) {
+      const [cx, cy] = centre(col, row, S, ODD);
+      for (const [nc, nr] of neighbours(col, row, ODD)) {
+        const [nx, ny] = centre(nc, nr, S, ODD);
+        expect(Math.hypot(nx - cx, ny - cy)).toBeCloseTo(SQRT3 * S, 6);
+      }
+    }
+  });
+
+  it("should describe the same six neighbours in edge order as in the adjacency rule", () => {
+    for (const [col, row] of [[0, 10], [1, 11], [8, 5], [9, 5]]) {
+      expect(sortPairs(edgeNeighbours(col, row, ODD))).toEqual(sortPairs(neighbours(col, row, ODD)));
+    }
+  });
+
+  it("should put each edge neighbour across the edge it is paired with", () => {
+    for (const [col, row] of [[8, 5], [9, 5]]) {
+      const [cx, cy] = centre(col, row, S, ODD);
+      const pts = corners(cx, cy, S);
+      edgeNeighbours(col, row, ODD).forEach(([nc, nr], i) => {
+        const [mx, my] = [(pts[i][0] + pts[(i + 1) % 6][0]) / 2, (pts[i][1] + pts[(i + 1) % 6][1]) / 2];
+        const [nx, ny] = centre(nc, nr, S, ODD);
+        // The neighbour's centre lies beyond the edge midpoint, straight out from ours.
+        expect(Math.hypot(nx - (2 * mx - cx), ny - (2 * my - cy))).toBeCloseTo(0, 6);
+      });
+    }
+  });
+
+  it("should leave the surface's stagger as the default", () => {
+    expect(latOf(2, 10)).toBe(latOf(2, 10, "even"));
+    expect(sortPairs(neighbours(2, 10))).toEqual(sortPairs(neighbours(2, 10, "even")));
+  });
+});
