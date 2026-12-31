@@ -1,9 +1,11 @@
+import { fileURLToPath } from "node:url";
+
 import { describe, expect, it } from "vitest";
 
 import { itemCatalogFrom, readItemCatalog } from "./item-catalog.js";
 
 const CATALOG = readItemCatalog(
-  new URL("../../../../data/game-systems/shadowdark/items.json", import.meta.url).pathname,
+  fileURLToPath(new URL("../../../../data/game-systems/shadowdark/items.json", import.meta.url)),
 );
 
 const byId = (id: string) => CATALOG.items.find((item) => item.id === id);
