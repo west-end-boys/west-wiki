@@ -230,6 +230,19 @@ describe("stepping an ability score", () => {
     expect(scoreInput("wisdom").value).toBe("1");
   });
 
+  it("caps the modifier shown at +4 and -4", async () => {
+    await loadApp({ loggedIn: true });
+    await openCharacter("mira");
+    scoreInput("constitution").value = "19";
+    scoreInput("wisdom").value = "2";
+
+    step("Increase CON");
+    step("Decrease WIS");
+
+    expect(modifier("constitution")).toBe("+4");
+    expect(modifier("wisdom")).toBe("-4");
+  });
+
   it("updates the modifier when a score is typed", async () => {
     await loadApp({ loggedIn: true });
     await openCharacter("mira");

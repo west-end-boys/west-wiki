@@ -22,6 +22,7 @@ import {
 
 import {
   ABILITIES,
+  abilityModifier,
   abilityScore,
   carryCapacity,
   readGear,
@@ -845,7 +846,7 @@ function splitLines(value: string): string[] {
 }
 
 function shadowdarkModifier(score: number): string {
-  const modifier = Math.floor((score - 10) / 2);
+  const modifier = abilityModifier(score);
   return modifier >= 0 ? `+${modifier}` : String(modifier);
 }
 

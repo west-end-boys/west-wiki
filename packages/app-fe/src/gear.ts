@@ -22,6 +22,9 @@ const COINS_PER_SLOT = 100;
 /** The class that gets Hauler (Shadowdark p. 18). `class` is free text. */
 const HAULER_CLASS = "fighter";
 
+/** No ability modifier goes beyond +4 or below -4 (Shadowdark p. 15). */
+const MAX_ABILITY_MODIFIER = 4;
+
 /** The six ability scores, in the order the sheet shows them. */
 export const ABILITIES = [
   "strength",
@@ -74,11 +77,15 @@ export function abilityScore(
   return undefined;
 }
 
-/** Shadowdark's ability modifier. A missing or unreadable score is a 0. */
+/**
+ * Shadowdark's ability modifier, from the stats table (Shadowdark RPG p. 15):
+ * (score - 10) / 2 rounded down, capped at -4 and +4. A missing or unreadable
+ * score is a 0.
+ */
 export function abilityModifier(score: unknown): number {
-  return typeof score === "number" && Number.isFinite(score)
-    ? Math.floor((score - 10) / 2)
-    : 0;
+  if (typeof score !== "number" || !Number.isFinite(score)) return 0;
+  const modifier = Math.floor((score - 10) / 2);
+  return Math.min(MAX_ABILITY_MODIFIER, Math.max(-MAX_ABILITY_MODIFIER, modifier));
 }
 
 /**
