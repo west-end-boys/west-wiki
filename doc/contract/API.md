@@ -56,6 +56,25 @@ offer every player a Sea Wolf. They arrive with the campaign eligibility service
 A character stores an option's `name`, which is what older free-text records already hold. The `id`
 is the stable handle for code that must recognise one particular option.
 
+**Activation requires served options** (#211). A draft may hold any ancestry, class or alignment
+while it is being edited, but `POST /characters/{id}/activate` answers `INVALID_GAME_DATA` (422)
+when one that is filled in is not among these options, ignoring case and surrounding spaces. The
+offending fields are named:
+
+```json
+{
+  "code": "INVALID_GAME_DATA",
+  "message": "Shadowdark character data uses values that are not among the game's options.",
+  "details": {
+    "gameSystem": "shadowdark",
+    "unlistedFields": [{ "field": "class", "value": "Sea Wolf" }]
+  }
+}
+```
+
+An empty field is not reported here; a missing required field is reported as `missingFields`
+instead. Campaign-specific options (regional classes) wait on the eligibility service above.
+
 Writes use explicit operations on resources.
 
 Examples:

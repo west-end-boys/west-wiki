@@ -68,7 +68,8 @@ export interface CreateServerDependencies {
  */
 export function createServer(deps: CreateServerDependencies): Express {
   const { kb, campaignStore, emailGateway, sessionStore, commitmentStore, clock } = deps;
-  const characterService = new CharacterService(kb, campaignStore);
+  const characterOptions = deps.characterOptions ?? shadowdarkCharacterOptions();
+  const characterService = new CharacterService(kb, campaignStore, characterOptions);
   const campaignService = new CampaignService(campaignStore, kb);
   const commitmentService = new CommitmentService(commitmentStore, clock);
   const availabilityService = new AvailabilityService(kb, commitmentService);
@@ -88,7 +89,7 @@ export function createServer(deps: CreateServerDependencies): Express {
   // 401s anything without a valid session.
   registerLoginRoute(app, authService);
   registerItemRoutes(app, deps.itemCatalog ?? shadowdarkCatalog());
-  registerCharacterOptionRoutes(app, deps.characterOptions ?? shadowdarkCharacterOptions());
+  registerCharacterOptionRoutes(app, characterOptions);
 
   app.use(createAuthMiddleware(sessionStore, campaignStore));
   registerIdentityRoute(app);
