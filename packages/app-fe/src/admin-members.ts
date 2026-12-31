@@ -40,7 +40,8 @@ export function renderMembersSection(): string {
           </label>
           <label>
             Initial password
-            <input name="password" type="text" autocomplete="new-password" required />
+            <input name="password" type="text" autocomplete="new-password" minlength="12" required />
+            <small>At least 12 characters.</small>
           </label>
           <label>
             Role

@@ -80,7 +80,7 @@ The public surface is also the front door for players, so it carries the sign-in
 | Join expeditions with eligible characters | Open expeditions; join | Not built |
 | Submit reports | Expedition report | Not built |
 | Submit corrections and other contributions | Contribution | Not built |
-| Change own password | Account | Not built (#109) |
+| Change own password | Account: change password, from the dashboard | **Built** (#109) |
 
 Two of these are easy to collapse into others and should not be:
 
