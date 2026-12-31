@@ -179,3 +179,22 @@ describe("connections on a map whose odd columns are raised (Morzomotha)", () =>
     expect(stageText([{ a: "010", b: "111", type: "tunnel" }])).toBe("[connections]\ntunnel: 010-111\n");
   });
 });
+
+describe("hexes without a tunnel", () => {
+  const hex = (col, row, terrain = "deep tunnels") => ({ x: col * 100, y: row, terrain, regionId: "under" });
+  const morzomotha = (hexes, connections) => ({ map: { raisedColumns: "odd" }, hexes, connections });
+
+  it("names a hex on a tunnelled map that no tunnel reaches", () => {
+    // Every Morzomotha hex is a tunnel or part of a cavern (#219), so one with
+    // no tunnel is a drafting mistake or the first genuinely solid hex.
+    const map = morzomotha([hex(0, 10), hex(1, 11), hex(0, 9)], [conn([0, 10], [1, 11], "tunnel")]);
+
+    expect(mapConnectionProblems(map)).toEqual(["009 has no tunnel - every hex of a tunnelled map should have one"]);
+  });
+
+  it("is silent on a map with no tunnels at all, like the surface", () => {
+    const surface = { hexes: [hex(3, 23, "grassland"), hex(3, 24, "grassland")], connections: [conn([3, 23], [3, 24])] };
+
+    expect(mapConnectionProblems(surface)).toEqual([]);
+  });
+});

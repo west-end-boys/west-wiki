@@ -137,5 +137,21 @@ export function mapConnectionProblems(map) {
     if (first === undefined) seen.set(key, connection.type);
     else problems.push(`${refs} is recorded twice, as ${first} and ${connection.type}`);
   }
-  return problems;
+  return [...problems, ...untunnelledHexProblems(map)];
+}
+
+/**
+ * On a map with tunnels, every hex should have one: Morzomotha's hexes are
+ * each a tunnel or part of a cavern (#219). A hex no tunnel reaches is a
+ * drafting mistake, or the first genuinely solid hex - worth a look either way.
+ * Silent on a map with no tunnels, such as the surface.
+ */
+function untunnelledHexProblems(map) {
+  const tunnels = map.connections.filter((connection) => connection.type === "tunnel");
+  if (tunnels.length === 0) return [];
+  const reached = new Set(tunnels.flatMap((tunnel) => endsOf(tunnel).map(refOfHex)));
+  return (map.hexes ?? [])
+    .map((hex) => refOfHex({ col: hex.x / 100, row: hex.y }))
+    .filter((ref) => !reached.has(ref))
+    .map((ref) => `${ref} has no tunnel - every hex of a tunnelled map should have one`);
 }
