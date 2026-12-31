@@ -39,6 +39,8 @@
     { "id": "mountain",   "label": "Mountain",   "colour": "#8f8679", "surface": "land" },
     { "id": "volcano",    "label": "Volcano",    "colour": "#6d392d", "surface": "land" },
     { "id": "lava",       "label": "Lava",       "colour": "#d6563a", "surface": "land" },
+    { "id": "deep tunnels", "label": "Deep Tunnels", "colour": "#4b4652", "surface": "land" },
+    { "id": "cavern",     "label": "Cavern",     "colour": "#bcb3a6", "surface": "land" },
     { "id": "UNKNOWN",    "label": "UNKNOWN",    "colour": "#ff35b0", "surface": "unknown" }
   ]
 }

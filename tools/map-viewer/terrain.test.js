@@ -56,6 +56,12 @@ describe("the terrain registry", () => {
     expect(ids).toContain("canyon");
   });
 
+  it("should declare Morzomotha's underground types, the encounter table's Tunnels and Caves (#219)", () => {
+    const byId = new Map(REGISTRY.terrainTypes.map((t) => [t.id, t]));
+    expect(byId.get("deep tunnels")?.surface).toBe("land");
+    expect(byId.get("cavern")?.surface).toBe("land");
+  });
+
   it("should keep the unknown-value fill distinguishable from an undeclared one", () => {
     // Terrain inverts the region palette: UNKNOWN is the loud one here, because
     // it is the transcription to-do list. So "not transcribed yet" and "nobody

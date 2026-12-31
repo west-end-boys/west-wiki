@@ -98,6 +98,8 @@ new type and a typo can no longer look alike.
 | `mountain` | land | |
 | `volcano` | land | ringed by `lava` in places |
 | `lava` | land | |
+| `deep tunnels` | land | Morzomotha: passages through the rock. Where a party can go is the `tunnel` connections, not the terrain (the Guide's Tunnels encounter zone) |
+| `cavern` | land | Morzomotha: a large open cave filling much of the hex (the Caves encounter zone) |
 | `UNKNOWN` | unknown | terrain not yet transcribed, or hidden beneath a map symbol |
 
 `surface` is the intrinsic land/water classification, which the arctic-sea rule and the
@@ -125,6 +127,11 @@ categorical floor of 15 - that is the bar a new colour has to clear, not the gat
 - `canyon` `#c98f6b` - nearest `mountain` at ΔE 10.0 normal, `grassland` at 6.2 CVD. Sandstone
   rather than the obvious terracotta: every red-brown candidate collided with `lava` under CVD, at
   worst ΔE 0.2, which a protanope would see as the same colour.
+- `deep tunnels` `#4b4652` and `cavern` `#bcb3a6` - Morzomotha's underground types (#219), dark
+  slate and pale stone. Measured with CIEDE2000 and Machado CVD simulation, a different metric from
+  the figures above, so judged against the existing worst pair in the same metric (`forest`/`swamp`,
+  9.4 normal / 2.4 CVD): `deep tunnels` is nearest `volcano` at 19.6 normal and `jungle` at 16.5 CVD;
+  `cavern` is nearest `mountain` at 14.0 normal and `desert` at 11.4 CVD.
 
 ### `UNKNOWN` carries two distinct meanings
 
