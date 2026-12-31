@@ -185,6 +185,74 @@ eastward and rows southward. The transcription's `x` is `column * 100` and its `
 import converts, and the multiplied form does not cross the contract. `0,0` is the origin of the
 grid, not a hex: the stagger leaves even columns without a row 0 (`data/maps/README.md`).
 
+**2026-12-30. Hex identity across maps. PROPOSED -- needs @benjaminbradley's agreement, since it
+changes `packages/contract`.**
+
+Open Question 1 was answered with the note that "the coordinate system will not change". That was
+written when the Western Reaches surface was the only map. A second is coming: **Morzomotha**, the
+underground world, already described in the Game Master's Guide (p. 176-177).
+
+What the Guide shows:
+
+- Morzomotha is **its own grid**, with its own origin and extent -- 17 columns by 11 rows, against
+  the surface's 64 by 75 -- at 1 hex = 6 miles.
+- It uses the **same transcription convention**: the map's axes are labelled `0000`-`1600` across
+  and `01`-`11` down, so `x` is again the column multiplied by 100 and `y` the row.
+- Its hex numbers therefore **collide with surface hex numbers**. Morzomotha's `1004` and a surface
+  `1004` are different places with the same coordinates. Every Morzomotha coordinate is also a
+  valid surface coordinate.
+- The Guide's prose disambiguates with an **`M` prefix** -- `M1004` -- but the map itself numbers
+  its hexes plainly. The prefix is how the book writes a Morzomotha hex, not part of the
+  coordinate.
+
+**Decision.** A hex reference is `{ column, row }` **within a named map**. Every region belongs to
+exactly one map, and a location's hex is read against the map its region belongs to.
+
+The `M` prefix does not cross the contract. It is rendered where people read hexes -- the map
+viewer, GM-facing text, the front end -- from the map a location belongs to. This is the same
+ruling the 2026-12-28 amendment made for the transcription's `x = column * 100`: a notation
+convenience is resolved at the edge, not carried through the model.
+
+**Why not let the region stand in for the map.** `doc/contract/KB-PROJECTIONS.md` already says
+Morzomotha "will be a region of its own", and every row on p. 176 names it, so in practice region
+would identify the grid. But the mapping is many-to-one -- fifteen surface regions share one grid,
+Morzomotha has its own -- so a map cannot be derived from a region without recording the
+association anyway. Recording it as a map is the same work, says what is meant, and does not break
+the first time a second underground region is drawn.
+
+**A connection between maps is a different kind of connection, and it joins places rather than
+hexes.** The Guide marks exits on named locations: `M501 Escape Tunnel` and `M1202 Ralk's Chimney`
+carry a dagger for "Exit to Surface". A surface-to-Morzomotha link -- a **descent** -- joins a
+location in a surface hex to a location in a Morzomotha hex.
+
+The surface transcription's connections are `river` (25) and `path` (20), both edges between two
+hexes of one map -- `data/maps/README.md`: "Connections sit *between* hexes rather than on them,
+which is why a fordable river is an edge while a major river is a hex." Morzomotha adds a third of
+that shape, `tunnel`: its map is solid rock threaded with passages, and a tunnel records that a
+passage runs from one hex into its neighbour. The name is the Guide's own -- its encounter table
+for Morzomotha has a "Tunnels" zone. A descent is none of these: it does not sit between two hexes
+of one grid, so it cannot be another value of the same shape.
+
+A connection is therefore **discriminated by its type**, the way a location already is:
+
+- `path`, `river` and `tunnel` join two hexes of one map;
+- `descent` joins two locations, which may be on different maps.
+
+This is the argument this ADR already made for `LocationKind`: a flat shape with optional fields
+"would permit a dungeon with a population", and here it would permit a river between two locations
+on different maps. The discriminated union does not. (`descent` replaced the working name `tunnel`,
+which went to Morzomotha's passages, where the Guide uses it.)
+
+**Descents are not only seed data.** The Guide shows two exits, and more will be opened during
+play. After seeding, the world changes by recording facts, so a descent discovered mid-campaign is an
+assertion like any other rather than a re-import. This is the first connection that has to be
+recordable outside the transcription, which is a reason to settle its shape in the contract rather
+than only in the map file format.
+
+**Open:** whether the two maps' hex scales are comparable. Morzomotha states 1 hex = 6 miles; the
+surface transcription states no scale. Travel duration across an exit cannot be derived until both
+are known, which is why `travelRules.durationDays` stays a flat campaign setting for now.
+
 ---
 
 ## References
