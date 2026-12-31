@@ -346,6 +346,7 @@ Expected rejections:
 POST /auth/login
 POST /accounts
 GET  /members
+POST /members/{userId}/password
 POST /account/password
 ```
 
@@ -361,6 +362,14 @@ Every other route currently requires `Authorization: Bearer <sessionId>` and an 
 `POST /accounts` creates a user and their campaign membership. It is Administrator-only and is the interim account-creation path of [ADR 005 (app)](../app-be/adr/005-email-and-password-authentication.md). The body is a `CreateAccountRequest` (`email`, `password`, `role`); returns `201` with a `CreateAccountResult` (`user`, `membership`). A `role` other than `PLAYER`, `GM` or `ADMINISTRATOR`, an `email` without `@`, or a `password` that breaks the password rule is `INVALID_REQUEST` (400) with the field in `details.field`; an email already in use is `INVALID_REQUEST` too. No email is actually sent yet: the welcome message goes to an in-memory gateway, so the Administrator passes the login on themselves.
 
 `GET /members` lists every membership of the campaign, whatever its status, as `MemberView`s (`userId`, `email`, `role`, `status`): Administrators first, then GMs, then Players, each by email. It is Administrator-only; anyone else gets `FORBIDDEN`. It never carries a password hash.
+
+`POST /members/{userId}/password` lets an Administrator set another member's password, for a
+member who has forgotten theirs. The body is `{ "newPassword": "..." }`, which must meet the
+password rule. It answers `204`, and **every session of that member ends**. Someone who is not a
+member is `NOT_FOUND`. The caller's own id is `INVALID_REQUEST` (`details.field: "userId"`): an
+Administrator changes their own password through `POST /account/password`, which checks the
+current one. Anyone below Administrator gets `FORBIDDEN`. As with account creation, no email is
+sent; the Administrator passes the password on.
 
 `POST /account/password` lets any signed-in member replace their own password. The body is a
 `ChangePasswordRequest` (`currentPassword`, `newPassword`). A wrong `currentPassword` is

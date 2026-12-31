@@ -1,6 +1,6 @@
 import type { Express, NextFunction, Request, Response } from "express";
 
-import type { ChangePasswordRequest, CreateAccountRequest, LoginRequest } from "../../index.js";
+import type { ChangePasswordRequest, CreateAccountRequest, LoginRequest, UserId } from "../../index.js";
 import type { AuthService } from "../../services/auth-service.js";
 import { requireViewerContext } from "../auth-middleware.js";
 import { requireRole } from "../require-role.js";
@@ -51,6 +51,24 @@ export function registerAccountRoutes(app: Express, authService: AuthService): v
       next(error);
     }
   });
+
+  app.post(
+    "/members/:userId/password",
+    requireRole("ADMINISTRATOR"),
+    async (req: Request, res: Response, next: NextFunction) => {
+      try {
+        const { newPassword } = (req.body ?? {}) as { newPassword?: unknown };
+        await authService.resetMemberPassword(
+          requireViewerContext(req),
+          req.params.userId as UserId,
+          newPassword,
+        );
+        res.status(204).end();
+      } catch (error) {
+        next(error);
+      }
+    },
+  );
 
   app.get("/members", requireRole("ADMINISTRATOR"), async (req: Request, res: Response, next: NextFunction) => {
     try {

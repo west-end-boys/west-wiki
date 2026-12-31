@@ -327,3 +327,65 @@ describe("the shared password rule at account creation", () => {
     expect(response.body).toMatchObject({ code: "INVALID_REQUEST", details: { field: "password", minLength: 12 } });
   });
 });
+
+describe("POST /members/:userId/password", () => {
+  const RESET = "a-fresh-start-password";
+
+  async function reset(app: Parameters<typeof request>[0], authHeader: string, userId: string, newPassword = RESET) {
+    return request(app)
+      .post(`/members/${userId}/password`)
+      .set("Authorization", authHeader)
+      .send({ newPassword });
+  }
+
+  it("lets an Administrator set a member's password, ending the member's sessions", async () => {
+    const { app, members } = await routeTest({ members: { admin: "ADMINISTRATOR", player: "PLAYER" } as const });
+
+    const response = await reset(app, members.admin.authHeader, members.player.userId);
+
+    expect(response.status).toBe(204);
+    const withNew = await request(app).post("/auth/login").send({ email: "player@example.com", password: RESET });
+    const withOld = await request(app).post("/auth/login").send({ email: "player@example.com", password: "test-password" });
+    expect(withNew.status).toBe(200);
+    expect(withOld.status).toBe(401);
+    expect((await request(app).get("/me").set("Authorization", members.player.authHeader)).status).toBe(401);
+    expect((await request(app).get("/me").set("Authorization", members.admin.authHeader)).status).toBe(200);
+  });
+
+  it("refuses a GM and a Player", async () => {
+    const { app, members } = await routeTest({ members: { gm: "GM", player: "PLAYER" } as const });
+
+    const asGm = await reset(app, members.gm.authHeader, members.player.userId);
+    const asPlayer = await reset(app, members.player.authHeader, members.gm.userId);
+
+    expect(asGm.status).toBe(403);
+    expect(asPlayer.status).toBe(403);
+  });
+
+  it("refuses a password shorter than 12 characters", async () => {
+    const { app, members } = await routeTest({ members: { admin: "ADMINISTRATOR", player: "PLAYER" } as const });
+
+    const response = await reset(app, members.admin.authHeader, members.player.userId, "short-pass");
+
+    expect(response.status).toBe(400);
+    expect(response.body).toMatchObject({ code: "INVALID_REQUEST", details: { field: "newPassword", minLength: 12 } });
+  });
+
+  it("answers NOT_FOUND for someone who is not a member", async () => {
+    const { app, members } = await routeTest({ members: { admin: "ADMINISTRATOR" } as const });
+
+    const response = await reset(app, members.admin.authHeader, "no-such-user");
+
+    expect(response.status).toBe(404);
+    expect(response.body.code).toBe("NOT_FOUND");
+  });
+
+  it("sends an Administrator to Change password for their own", async () => {
+    const { app, members } = await routeTest({ members: { admin: "ADMINISTRATOR" } as const });
+
+    const response = await reset(app, members.admin.authHeader, members.admin.userId);
+
+    expect(response.status).toBe(400);
+    expect(response.body).toMatchObject({ code: "INVALID_REQUEST", details: { field: "userId" } });
+  });
+});
