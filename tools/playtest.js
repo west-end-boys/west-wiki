@@ -5,6 +5,7 @@
  * without starting three servers on real ports.
  */
 import { existsSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /** Ports each service defaults to; see doc/DEVELOPMENT.md for the overrides. */
@@ -14,7 +15,28 @@ const APP_FE_PORT = 5173;
 
 const inRepo = (path) => fileURLToPath(new URL(`../${path}`, import.meta.url));
 
-const npmCommand = () => (process.platform === "win32" ? "npm.cmd" : "npm");
+/** The npm that ships beside the running node, by each platform's install layout. */
+function bundledNpmCli() {
+  const nodeDir = dirname(process.execPath);
+  return process.platform === "win32"
+    ? join(nodeDir, "node_modules", "npm", "bin", "npm-cli.js")
+    : join(nodeDir, "..", "lib", "node_modules", "npm", "bin", "npm-cli.js");
+}
+
+/**
+ * How to run npm: as `node <npm-cli.js>`, never through the `npm` shim.
+ *
+ * On Windows the shim is `npm.cmd`, and Node refuses to spawn a .cmd without a
+ * shell (spawn EINVAL, since the CVE-2024-27980 fix) - so `npm run playtest`
+ * died before starting anything (#215). Running npm's own script with the node
+ * already running needs no shell anywhere. `npm_execpath` is the npm that
+ * launched us (`npm run playtest`); under `npx` it names npx's script, whose
+ * npm sibling is the one wanted.
+ */
+export function npmInvocation(env = process.env) {
+  const launcher = env.npm_execpath?.replace(/npx-cli\.js$/, "npm-cli.js");
+  return { command: process.execPath, args: [launcher ?? bundledNpmCli()] };
+}
 
 /**
  * Where a playtest keeps its data. The application's half lives under
@@ -64,34 +86,34 @@ export function preflight(paths, env = process.env) {
 /**
  * The three processes a playtest runs, in start order.
  *
- * npm is named with its Windows extension where there is one: a POSIX shell
- * shim cannot be spawned there, and nothing but a real spawn catches it
- * (tools/map-viewer/serve.test.js). The front end skips npm altogether; see
- * the note on it below.
+ * npm runs as `node <npm-cli.js>` (npmInvocation), which every platform can
+ * spawn; only a real spawn proves that (#215). The front end skips npm
+ * altogether; see the note on it below.
  */
 export function frontEndBuild() {
+  const npm = npmInvocation();
   return {
     name: "app-fe build",
-    command: npmCommand(),
-    args: ["run", "build", "--workspace", "packages/app-fe"],
+    command: npm.command,
+    args: [...npm.args, "run", "build", "--workspace", "packages/app-fe"],
   };
 }
 
 export function playtestServices() {
-  const npm = npmCommand();
+  const npm = npmInvocation();
   return [
     {
       name: "kb",
       what: "knowledge base",
-      command: npm,
-      args: ["start", "--workspace", "packages/kb"],
+      command: npm.command,
+      args: [...npm.args, "start", "--workspace", "packages/kb"],
       url: `http://localhost:${String(KB_PORT)}`,
     },
     {
       name: "app-be",
       what: "application (production)",
-      command: npm,
-      args: ["start", "--workspace", "packages/app-be"],
+      command: npm.command,
+      args: [...npm.args, "start", "--workspace", "packages/app-be"],
       url: `http://localhost:${String(APP_BE_PORT)}`,
     },
     {
